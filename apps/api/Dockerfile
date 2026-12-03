@@ -17,7 +17,8 @@ RUN npm ci --workspace @r13/shared --workspace @r13/api --include-workspace-root
 COPY packages/shared packages/shared
 COPY database database
 COPY apps/api apps/api
-RUN npm run build -w @r13/shared && mkdir -p /app/apps/api/storage && chown -R node:node /app/apps/api/storage
+RUN sed -i 's/\r$//' apps/api/docker-entrypoint.sh \
+  && npm run build -w @r13/shared && mkdir -p /app/apps/api/storage && chown -R node:node /app/apps/api/storage
 
 USER node
 WORKDIR /app/apps/api

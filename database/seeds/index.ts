@@ -98,7 +98,7 @@ export async function seedDatabase(
       UNION ALL SELECT 'pending arbitrations', count(*)::text FROM arbitrations WHERE status = 'pending'`);
     log(`✓ demo data seeded: ${counts.rows.map((r) => `${r.n} ${r.t}`).join(', ')}`);
     log(`  demo password for every account: ${DEMO_PASSWORD}`);
-    log(`  demo API keys: R2=${DEMO_API_KEYS.R2}  R6=${DEMO_API_KEYS.R6}`);
+    log(`  demo API keys: R2=${DEMO_API_KEYS.R2}  R6=${DEMO_API_KEYS.R6}  N1=${DEMO_API_KEYS.N1}`);
     return true;
   } catch (err) {
     await client.query('ROLLBACK').catch(() => undefined);

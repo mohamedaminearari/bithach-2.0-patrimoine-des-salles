@@ -1,0 +1,108 @@
+import type { ReactNode } from 'react';
+import type { BookingStatus, BookingType, MaintenanceStatus, MaintenanceUrgency, RoomStatus } from '@r13/shared';
+import { m } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
+
+export type Tone = 'neutral' | 'brand' | 'success' | 'warning' | 'danger' | 'violet' | 'orange';
+
+const tones: Record<Tone, string> = {
+  neutral: 'bg-subtle text-ink-2 ring-line',
+  brand: 'bg-brand-50 text-brand-700 ring-brand-100',
+  success: 'bg-success-50 text-success-700 ring-success-600/15',
+  warning: 'bg-warning-50 text-warning-700 ring-warning-600/20',
+  danger: 'bg-danger-50 text-danger-700 ring-danger-600/15',
+  violet: 'bg-violet-50 text-violet-700 ring-violet-600/15',
+  orange: 'bg-orange-50 text-orange-600 ring-orange-600/20',
+};
+
+const dots: Record<Tone, string> = {
+  neutral: 'bg-faint',
+  brand: 'bg-brand-500',
+  success: 'bg-success-600',
+  warning: 'bg-warning-600',
+  danger: 'bg-danger-600',
+  violet: 'bg-violet-600',
+  orange: 'bg-orange-600',
+};
+
+export function Badge({ tone = 'neutral', dot, children, className }: { tone?: Tone; dot?: boolean; children: ReactNode; className?: string }) {
+  return (
+    <span
+      className={cn(
+        'inline-flex h-5.5 items-center gap-1.5 whitespace-nowrap rounded-full px-2 text-xs font-medium ring-1 ring-inset',
+        tones[tone],
+        className,
+      )}
+    >
+      {dot && <span className={cn('size-1.5 rounded-full', dots[tone])} aria-hidden />}
+      {children}
+    </span>
+  );
+}
+
+const bookingStatusTone: Record<BookingStatus, Tone> = {
+  confirmed: 'success',
+  requested: 'warning',
+  pending_arbitration: 'violet',
+  refused: 'danger',
+  cancelled: 'neutral',
+};
+
+export function BookingStatusBadge({ status, short }: { status: BookingStatus; short?: boolean }) {
+  return (
+    <Badge tone={bookingStatusTone[status]} dot>
+      {short ? m.bookingStatusShort[status] : m.bookingStatus[status]}
+    </Badge>
+  );
+}
+
+const roomStatusTone: Record<RoomStatus, Tone> = { available: 'success', maintenance: 'orange', inactive: 'neutral' };
+
+export function RoomStatusBadge({ status }: { status: RoomStatus }) {
+  return (
+    <Badge tone={roomStatusTone[status]} dot>
+      {m.roomStatus[status]}
+    </Badge>
+  );
+}
+
+const maintenanceTone: Record<MaintenanceStatus, Tone> = {
+  reported: 'warning',
+  qualified: 'brand',
+  planned: 'violet',
+  in_progress: 'orange',
+  completed: 'success',
+  accepted: 'neutral',
+  cancelled: 'neutral',
+};
+
+export function MaintenanceStatusBadge({ status }: { status: MaintenanceStatus }) {
+  return (
+    <Badge tone={maintenanceTone[status]} dot>
+      {m.maintenanceStatus[status]}
+    </Badge>
+  );
+}
+
+const urgencyTone: Record<MaintenanceUrgency, Tone> = { low: 'neutral', medium: 'brand', high: 'warning', critical: 'danger' };
+
+export function UrgencyBadge({ urgency }: { urgency: MaintenanceUrgency }) {
+  return <Badge tone={urgencyTone[urgency]}>{m.urgency[urgency]}</Badge>;
+}
+
+export const BOOKING_TYPE_COLORS: Record<BookingType, string> = {
+  class: 'var(--color-type-class)',
+  exam: 'var(--color-type-exam)',
+  event: 'var(--color-type-event)',
+  meeting: 'var(--color-type-meeting)',
+  free_use: 'var(--color-type-free)',
+};
+
+export function BookingTypeTag({ type }: { type: BookingType }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-2">
+      <span className="size-2 rounded-[3px]" style={{ background: BOOKING_TYPE_COLORS[type] }} aria-hidden />
+      {m.bookingType[type]}
+    </span>
+  );
+}

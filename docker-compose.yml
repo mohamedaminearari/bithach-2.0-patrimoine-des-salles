@@ -1,0 +1,139 @@
+# R13 — Patrimoine & occupation des salles
+#   docker compose up --build
+# Web: http://localhost:3000 · API: http://localhost:4000/api/v1/docs · RustFS console: http://localhost:9001
+# Variables are read from .env when present; every value has a development default.
+name: r13
+
+services:
+  postgres:
+    image: docker.io/library/postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-r13}
+      POSTGRES_USER: ${POSTGRES_USER:-r13}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-r13devpass}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: docker.io/library/redis:7-alpine
+    command: ["redis-server", "--save", "60", "1", "--loglevel", "warning"]
+    volumes:
+      - redis-data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  rustfs:
+    image: docker.io/rustfs/rustfs:1.0.7
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:-r13-dev-access}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:-r13devrustfssecret}
+      RUSTFS_VOLUMES: /data
+      RUSTFS_CONSOLE_ENABLE: "true"
+    volumes:
+      - rustfs-data:/data
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: 4000
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: postgres://${POSTGRES_USER:-r13}:${POSTGRES_PASSWORD:-r13devpass}@postgres:5432/${POSTGRES_DB:-r13}
+      REDIS_URL: redis://redis:6379
+      REDIS_ENABLED: "true"
+      SOCKET_REDIS_ADAPTER: ${SOCKET_REDIS_ADAPTER:-false}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-dev-only-insecure-secret-change-me-0123456789}
+      JWT_ACCESS_TTL_SECONDS: ${JWT_ACCESS_TTL_SECONDS:-900}
+      REFRESH_TOKEN_TTL_DAYS: ${REFRESH_TOKEN_TTL_DAYS:-7}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      PUBLIC_WEB_URL: ${PUBLIC_WEB_URL:-http://localhost:3000}
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:3000}
+      APP_TIMEZONE: ${APP_TIMEZONE:-Africa/Algiers}
+      OPENING_HOUR: ${OPENING_HOUR:-8}
+      CLOSING_HOUR: ${CLOSING_HOUR:-19}
+      CLOSED_WEEKDAYS: ${CLOSED_WEEKDAYS:-5}
+      REGISTRATION_EMAIL_DOMAIN: ${REGISTRATION_EMAIL_DOMAIN:-univ-r13.test}
+      STORAGE_DRIVER: s3
+      S3_ENDPOINT: http://rustfs:9000
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-http://localhost:9000}
+      S3_REGION: us-east-1
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-r13-dev-access}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-r13devrustfssecret}
+      S3_BUCKET: ${S3_BUCKET:-r13-attachments}
+      S3_FORCE_PATH_STYLE: "true"
+      STORAGE_FALLBACK_LOCAL: "true"
+      LOCAL_STORAGE_DIR: /app/apps/api/storage
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+      JOBS_ENABLED: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rustfs:
+        condition: service_healthy
+    volumes:
+      - api-storage:/app/apps/api/storage
+    ports:
+      - "4000:4000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4000/health > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 3s
+      start_period: 60s
+      retries: 10
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      target: runner
+      args:
+        API_INTERNAL_URL: http://api:4000
+    environment:
+      API_INTERNAL_URL: http://api:4000
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/login > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 3s
+      start_period: 30s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  pg-data:
+  redis-data:
+  rustfs-data:
+  api-storage:

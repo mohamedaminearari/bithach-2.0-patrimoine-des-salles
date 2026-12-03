@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Builds
+dist/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Local storage fallback (uploaded files)
+storage/
+apps/api/storage/
+
+# Logs & OS
+*.log
+npm-debug.log*
+.DS_Store
+coverage/
+
+# Editors
+.vscode/
+.idea/

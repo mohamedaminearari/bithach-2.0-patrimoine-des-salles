@@ -1,0 +1,406 @@
+import { z } from 'zod';
+import {
+  ARBITRATION_DECISIONS,
+  BOOKING_STATUSES,
+  BOOKING_TYPES,
+  EQUIPMENT_CODES,
+  MAINTENANCE_CATEGORIES,
+  MAINTENANCE_STATUSES,
+  MAINTENANCE_URGENCIES,
+  ROOM_STATUSES,
+  ROOM_TYPES,
+  USER_ROLES,
+} from '../constants';
+
+// ---------------------------------------------------------------------------
+// Primitives
+// ---------------------------------------------------------------------------
+export const uuidSchema = z.uuid({ message: 'Identifiant invalide' });
+
+/** ISO-8601 date-time with timezone offset (Z or ±hh:mm). */
+export const isoDateTimeSchema = z.iso.datetime({ offset: true, message: 'Date/heure ISO-8601 attendue' });
+
+const trimmed = (min: number, max: number) => z.string().trim().min(min).max(max);
+
+/** Accepts `a,b,c` or repeated query parameters and validates each value against an enum. */
+export const csvEnum = <const T extends readonly [string, ...string[]]>(values: T) =>
+  z
+    .union([z.string(), z.array(z.string())])
+    .transform((v) =>
+      (Array.isArray(v) ? v : v.split(','))
+        .map((s) => s.trim())
+        .filter(Boolean),
+    )
+    .pipe(z.array(z.enum(values)));
+
+const booleanFromQuery = z
+  .union([z.boolean(), z.enum(['true', 'false', '1', '0'])])
+  .transform((v) => v === true || v === 'true' || v === '1');
+
+export const paginationQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+const endsAfterStarts = (d: { startsAt: string; endsAt: string }) =>
+  new Date(d.endsAt).getTime() > new Date(d.startsAt).getTime();
+const endsAfterStartsMessage = { message: 'La fin doit être postérieure au début', path: ['endsAt'] };
+
+// ---------------------------------------------------------------------------
+// Auth
+// ---------------------------------------------------------------------------
+export const loginSchema = z.object({
+  email: z.string().trim().toLowerCase().email({ message: 'Adresse e-mail invalide' }),
+  password: z.string().min(1, { message: 'Mot de passe requis' }).max(200),
+});
+export type LoginInput = z.infer<typeof loginSchema>;
+
+export const passwordSchema = z
+  .string()
+  .min(10, { message: 'Au moins 10 caractères' })
+  .max(128)
+  .regex(/[a-z]/, { message: 'Au moins une minuscule' })
+  .regex(/[A-Z]/, { message: 'Au moins une majuscule' })
+  .regex(/[0-9]/, { message: 'Au moins un chiffre' });
+
+export const registerSchema = z.object({
+  email: z.string().trim().toLowerCase().email({ message: 'Adresse e-mail invalide' }),
+  password: passwordSchema,
+  firstName: trimmed(1, 80),
+  lastName: trimmed(1, 80),
+  departmentId: uuidSchema.optional(),
+});
+export type RegisterInput = z.infer<typeof registerSchema>;
+
+// ---------------------------------------------------------------------------
+// Rooms
+// ---------------------------------------------------------------------------
+export const roomEquipmentInputSchema = z.object({
+  code: z.enum(EQUIPMENT_CODES),
+  quantity: z.number().int().min(1).max(500).default(1),
+});
+
+const roomBaseSchema = z.object({
+  buildingId: uuidSchema,
+  departmentId: uuidSchema.nullable().optional(),
+  responsibleUserId: uuidSchema.nullable().optional(),
+  code: z
+    .string()
+    .trim()
+    .min(2)
+    .max(20)
+    .regex(/^[A-Za-z0-9._-]+$/, { message: 'Lettres, chiffres, point, tiret ou underscore uniquement' }),
+  name: trimmed(2, 120),
+  type: z.enum(ROOM_TYPES),
+  floor: z.number().int().min(-3).max(60),
+  capacity: z.number().int().min(1).max(5000),
+  maxCapacity: z.number().int().min(1).max(5000),
+  status: z.enum(ROOM_STATUSES),
+  description: z.string().trim().max(2000).nullable().optional(),
+  areaM2: z.number().positive().max(100000).nullable().optional(),
+});
+
+export const roomCreateSchema = roomBaseSchema
+  .extend({
+    status: z.enum(ROOM_STATUSES).default('available'),
+    equipment: z.array(roomEquipmentInputSchema).max(20).default([]),
+  })
+  .refine((r) => r.maxCapacity >= r.capacity, {
+    message: 'La capacité maximale doit être supérieure ou égale à la capacité',
+    path: ['maxCapacity'],
+  });
+export type RoomCreateInput = z.infer<typeof roomCreateSchema>;
+
+export const roomUpdateSchema = roomBaseSchema
+  .partial()
+  .refine((r) => r.capacity === undefined || r.maxCapacity === undefined || r.maxCapacity >= r.capacity, {
+    message: 'La capacité maximale doit être supérieure ou égale à la capacité',
+    path: ['maxCapacity'],
+  })
+  .refine((r) => Object.keys(r).length > 0, { message: 'Aucune modification fournie' });
+export type RoomUpdateInput = z.infer<typeof roomUpdateSchema>;
+
+export const roomEquipmentUpdateSchema = z.object({
+  equipment: z.array(roomEquipmentInputSchema).max(20),
+});
+export type RoomEquipmentUpdateInput = z.infer<typeof roomEquipmentUpdateSchema>;
+
+export const roomSearchQuerySchema = paginationQuerySchema.extend({
+  q: z.string().trim().max(100).optional(),
+  buildingId: uuidSchema.optional(),
+  departmentId: uuidSchema.optional(),
+  type: csvEnum(ROOM_TYPES).optional(),
+  status: csvEnum(ROOM_STATUSES).optional(),
+  minCapacity: z.coerce.number().int().min(1).max(5000).optional(),
+  equipment: csvEnum(EQUIPMENT_CODES).optional(),
+  availableFrom: isoDateTimeSchema.optional(),
+  availableTo: isoDateTimeSchema.optional(),
+  onlyAvailable: booleanFromQuery.optional(),
+  sort: z.enum(['code', 'name', 'capacity', 'building', 'type']).default('code'),
+  order: z.enum(['asc', 'desc']).default('asc'),
+});
+export type RoomSearchQuery = z.infer<typeof roomSearchQuerySchema>;
+
+// ---------------------------------------------------------------------------
+// Bookings
+// ---------------------------------------------------------------------------
+const bookingFieldsSchema = z.object({
+  roomId: uuidSchema,
+  title: trimmed(3, 160),
+  reason: z.string().trim().max(2000).default(''),
+  bookingType: z.enum(BOOKING_TYPES),
+  headcount: z.coerce.number().int().min(1).max(5000),
+  startsAt: isoDateTimeSchema,
+  endsAt: isoDateTimeSchema,
+  requiredEquipment: z.array(z.enum(EQUIPMENT_CODES)).max(10).default([]),
+});
+
+export const bookingCreateSchema = bookingFieldsSchema.refine(endsAfterStarts, endsAfterStartsMessage);
+export type BookingCreateInput = z.infer<typeof bookingCreateSchema>;
+
+export const externalBookingCreateSchema = bookingFieldsSchema
+  .extend({
+    externalRef: trimmed(1, 120).optional(),
+  })
+  .refine(endsAfterStarts, endsAfterStartsMessage);
+export type ExternalBookingCreateInput = z.infer<typeof externalBookingCreateSchema>;
+
+export const bookingListQuerySchema = paginationQuerySchema.extend({
+  status: csvEnum(BOOKING_STATUSES).optional(),
+  bookingType: csvEnum(BOOKING_TYPES).optional(),
+  roomId: uuidSchema.optional(),
+  buildingId: uuidSchema.optional(),
+  from: isoDateTimeSchema.optional(),
+  to: isoDateTimeSchema.optional(),
+  q: z.string().trim().max(100).optional(),
+  flagged: booleanFromQuery.optional(),
+  sort: z.enum(['startsAt', 'createdAt', 'priority']).default('startsAt'),
+  order: z.enum(['asc', 'desc']).default('asc'),
+});
+export type BookingListQuery = z.infer<typeof bookingListQuerySchema>;
+
+export const bookingCancelSchema = z.object({
+  reason: z.string().trim().max(500).optional(),
+});
+export const bookingApproveSchema = z.object({
+  note: z.string().trim().max(500).optional(),
+});
+export const bookingRefuseSchema = z.object({
+  note: trimmed(3, 500),
+});
+export const bookingArbitrateSchema = z.object({
+  decision: z.enum(ARBITRATION_DECISIONS),
+  note: trimmed(3, 1000),
+  /** When favouring the incoming request, try to move displaced bookings to an equivalent free room. */
+  relocateDisplaced: z.boolean().default(true),
+});
+export type BookingArbitrateInput = z.infer<typeof bookingArbitrateSchema>;
+
+export const bookingRelocateSchema = z.object({
+  roomId: uuidSchema,
+  note: z.string().trim().max(500).optional(),
+});
+
+export const alternativesQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(10).default(5),
+});
+
+/** Ad-hoc alternatives search before a booking exists (used by the booking form on conflict). */
+export const alternativesSearchSchema = z
+  .object({
+    roomId: uuidSchema.optional(),
+    startsAt: isoDateTimeSchema,
+    endsAt: isoDateTimeSchema,
+    headcount: z.coerce.number().int().min(1).max(5000),
+    requiredEquipment: csvEnum(EQUIPMENT_CODES).optional(),
+    limit: z.coerce.number().int().min(1).max(10).default(5),
+  })
+  .refine(endsAfterStarts, endsAfterStartsMessage);
+
+// ---------------------------------------------------------------------------
+// Calendar
+// ---------------------------------------------------------------------------
+export const calendarQuerySchema = z
+  .object({
+    from: isoDateTimeSchema,
+    to: isoDateTimeSchema,
+    buildingId: uuidSchema.optional(),
+    roomId: uuidSchema.optional(),
+    departmentId: uuidSchema.optional(),
+    roomType: csvEnum(ROOM_TYPES).optional(),
+    bookingType: csvEnum(BOOKING_TYPES).optional(),
+    status: csvEnum(BOOKING_STATUSES).optional(),
+    includeMaintenance: booleanFromQuery.default(true),
+  })
+  .refine((d) => new Date(d.to).getTime() > new Date(d.from).getTime(), {
+    message: 'La fin doit être postérieure au début',
+    path: ['to'],
+  })
+  .refine((d) => new Date(d.to).getTime() - new Date(d.from).getTime() <= 62 * 24 * 3600 * 1000, {
+    message: 'Fenêtre maximale de 62 jours',
+    path: ['to'],
+  });
+export type CalendarQuery = z.infer<typeof calendarQuerySchema>;
+
+// ---------------------------------------------------------------------------
+// Maintenance
+// ---------------------------------------------------------------------------
+export const maintenanceTicketCreateSchema = z.object({
+  roomId: uuidSchema,
+  title: trimmed(3, 160),
+  description: trimmed(5, 4000),
+  urgency: z.enum(MAINTENANCE_URGENCIES).default('medium'),
+  category: z.enum(MAINTENANCE_CATEGORIES).default('other'),
+  equipmentCode: z.enum(EQUIPMENT_CODES).optional(),
+});
+export type MaintenanceTicketCreateInput = z.infer<typeof maintenanceTicketCreateSchema>;
+
+export const maintenanceTicketUpdateSchema = z
+  .object({
+    title: trimmed(3, 160),
+    description: trimmed(5, 4000),
+    urgency: z.enum(MAINTENANCE_URGENCIES),
+    category: z.enum(MAINTENANCE_CATEGORIES),
+    status: z.enum(['qualified', 'cancelled', 'in_progress'] as const),
+    assignedToId: uuidSchema.nullable(),
+    providerName: z.string().trim().max(160).nullable(),
+    providerContact: z.string().trim().max(160).nullable(),
+    quoteAmount: z.number().min(0).max(100_000_000).nullable(),
+    quoteReference: z.string().trim().max(80).nullable(),
+    quoteApproved: z.boolean().nullable(),
+    progressPercent: z.number().int().min(0).max(100),
+    progressNote: z.string().trim().max(1000),
+    cancellationReason: z.string().trim().max(500),
+    comment: z.string().trim().min(1).max(2000),
+  })
+  .partial()
+  .refine((d) => Object.keys(d).length > 0, { message: 'Aucune modification fournie' });
+export type MaintenanceTicketUpdateInput = z.infer<typeof maintenanceTicketUpdateSchema>;
+
+export const maintenancePlanSchema = z
+  .object({
+    scheduledStart: isoDateTimeSchema,
+    scheduledEnd: isoDateTimeSchema,
+    providerName: z.string().trim().max(160).optional(),
+    technicianName: z.string().trim().max(160).optional(),
+    notes: z.string().trim().max(2000).optional(),
+    blockRoom: z.boolean().default(true),
+    assignedToId: uuidSchema.optional(),
+  })
+  .refine((d) => new Date(d.scheduledEnd).getTime() > new Date(d.scheduledStart).getTime(), {
+    message: 'La fin doit être postérieure au début',
+    path: ['scheduledEnd'],
+  });
+export type MaintenancePlanInput = z.infer<typeof maintenancePlanSchema>;
+
+export const maintenanceStartSchema = z.object({ note: z.string().trim().max(1000).optional() });
+export const maintenanceCompleteSchema = z.object({
+  resolutionNotes: trimmed(3, 4000),
+});
+export const maintenanceAcceptSchema = z.object({ note: z.string().trim().max(1000).optional() });
+
+export const maintenanceListQuerySchema = paginationQuerySchema.extend({
+  status: csvEnum(MAINTENANCE_STATUSES).optional(),
+  urgency: csvEnum(MAINTENANCE_URGENCIES).optional(),
+  roomId: uuidSchema.optional(),
+  buildingId: uuidSchema.optional(),
+  mine: booleanFromQuery.optional(),
+  q: z.string().trim().max(100).optional(),
+  sort: z.enum(['createdAt', 'urgency', 'status', 'updatedAt']).default('createdAt'),
+  order: z.enum(['asc', 'desc']).default('desc'),
+});
+export type MaintenanceListQuery = z.infer<typeof maintenanceListQuerySchema>;
+
+// ---------------------------------------------------------------------------
+// Availability API
+// ---------------------------------------------------------------------------
+export const availabilityQuerySchema = z
+  .object({
+    startsAt: isoDateTimeSchema,
+    endsAt: isoDateTimeSchema,
+    roomId: uuidSchema.optional(),
+    buildingId: uuidSchema.optional(),
+    type: csvEnum(ROOM_TYPES).optional(),
+    minCapacity: z.coerce.number().int().min(1).max(5000).optional(),
+    equipment: csvEnum(EQUIPMENT_CODES).optional(),
+    limit: z.coerce.number().int().min(1).max(200).default(50),
+  })
+  .refine(endsAfterStarts, endsAfterStartsMessage);
+export type AvailabilityQuery = z.infer<typeof availabilityQuerySchema>;
+
+export const availabilityCheckSchema = z
+  .object({
+    roomIds: z.array(uuidSchema).min(1).max(50),
+    slots: z
+      .array(
+        z
+          .object({ startsAt: isoDateTimeSchema, endsAt: isoDateTimeSchema })
+          .refine(endsAfterStarts, endsAfterStartsMessage),
+      )
+      .min(1)
+      .max(50),
+  })
+  .refine((d) => d.roomIds.length * d.slots.length <= 500, {
+    message: 'Au plus 500 combinaisons salle × créneau par requête',
+    path: ['slots'],
+  });
+export type AvailabilityCheckInput = z.infer<typeof availabilityCheckSchema>;
+
+// ---------------------------------------------------------------------------
+// Administration
+// ---------------------------------------------------------------------------
+export const userRoleUpdateSchema = z.object({
+  role: z.enum(USER_ROLES),
+  departmentId: uuidSchema.nullable().optional(),
+  facultyId: uuidSchema.nullable().optional(),
+  buildingIds: z.array(uuidSchema).max(50).optional(),
+  isActive: z.boolean().optional(),
+});
+export type UserRoleUpdateInput = z.infer<typeof userRoleUpdateSchema>;
+
+export const adminUserListQuerySchema = paginationQuerySchema.extend({
+  q: z.string().trim().max(100).optional(),
+  role: csvEnum(USER_ROLES).optional(),
+});
+
+export const priorityRuleInputSchema = z.object({
+  bookingType: z.enum(BOOKING_TYPES),
+  priority: z.number().int().min(1).max(99),
+  label: trimmed(2, 80),
+  description: z.string().trim().max(500).nullable().optional(),
+  requiresApproval: z.boolean(),
+  canTriggerArbitration: z.boolean(),
+  allowedRoles: z.array(z.enum(USER_ROLES)).min(1),
+  maxDurationMinutes: z.number().int().min(15).max(24 * 60),
+  minNoticeMinutes: z.number().int().min(0).max(60 * 24 * 60),
+});
+export const priorityRulesUpdateSchema = z.object({
+  rules: z
+    .array(priorityRuleInputSchema)
+    .length(BOOKING_TYPES.length, { message: 'Une règle par type de réservation est requise' })
+    .refine((rules) => new Set(rules.map((r) => r.bookingType)).size === rules.length, {
+      message: 'Chaque type de réservation doit apparaître une seule fois',
+    }),
+});
+export type PriorityRulesUpdateInput = z.infer<typeof priorityRulesUpdateSchema>;
+
+export const auditLogQuerySchema = paginationQuerySchema.extend({
+  entityType: z.string().trim().max(50).optional(),
+  action: z.string().trim().max(80).optional(),
+  actorId: uuidSchema.optional(),
+});
+
+export const occupancyReportQuerySchema = z
+  .object({
+    from: isoDateTimeSchema,
+    to: isoDateTimeSchema,
+    buildingId: uuidSchema.optional(),
+  })
+  .refine((d) => new Date(d.to).getTime() > new Date(d.from).getTime(), {
+    message: 'La fin doit être postérieure au début',
+    path: ['to'],
+  });
+
+export const notificationListQuerySchema = paginationQuerySchema.extend({
+  unread: booleanFromQuery.optional(),
+});

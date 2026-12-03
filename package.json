@@ -1,0 +1,32 @@
+{
+  "name": "patrimoine-des-salles",
+  "version": "1.0.0",
+  "private": true,
+  "description": "R13 – Gestion du patrimoine immobilier et de l'occupation des salles (module PUI)",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build:shared": "npm run build -w @r13/shared",
+    "dev": "npm run build:shared && concurrently -k -n shared,api,web -c gray,blue,magenta \"npm run dev -w @r13/shared\" \"npm run dev -w @r13/api\" \"npm run dev -w @r13/web\"",
+    "dev:api": "npm run build:shared && npm run dev -w @r13/api",
+    "dev:web": "npm run build:shared && npm run dev -w @r13/web",
+    "build": "npm run build:shared && npm run build -w @r13/api && npm run build -w @r13/web",
+    "typecheck": "npm run build:shared && npm run typecheck -w @r13/shared -w @r13/api -w @r13/web",
+    "lint": "npm run build:shared && npm run lint -w @r13/api -w @r13/web",
+    "test": "npm run build:shared && npm run test -w @r13/api",
+    "db:migrate": "npm run db:migrate -w @r13/api",
+    "db:seed": "npm run db:seed -w @r13/api",
+    "db:reset": "npm run db:reset -w @r13/api",
+    "db:schema": "npm run db:schema -w @r13/api",
+    "demo:r2": "npm run demo:r2 -w @r13/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "typescript": "~5.9.3"
+  }
+}

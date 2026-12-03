@@ -1,0 +1,130 @@
+@import 'tailwindcss';
+
+/*
+ * R13 design tokens — restrained, light-first palette for an institutional tool.
+ * One brand accent (deep university blue), semantic status colours, and a dedicated
+ * palette for booking types used consistently in badges and the calendar.
+ */
+@theme {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --color-canvas: #f5f6f8;
+  --color-surface: #ffffff;
+  --color-subtle: #f0f2f5;
+  --color-line: #e2e5ea;
+  --color-line-strong: #cdd2da;
+  --color-ink: #121826;
+  --color-ink-2: #3a4253;
+  --color-muted: #667085;
+  --color-faint: #98a1b0;
+
+  --color-brand-50: #eef2fd;
+  --color-brand-100: #dde5fb;
+  --color-brand-200: #bccbf6;
+  --color-brand-500: #3858d6;
+  --color-brand-600: #2c47bd;
+  --color-brand-700: #243a99;
+  --color-brand-900: #16234f;
+
+  --color-success-50: #e9f7f0;
+  --color-success-600: #0e8a5f;
+  --color-success-700: #0b6e4c;
+  --color-warning-50: #fdf5e4;
+  --color-warning-600: #b26b00;
+  --color-warning-700: #8f5600;
+  --color-danger-50: #fdeeec;
+  --color-danger-600: #c23a2b;
+  --color-danger-700: #9d2e22;
+  --color-violet-50: #f2eefd;
+  --color-violet-600: #6a45d8;
+  --color-violet-700: #5534b3;
+  --color-orange-50: #fff1e7;
+  --color-orange-600: #c55611;
+
+  /* Booking types (calendar & badges) */
+  --color-type-class: #3858d6;
+  --color-type-exam: #c8326b;
+  --color-type-event: #7048e8;
+  --color-type-meeting: #0b8199;
+  --color-type-free: #64748b;
+  --color-type-maintenance: #c55611;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+
+  --shadow-xs: 0 1px 1px rgb(16 24 40 / 0.04);
+  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.06), 0 1px 1px rgb(16 24 40 / 0.03);
+  --shadow-md: 0 4px 12px -2px rgb(16 24 40 / 0.08), 0 2px 4px -2px rgb(16 24 40 / 0.05);
+  --shadow-lg: 0 16px 40px -12px rgb(16 24 40 / 0.22);
+
+  --animate-flash: flash 2.4s ease-out 1;
+  --animate-fade-in: fade-in 0.18s ease-out;
+  --animate-slide-in: slide-in 0.22s ease-out;
+
+  @keyframes flash {
+    0% { box-shadow: 0 0 0 3px rgb(56 88 214 / 0.55); }
+    100% { box-shadow: 0 0 0 0 rgb(56 88 214 / 0); }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; transform: translateY(2px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes slide-in {
+    from { opacity: 0; transform: translateX(12px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  ::selection {
+    background: var(--color-brand-100);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+  dialog::backdrop {
+    background: rgb(18 24 38 / 0.45);
+    backdrop-filter: blur(1px);
+  }
+}
+
+@layer components {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  /* Hatched pattern used for maintenance blocks in the calendar */
+  .hatch {
+    background-image: repeating-linear-gradient(
+      -45deg,
+      rgb(197 86 17 / 0.14) 0 6px,
+      rgb(197 86 17 / 0.05) 6px 12px
+    );
+  }
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

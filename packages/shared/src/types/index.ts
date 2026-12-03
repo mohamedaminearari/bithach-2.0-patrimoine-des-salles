@@ -11,6 +11,7 @@ import type {
   MaintenanceStatus,
   MaintenanceUrgency,
   NotificationType,
+  SeriesOccurrenceStatus,
   RoomStatus,
   RoomType,
   UserRole,
@@ -420,6 +421,95 @@ export interface AvailabilityCheckResult {
 
 export interface AvailableRoom extends RoomSummary {
   equipment: EquipmentCode[];
+}
+
+// ---------------------------------------------------------------------------
+// Booking series (R2 → R13 → N1)
+// ---------------------------------------------------------------------------
+export interface SeriesOccurrenceError {
+  /** HTTP error code of the last failed attempt, or BOOKING_REFUSED / BOOKING_CANCELLED. */
+  code: string;
+  message: string;
+  details?: unknown;
+}
+
+export interface SeriesOccurrenceBooking {
+  id: string;
+  status: BookingStatus;
+  startsAt: ISODateString;
+  endsAt: ISODateString;
+  externalRef: string | null;
+  room: RoomSummary;
+  arbitrationId: string | null;
+}
+
+export interface SeriesOccurrence {
+  index: number;
+  localDate: string;
+  /** Slot planned by the series (the booking may have been moved to another slot). */
+  startsAt: ISODateString;
+  endsAt: ISODateString;
+  status: SeriesOccurrenceStatus;
+  booking: SeriesOccurrenceBooking | null;
+  attempts: number;
+  /** Why the occurrence is not booked (only for unresolved / expired occurrences). */
+  lastError: SeriesOccurrenceError | null;
+  resolution: { clientCode: string | null; resolvedAt: ISODateString; relocated: boolean; rescheduled: boolean } | null;
+}
+
+export interface SeriesSummary {
+  total: number;
+  notProcessed: number;
+  confirmed: number;
+  requested: number;
+  pendingArbitration: number;
+  unresolved: number;
+  expired: number;
+}
+
+export interface SeriesSkippedDate {
+  localDate: string;
+  reason: 'EXCLUDED' | 'PAST';
+}
+
+export interface BookingSeriesListItem {
+  id: string;
+  seriesRef: string;
+  client: { code: string; name: string };
+  title: string;
+  reason: string | null;
+  bookingType: BookingType;
+  headcount: number;
+  requiredEquipment: EquipmentCode[];
+  room: RoomSummary;
+  firstStartsAt: ISODateString;
+  firstEndsAt: ISODateString;
+  until: string;
+  intervalWeeks: number;
+  excludeDates: string[];
+  skipped: SeriesSkippedDate[];
+  summary: SeriesSummary;
+  createdAt: ISODateString;
+}
+
+export interface BookingSeries extends BookingSeriesListItem {
+  occurrences: SeriesOccurrence[];
+}
+
+export interface BookingSeriesCreateResult extends BookingSeries {
+  /** true when the same definition had already been submitted (idempotent replay). */
+  replayed: boolean;
+}
+
+export interface SeriesConflict extends SeriesOccurrence {
+  alternatives: BookingAlternative[];
+}
+
+export interface SeriesConflictsResult {
+  seriesId: string;
+  seriesRef: string;
+  count: number;
+  conflicts: SeriesConflict[];
 }
 
 // ---------------------------------------------------------------------------

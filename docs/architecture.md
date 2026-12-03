@@ -10,6 +10,7 @@ indépendants, une application Next.js, et un paquet de contrats partagés.
      │                                                        │   │   └──────► RustFS / S3 (pièces jointes)
      └──────────── Socket.IO (JWT dans le handshake) ─────────┘   └──────────► Redis (cache, pub/sub optionnel)
  Modules R2 / R6 ── X-API-Key ──► /api/v1/availability, /api/v1/external/bookings
+ Module N1 ── X-API-Key (scope series:resolve) ──► /api/v1/external/booking-series (file de conflits, résolution)
 ```
 
 - **PostgreSQL** est l’unique source de vérité (utilisateurs, salles, réservations, priorités,
@@ -46,7 +47,8 @@ Chaque module (`apps/api/src/modules/<module>`) suit le même découpage :
 Modules : `auth`, `users` (administration, tableau de bord), `buildings` (bâtiments, départements),
 `rooms` (annuaire, équipements), `bookings` (moteur de réservation, alternatives, arbitrage),
 `calendar` (occupation, rapport), `maintenance` (tickets, interventions, pièces jointes),
-`notifications`, `priorities` (règles configurables), `availability` (API R2/R6).
+`notifications`, `priorities` (règles configurables), `availability` (API R2/R6, séries récurrentes
+R2 → N1 : `availability.series.service.ts` / `availability.series.repository.ts`).
 
 Éléments transverses : `config/` (env validé par Zod, pool PostgreSQL et transactions, Redis, stockage),
 `middleware/` (authentification JWT / clé API, autorisation par rôle, validation, limitation de débit,

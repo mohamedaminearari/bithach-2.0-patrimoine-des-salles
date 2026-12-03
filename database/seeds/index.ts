@@ -20,6 +20,8 @@ import { seedBookings } from './bookings.seed';
 
 const BUSINESS_TABLES = [
   'audit_logs',
+  'booking_series_occurrences',
+  'booking_series',
   'notifications',
   'attachments',
   'arbitration_conflicts',

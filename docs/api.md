@@ -9,7 +9,7 @@
 | Appelant | Mécanisme |
 |---|---|
 | Interface web | `POST /auth/login` → `accessToken` (JWT, 15 min) + cookie `r13_rt` (HttpOnly). En-tête `Authorization: Bearer <token>`. `POST /auth/refresh` fait tourner le refresh token. |
-| Modules externes (R2, R6) | En-tête `X-API-Key: r13_<préfixe>_<secret>` — le client agit via son compte de service. |
+| Modules externes (R2, R6, N1) | En-tête `X-API-Key: r13_<préfixe>_<secret>` — le client agit via son compte de service. Le droit `series:resolve` (N1) donne accès aux séries de tous les clients. |
 
 `/availability` accepte les deux mécanismes ; `/external/*` exige une clé API.
 
@@ -32,7 +32,7 @@
 | 404 | `NOT_FOUND` | Ressource ou route inconnue |
 | 409 | `BOOKING_CONFLICT`, `ROOM_BLOCKED`, `ROOM_UNAVAILABLE`, `INVALID_TRANSITION`, `CONFLICT` | Conflits d’occupation, transitions interdites |
 | 413 / 415 | `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE` | Pièces jointes |
-| 422 | `CAPACITY_EXCEEDED`, `EQUIPMENT_MISSING`, `DURATION_EXCEEDED`, `BOOKING_IN_PAST`, `INSUFFICIENT_NOTICE` | Règles métier |
+| 422 | `CAPACITY_EXCEEDED`, `EQUIPMENT_MISSING`, `DURATION_EXCEEDED`, `BOOKING_IN_PAST`, `INSUFFICIENT_NOTICE`, `OUTSIDE_OPENING_HOURS`, `SERIES_TOO_LONG` | Règles métier |
 | 429 | `RATE_LIMITED` | Limitation de débit |
 
 Pagination : `page`, `pageSize` (max 100). Listes filtrables par paramètres de requête ; les filtres
@@ -130,3 +130,91 @@ Résultat de `/availability/check` : pour chaque combinaison, `available`, `reas
 `ROOM_NOT_FOUND`) et les intervalles occupés.
 
 Client simulé : `npm run demo:r2` ([`apps/api/tests/simulations/r2-client.ts`](../apps/api/tests/simulations/r2-client.ts)).
+
+## Séries récurrentes : R2 → R13 → N1
+
+Scénario : R2 envoie une série hebdomadaire de cours pour un semestre ; R13 réserve toutes les
+occurrences disponibles et renvoie celles en conflit ; N1 résout chaque conflit restant en choisissant
+une autre salle ou un autre créneau. Tous ces points d’accès exigent `X-API-Key`.
+
+| Méthode | Chemin | Appelant | Description |
+|---|---|---|---|
+| POST | `/external/booking-series` | R2 (propriétaire) | Soumet la série. `201` création (succès total **ou partiel**), `200` rejeu identique (`replayed: true`) |
+| GET | `/external/booking-series` | R2 : ses séries · N1 : toutes | `seriesRef`, `hasUnresolved=true` (file de travail N1), pagination |
+| GET | `/external/booking-series/:id` | propriétaire ou `series:resolve` | Série, `summary`, état de chaque occurrence |
+| GET | `/external/booking-series/:id/conflicts` | propriétaire ou `series:resolve` | Occurrences futures à résoudre + alternatives recalculées (`limit` 1–10) |
+| POST | `/external/booking-series/:id/occurrences/:index/resolve` | propriétaire ou `series:resolve` | `{ roomId, startsAt?, endsAt?, note? }` — réserve l’occurrence ailleurs / à un autre moment |
+
+### Soumission (R2)
+
+```json
+{
+  "seriesRef": "S2-2027-ANA2-CM",
+  "roomId": "<uuid>",
+  "title": "CM Analyse 2 — L1 Informatique",
+  "bookingType": "class",
+  "headcount": 40,
+  "requiredEquipment": ["projector"],
+  "firstStartsAt": "2027-02-07T07:00:00Z",
+  "firstEndsAt": "2027-02-07T08:30:00Z",
+  "until": "2027-05-16",
+  "intervalWeeks": 1,
+  "excludeDates": ["2027-03-21"]
+}
+```
+
+- Les dates sont générées **à heure locale constante** (`APP_TIMEZONE`, correct aux changements
+  d’heure), toutes les `intervalWeeks` semaines jusqu’à `until` inclus, 52 dates au plus
+  (`SERIES_TOO_LONG`). Le créneau doit tomber un jour ouvré dans les horaires d’ouverture
+  (`OUTSIDE_OPENING_HOURS`).
+- Les dates de `excludeDates` (vacances, jours fériés) et les dates déjà passées ne sont pas réservées :
+  elles figurent dans `skipped` (`EXCLUDED` / `PAST`). Les occurrences gardent le rang de leur semaine.
+- Chaque occurrence passe par **le même moteur** que `/external/bookings`, dans sa propre transaction,
+  avec la référence `<seriesRef>#<rang>`. Résultat par occurrence :
+
+| `status` | Signification |
+|---|---|
+| `confirmed` | Réservée |
+| `requested` | Réservée, en attente de validation (types soumis à validation) |
+| `pending_arbitration` | Le créneau était tenu par une réservation de priorité inférieure : arbitrage humain (rien n’est écrasé) |
+| `unresolved` | Non réservée : `lastError` = `{ code, message, details }` (`BOOKING_CONFLICT`, `ROOM_BLOCKED`, `ROOM_UNAVAILABLE`, `CAPACITY_EXCEEDED`…, avec `details.alternatives`), ou `BOOKING_REFUSED` / `BOOKING_CANCELLED` si la réservation a ensuite été refusée (arbitrage) ou annulée |
+| `expired` | Non réservée et créneau passé |
+| `not_processed` | En cours de traitement |
+
+- Le statut est **dérivé de la réservation liée** : si un arbitre maintient la réservation existante,
+  l’occurrence redevient `unresolved` et réapparaît dans la file de N1.
+- Même `seriesRef` + même définition ⇒ rejeu idempotent (rien n’est réservé deux fois, y compris en
+  soumissions simultanées) ; même `seriesRef` + définition différente ⇒ `409 CONFLICT`.
+
+### Résolution (N1)
+
+1. `GET /external/booking-series?hasUnresolved=true` : séries ayant au moins une occurrence future à résoudre.
+2. `GET /external/booking-series/:id/conflicts` : pour chaque occurrence, `alternatives`
+   (`other_room` sur le même créneau — conserve l’horaire hebdomadaire — puis `other_time` dans la même salle).
+3. `POST /external/booking-series/:id/occurrences/:index/resolve` avec la salle choisie (et le nouveau
+   créneau pour un `other_time`). Réponse `200` : l’occurrence avec `booking` et
+   `resolution: { clientCode: "N1", relocated, rescheduled }`. En cas d’échec (créneau pris entre-temps…),
+   l’erreur habituelle est renvoyée (`409` + alternatives) et enregistrée sur l’occurrence.
+
+La réservation créée appartient au **compte propriétaire de la série** (R2) — l’emploi du temps reste
+homogène — et enregistre N1 comme client créateur (`<seriesRef>#<rang>.r<tentative>`), avec une entrée
+`booking_series.occurrence_resolved` dans le journal d’audit. Une occurrence déjà réservée ne peut pas
+être résolue une seconde fois (`409`), même par deux appels simultanés.
+
+```bash
+API=http://localhost:4000/api/v1
+R2=r13_R2demo01_kD8f3Lq9ZtX2mW7pV4sN
+N1=r13_N1demo01_pW4xK9mR2tB7vL5nQ8jZ
+
+curl -s -X POST "$API/external/booking-series" -H "X-API-Key: $R2" -H 'Content-Type: application/json' -d @series.json
+curl -s "$API/external/booking-series?hasUnresolved=true" -H "X-API-Key: $N1"
+curl -s "$API/external/booking-series/<id>/conflicts" -H "X-API-Key: $N1"
+curl -s -X POST "$API/external/booking-series/<id>/occurrences/4/resolve" -H "X-API-Key: $N1" \
+  -H 'Content-Type: application/json' -d '{"roomId":"<uuid de l’alternative>"}'
+```
+
+Scénario complet simulé : `npm run demo:series`
+([`apps/api/tests/simulations/series-workflow.ts`](../apps/api/tests/simulations/series-workflow.ts)).
+
+Limites actuelles : pas d’annulation de série par API, pas de notification sortante (webhook) vers les
+modules externes — N1 interroge sa file (`hasUnresolved=true`).

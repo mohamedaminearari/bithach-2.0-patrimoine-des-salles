@@ -23,7 +23,8 @@
     "db:seed": "npm run db:seed -w @r13/api",
     "db:reset": "npm run db:reset -w @r13/api",
     "db:schema": "npm run db:schema -w @r13/api",
-    "demo:r2": "npm run demo:r2 -w @r13/api"
+    "demo:r2": "npm run demo:r2 -w @r13/api",
+    "demo:series": "npm run demo:series -w @r13/api"
   },
   "devDependencies": {
     "concurrently": "^9.2.1",

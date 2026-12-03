@@ -20,6 +20,8 @@ export interface RequestApiClient {
   code: string;
   name: string;
   allowedBookingTypes: string[];
+  /** Extra rights, e.g. `series:resolve` (N1). */
+  scopes: string[];
 }
 
 export interface ValidatedRequestData {

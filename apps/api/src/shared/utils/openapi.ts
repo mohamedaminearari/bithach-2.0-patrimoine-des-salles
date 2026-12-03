@@ -2,6 +2,7 @@ import { z, type ZodType } from 'zod';
 import {
   availabilityCheckSchema,
   availabilityQuerySchema,
+  bookingSeriesCreateSchema,
   bookingApproveSchema,
   bookingArbitrateSchema,
   bookingCancelSchema,
@@ -9,6 +10,7 @@ import {
   bookingRefuseSchema,
   bookingRelocateSchema,
   externalBookingCreateSchema,
+  seriesOccurrenceResolveSchema,
   loginSchema,
   maintenanceAcceptSchema,
   maintenanceCompleteSchema,
@@ -37,7 +39,8 @@ interface OpOptions {
   auth?: Auth;
   body?: ZodType;
   multipart?: Record<string, unknown>;
-  params?: string[];
+  /** Path parameters: a name (UUID) or a full parameter definition. */
+  params?: (string | { name: string; description?: string; schema: Record<string, unknown> })[];
   query?: { name: string; description?: string; required?: boolean; schema?: Record<string, unknown> }[];
   responses?: Record<string, string>;
   description?: string;
@@ -54,7 +57,11 @@ const security = (auth: Auth) =>
 
 function op(tag: string, summary: string, o: OpOptions = {}) {
   const parameters = [
-    ...(o.params ?? []).map((name) => ({ name, in: 'path', required: true, schema: { type: 'string', format: 'uuid' } })),
+    ...(o.params ?? []).map((p) =>
+      typeof p === 'string'
+        ? { name: p, in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }
+        : { in: 'path', required: true, ...p },
+    ),
     ...(o.query ?? []).map((q) => ({ in: 'query', required: q.required ?? false, schema: q.schema ?? { type: 'string' }, ...q })),
   ];
   const responses: Record<string, unknown> = {};
@@ -280,6 +287,65 @@ export function buildOpenApiDocument(serverUrl: string) {
           auth: 'apiKey',
           body: externalBookingCreateSchema,
           responses: { 201: 'Confirmée', 202: 'En attente (validation/arbitrage)', 200: 'Rejeu idempotent', 409: 'BOOKING_CONFLICT (+ alternatives)' },
+        }),
+      },
+      '/external/booking-series': {
+        post: op('Séries récurrentes (R2 → N1)', 'Soumettre une série hebdomadaire (succès partiel)', {
+          auth: 'apiKey',
+          body: bookingSeriesCreateSchema,
+          description:
+            'Génère les dates hebdomadaires (heure locale ' + "`APP_TIMEZONE`" + ', dates exclues ignorées) et réserve chaque occurrence ' +
+            'avec le moteur habituel, dans une transaction par occurrence. Réponse : la série, un `summary` et chaque occurrence ' +
+            '(`confirmed`, `requested`, `pending_arbitration` ou `unresolved` avec `lastError.code` et `lastError.details.alternatives`). ' +
+            'Un rejeu identique du même `seriesRef` est idempotent (200, `replayed: true`).',
+          responses: {
+            201: 'Série créée (succès total ou partiel)',
+            200: 'Rejeu idempotent',
+            403: 'BOOKING_TYPE_NOT_ALLOWED',
+            404: 'Salle introuvable',
+            409: 'seriesRef déjà utilisée avec une autre définition',
+            422: 'OUTSIDE_OPENING_HOURS, SERIES_TOO_LONG, DURATION_EXCEEDED',
+          },
+        }),
+        get: op('Séries récurrentes (R2 → N1)', 'Lister les séries (les siennes ; toutes avec le droit series:resolve)', {
+          auth: 'apiKey',
+          query: [
+            ...pagination,
+            { name: 'seriesRef' },
+            { name: 'hasUnresolved', description: 'File de travail N1 : séries ayant une occurrence future à résoudre', schema: { type: 'boolean' } },
+          ],
+        }),
+      },
+      '/external/booking-series/{id}': {
+        get: op('Séries récurrentes (R2 → N1)', 'Détail d’une série et état de chaque occurrence', {
+          auth: 'apiKey',
+          params: ['id'],
+          responses: { 200: 'Succès', 403: 'Série d’un autre module', 404: 'Série introuvable' },
+        }),
+      },
+      '/external/booking-series/{id}/conflicts': {
+        get: op('Séries récurrentes (R2 → N1)', 'Occurrences futures à résoudre, avec alternatives recalculées', {
+          auth: 'apiKey',
+          params: ['id'],
+          query: [{ name: 'limit', description: 'Salles alternatives par occurrence (1–10)', schema: { type: 'integer', default: 5 } }],
+        }),
+      },
+      '/external/booking-series/{id}/occurrences/{index}/resolve': {
+        post: op('Séries récurrentes (R2 → N1)', 'Résoudre une occurrence : autre salle et/ou autre créneau', {
+          auth: 'apiKey',
+          params: ['id', { name: 'index', description: 'Rang de l’occurrence dans la série (1 = première date)', schema: { type: 'integer', minimum: 1 } }],
+          body: seriesOccurrenceResolveSchema,
+          description:
+            'Réserve l’occurrence avec le moteur habituel, au nom du compte propriétaire de la série. ' +
+            'Sans `startsAt`/`endsAt`, le créneau prévu est conservé. En cas d’échec, l’erreur (409 + alternatives, 422…) ' +
+            'est renvoyée et enregistrée sur l’occurrence.',
+          responses: {
+            200: 'Occurrence réservée (ou en arbitrage)',
+            403: 'Ni propriétaire ni droit series:resolve',
+            404: 'Série ou occurrence introuvable',
+            409: 'Occurrence déjà réservée, BOOKING_CONFLICT, ROOM_BLOCKED…',
+            422: 'CAPACITY_EXCEEDED, EQUIPMENT_MISSING, BOOKING_IN_PAST…',
+          },
         }),
       },
 

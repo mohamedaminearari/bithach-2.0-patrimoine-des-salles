@@ -41,7 +41,9 @@ en est l’instantané consolidé.
 | `attachments` | Métadonnées des fichiers | `object_key` unique, MIME, taille, pilote (`s3`/`local`) — jamais le contenu |
 | `notifications` | Notifications in-app | `read_at`, `data jsonb` (alternatives proposées, liens…) |
 | `audit_logs` | Journal d’audit | acteur, action, objet, détails JSON, IP |
-| `api_clients` | Modules externes (R2, R6) | clé hachée + préfixe de recherche, compte de service, types autorisés |
+| `api_clients` | Modules externes (R2, R6, N1) | clé hachée + préfixe de recherche, compte de service, types autorisés, `scopes` (ex. `series:resolve` pour N1) |
+| `booking_series` | Séries hebdomadaires soumises par un module (R2) | `series_ref` unique par client + `definition_hash` (rejeu idempotent), compte propriétaire, salle, créneau de la 1ʳᵉ occurrence, `until_date`, `interval_weeks`, `exclude_dates`, dates sautées (`skipped jsonb`) |
+| `booking_series_occurrences` | Occurrences d’une série | rang, date locale, créneau prévu, `booking_id` (unique), `attempts`, `last_error jsonb` (code + alternatives), client et date de résolution. **Le statut n’est pas stocké** : il est dérivé de la réservation liée |
 | `schema_migrations` | Versions appliquées | géré par le runner |
 
 ## Contraintes d’intégrité notables
@@ -54,7 +56,15 @@ CONSTRAINT rooms_max_capacity_chk CHECK (max_capacity >= capacity);
 CREATE UNIQUE INDEX bookings_external_ref_uq ON bookings(api_client_id, external_ref) WHERE external_ref IS NOT NULL;
 CREATE UNIQUE INDEX arbitrations_one_pending_uq ON arbitrations(incoming_booking_id) WHERE status = 'pending';
 CONSTRAINT arbitrations_decision_chk CHECK ((status = 'resolved') = (decision IS NOT NULL));
+CONSTRAINT booking_series_ref_uq UNIQUE (api_client_id, series_ref);
+CONSTRAINT booking_series_occurrences_booking_uq UNIQUE (booking_id);  -- une réservation ↔ une occurrence
 ```
+
+Statut dérivé d’une occurrence de série : `not_processed` (aucune réservation ni erreur : jamais tentée
+ou en cours), sinon le statut de la réservation liée si elle est active (`confirmed`, `requested`,
+`pending_arbitration`), sinon `unresolved` (réservation refusée/annulée ou tentative échouée), ou
+`expired` si le créneau prévu est passé. Il reste donc juste après un arbitrage, une annulation ou un
+déplacement sans aucun code de synchronisation.
 
 Index principaux : GiST `(room_id, period)` partiel sur les réservations actives et sur les blocages
 non libérés (recherche de chevauchements), B-tree sur statuts, dates, demandeur, salle ; triggers
@@ -66,6 +76,11 @@ non libérés (recherche de chevauchements), B-tree sur statuts, dates, demandeu
   exécutés après commit.
 - Verrou de ligne `rooms … FOR UPDATE` au début de toute opération d’occupation ; réservations
   verrouillées ensuite (`bookings … FOR UPDATE`).
+- Séries : chaque occurrence est réservée dans **sa propre transaction** (succès partiel). L’occurrence
+  est « réclamée » par un `UPDATE … WHERE` atomique (deux soumissions simultanées ne la traitent qu’une
+  fois), puis liée à la réservation **dans la transaction de la réservation** après un
+  `SELECT … FOR UPDATE` de l’occurrence : deux résolutions concurrentes ne peuvent pas aboutir toutes
+  les deux.
 - Les erreurs PostgreSQL sont traduites : `23P01` → `409 BOOKING_CONFLICT`, `23505` → `409 CONFLICT`,
   `40P01`/`40001` → `409` (réessayer), `23503`/`23514`/`22P02` → `400`.
 

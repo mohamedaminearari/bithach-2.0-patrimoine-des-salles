@@ -101,6 +101,23 @@ export const BLOCKING_BOOKING_STATUSES: readonly BookingStatus[] = ['confirmed',
 export const BOOKING_SOURCES = ['web', 'api'] as const;
 export type BookingSource = (typeof BOOKING_SOURCES)[number];
 
+/** Weekly booking series submitted by external modules (R2) and resolved by N1. */
+export const SERIES_OCCURRENCE_STATUSES = [
+  'not_processed',
+  'confirmed',
+  'requested',
+  'pending_arbitration',
+  'unresolved',
+  'expired',
+] as const;
+export type SeriesOccurrenceStatus = (typeof SERIES_OCCURRENCE_STATUSES)[number];
+/** Maximum number of generated weekly dates (excluded dates included) per series. */
+export const SERIES_MAX_OCCURRENCES = 52;
+
+/** Extra rights granted to API clients. `series:resolve` lets a client (N1) read and resolve any series. */
+export const API_CLIENT_SCOPES = ['series:resolve'] as const;
+export type ApiClientScope = (typeof API_CLIENT_SCOPES)[number];
+
 export const ARBITRATION_STATUSES = ['pending', 'resolved', 'cancelled'] as const;
 export type ArbitrationStatus = (typeof ARBITRATION_STATUSES)[number];
 
@@ -215,6 +232,8 @@ export const ERROR_CODES = {
   DURATION_EXCEEDED: 'DURATION_EXCEEDED',
   BOOKING_IN_PAST: 'BOOKING_IN_PAST',
   INSUFFICIENT_NOTICE: 'INSUFFICIENT_NOTICE',
+  OUTSIDE_OPENING_HOURS: 'OUTSIDE_OPENING_HOURS',
+  SERIES_TOO_LONG: 'SERIES_TOO_LONG',
   INVALID_TRANSITION: 'INVALID_TRANSITION',
   RATE_LIMITED: 'RATE_LIMITED',
   PAYLOAD_TOO_LARGE: 'PAYLOAD_TOO_LARGE',

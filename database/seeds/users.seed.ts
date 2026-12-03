@@ -22,6 +22,7 @@ export const DEMO_DOMAIN = 'univ-r13.test';
 export const DEMO_API_KEYS = {
   R2: 'r13_R2demo01_kD8f3Lq9ZtX2mW7pV4sN',
   R6: 'r13_R6demo01_hY5cJ1rB8nQ6vT3eG0aU',
+  N1: 'r13_N1demo01_pW4xK9mR2tB7vL5nQ8jZ',
 } as const;
 
 const users: SeedUser[] = [
@@ -64,6 +65,7 @@ const users: SeedUser[] = [
   // Service accounts used by external modules (cannot log in)
   { key: 'svcR2', email: `svc.r2@${DEMO_DOMAIN}`, firstName: 'R2', lastName: 'Emploi du temps', role: 'teacher', serviceAccount: true },
   { key: 'svcR6', email: `svc.r6@${DEMO_DOMAIN}`, firstName: 'R6', lastName: 'Événements scientifiques', role: 'teacher', serviceAccount: true },
+  { key: 'svcN1', email: `svc.n1@${DEMO_DOMAIN}`, firstName: 'N1', lastName: 'Résolution des conflits', role: 'teacher', serviceAccount: true },
 ];
 
 export const seedUsers: SeedFn = async (client, ctx) => {
@@ -91,16 +93,18 @@ export const seedUsers: SeedFn = async (client, ctx) => {
     }
   }
 
-  const clients: [keyof typeof DEMO_API_KEYS, string, string, string[]][] = [
-    ['R2', 'R2 — Emploi du temps', 'svcR2', ['class', 'exam']],
-    ['R6', 'R6 — Événements scientifiques', 'svcR6', ['event', 'meeting']],
+  const clients: [keyof typeof DEMO_API_KEYS, string, string, string[], string[]][] = [
+    ['R2', 'R2 — Emploi du temps', 'svcR2', ['class', 'exam'], []],
+    ['R6', 'R6 — Événements scientifiques', 'svcR6', ['event', 'meeting'], []],
+    // N1 resolves the conflicting occurrences of booking series submitted by other modules.
+    ['N1', 'N1 — Résolution des conflits', 'svcN1', ['class', 'exam'], ['series:resolve']],
   ];
-  for (const [code, name, userKey, types] of clients) {
+  for (const [code, name, userKey, types, scopes] of clients) {
     const key = DEMO_API_KEYS[code];
     await client.query(
-      `INSERT INTO api_clients (code, name, key_prefix, key_hash, service_user_id, allowed_booking_types)
-       VALUES ($1, $2, $3, $4, $5, $6::booking_type[])`,
-      [code, name, key.split('_').slice(0, 2).join('_'), createHash('sha256').update(key).digest('hex'), ctx.users[userKey], types],
+      `INSERT INTO api_clients (code, name, key_prefix, key_hash, service_user_id, allowed_booking_types, scopes)
+       VALUES ($1, $2, $3, $4, $5, $6::booking_type[], $7::text[])`,
+      [code, name, key.split('_').slice(0, 2).join('_'), createHash('sha256').update(key).digest('hex'), ctx.users[userKey], types, scopes],
     );
   }
 };

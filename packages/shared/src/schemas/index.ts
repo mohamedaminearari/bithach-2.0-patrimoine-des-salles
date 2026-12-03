@@ -347,6 +347,70 @@ export const availabilityCheckSchema = z
 export type AvailabilityCheckInput = z.infer<typeof availabilityCheckSchema>;
 
 // ---------------------------------------------------------------------------
+// Booking series (R2 → R13 → N1)
+// ---------------------------------------------------------------------------
+/** Calendar date `YYYY-MM-DD` (interpreted in the institution's timezone). */
+export const localDateSchema = z.iso.date({ message: 'Date AAAA-MM-JJ attendue' });
+
+export const bookingSeriesCreateSchema = z
+  .object({
+    /** Client-side identifier of the series (idempotency key, unique per API client). */
+    seriesRef: trimmed(1, 100).regex(/^[A-Za-z0-9._:/-]+$/, { message: 'Caractères autorisés : lettres, chiffres, . _ : / -' }),
+    roomId: uuidSchema,
+    title: trimmed(3, 160),
+    reason: z.string().trim().max(2000).default(''),
+    bookingType: z.enum(BOOKING_TYPES),
+    headcount: z.coerce.number().int().min(1).max(5000),
+    requiredEquipment: z.array(z.enum(EQUIPMENT_CODES)).max(10).default([]),
+    /** First occurrence; following ones keep the same local wall-clock time every `intervalWeeks` weeks. */
+    firstStartsAt: isoDateTimeSchema,
+    firstEndsAt: isoDateTimeSchema,
+    /** Last possible date (inclusive, local calendar date). */
+    until: localDateSchema,
+    intervalWeeks: z.coerce.number().int().min(1).max(4).default(1),
+    /** Local dates to skip (public holidays, exam weeks, breaks…). */
+    excludeDates: z.array(localDateSchema).max(60).default([]),
+  })
+  .refine((d) => new Date(d.firstEndsAt).getTime() > new Date(d.firstStartsAt).getTime(), {
+    message: 'La fin doit être postérieure au début',
+    path: ['firstEndsAt'],
+  });
+// `until` before the first occurrence's local date is rejected by the service (it depends on APP_TIMEZONE).
+export type BookingSeriesCreateInput = z.infer<typeof bookingSeriesCreateSchema>;
+
+export const bookingSeriesListQuerySchema = paginationQuerySchema.extend({
+  seriesRef: z.string().trim().max(100).optional(),
+  /** Only series with at least one upcoming unresolved occurrence (N1 work queue). */
+  hasUnresolved: booleanFromQuery.optional(),
+});
+export type BookingSeriesListQuery = z.infer<typeof bookingSeriesListQuerySchema>;
+
+export const seriesOccurrenceParamsSchema = z.object({
+  id: uuidSchema,
+  index: z.coerce.number().int().min(1).max(1000),
+});
+export type SeriesOccurrenceParams = z.infer<typeof seriesOccurrenceParamsSchema>;
+
+export const seriesConflictsQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(10).default(5),
+});
+
+/** N1 resolution: another room, another slot, or both. Omitted times keep the planned slot. */
+export const seriesOccurrenceResolveSchema = z
+  .object({
+    roomId: uuidSchema,
+    startsAt: isoDateTimeSchema.optional(),
+    endsAt: isoDateTimeSchema.optional(),
+    note: z.string().trim().max(500).optional(),
+  })
+  .refine((d) => (d.startsAt === undefined) === (d.endsAt === undefined), {
+    message: 'startsAt et endsAt doivent être fournis ensemble',
+    path: ['endsAt'],
+  })
+  .refine((d) => !d.startsAt || !d.endsAt || new Date(d.endsAt).getTime() > new Date(d.startsAt).getTime(), endsAfterStartsMessage);
+export type SeriesOccurrenceResolveInput = z.infer<typeof seriesOccurrenceResolveSchema>;
+
+// ---------------------------------------------------------------------------
 // Administration
 // ---------------------------------------------------------------------------
 export const userRoleUpdateSchema = z.object({

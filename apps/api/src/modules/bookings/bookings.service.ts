@@ -273,6 +273,7 @@ export async function createBooking(user: RequestUser, input: CreateBookingInput
           },
         );
       }
+      await ctx.beforeCommit?.(tx, { id, outcome: status as BookingCreateResult['outcome'] });
       tx.afterCommit(invalidateAvailabilityCaches);
       return { id, outcome: status as BookingCreateResult['outcome'], arbitrationId: null as string | null, warnings };
     }
@@ -298,6 +299,7 @@ export async function createBooking(user: RequestUser, input: CreateBookingInput
         startsAt,
         endsAt,
       });
+      await ctx.beforeCommit?.(tx, { id, outcome: 'pending_arbitration' });
       tx.afterCommit(invalidateAvailabilityCaches);
       return { id, outcome: 'pending_arbitration' as const, arbitrationId, warnings };
     }

@@ -10,6 +10,7 @@ import { createApp } from '../src/app';
 export const PASSWORD = 'Test-Password-1';
 export const R2_KEY = 'r13_R2testk1_abcdefghijklmnopqrstu';
 export const R6_KEY = 'r13_R6testk1_zyxwvutsrqponmlkjihgf';
+export const N1_KEY = 'r13_N1testk1_n1n1n1n1n1n1n1n1n1n1n';
 
 let app: Express | null = null;
 export function getApp(): Express {
@@ -22,14 +23,14 @@ export interface Fixture {
   departments: { info: string; math: string };
   buildings: { a: string; b: string };
   users: Record<
-    'student' | 'student2' | 'teacher' | 'teacher2' | 'ats' | 'atsB' | 'headInfo' | 'headMath' | 'dean' | 'rector' | 'labDirector' | 'svcR2',
+    'student' | 'student2' | 'teacher' | 'teacher2' | 'ats' | 'atsB' | 'headInfo' | 'headMath' | 'dean' | 'rector' | 'labDirector' | 'svcR2' | 'svcR6' | 'svcN1',
     { id: string; email: string }
   >;
   rooms: Record<'td1' | 'td2' | 'td3' | 'td4' | 'td5' | 'amphi' | 'meeting' | 'lab' | 'small', string>;
 }
 
 const TABLES = [
-  'audit_logs', 'notifications', 'attachments', 'arbitration_conflicts', 'arbitrations', 'booking_events', 'bookings',
+  'booking_series_occurrences', 'booking_series', 'audit_logs', 'notifications', 'attachments', 'arbitration_conflicts', 'arbitrations', 'booking_events', 'bookings',
   'room_blocks', 'interventions', 'maintenance_ticket_events', 'maintenance_tickets', 'api_clients', 'refresh_tokens',
   'room_equipment', 'rooms', 'user_buildings', 'users', 'buildings', 'departments', 'faculties',
 ];
@@ -63,6 +64,8 @@ export async function resetDatabase(): Promise<Fixture> {
     ['rector', 'rectorate', null, false, false],
     ['labDirector', 'lab_director', info, false, false],
     ['svcR2', 'teacher', null, false, true],
+    ['svcR6', 'teacher', null, false, true],
+    ['svcN1', 'teacher', null, false, true],
   ];
   const users = {} as Fixture['users'];
   for (const [key, role, dept, faculty, service] of userDefs) {
@@ -102,11 +105,15 @@ export async function resetDatabase(): Promise<Fixture> {
     small: await room('B-SMALL', b, 'tutorial_room', 12, 12, math, []),
   };
 
-  await pool.query(
-    `INSERT INTO api_clients (code, name, key_prefix, key_hash, service_user_id, allowed_booking_types)
-     VALUES ('R2', 'R2 test', $1, $2, $3, '{class,exam}')`,
-    [R2_KEY.split('_').slice(0, 2).join('_'), createHash('sha256').update(R2_KEY).digest('hex'), users.svcR2.id],
-  );
+  const apiClient = (code: string, key: string, userId: string, types: string, scopes: string) =>
+    pool.query(
+      `INSERT INTO api_clients (code, name, key_prefix, key_hash, service_user_id, allowed_booking_types, scopes)
+       VALUES ($1, $1 || ' test', $2, $3, $4, $5::booking_type[], $6::text[])`,
+      [code, key.split('_').slice(0, 2).join('_'), createHash('sha256').update(key).digest('hex'), userId, types, scopes],
+    );
+  await apiClient('R2', R2_KEY, users.svcR2.id, '{class,exam}', '{}');
+  await apiClient('R6', R6_KEY, users.svcR6.id, '{event,meeting}', '{}');
+  await apiClient('N1', N1_KEY, users.svcN1.id, '{class,exam}', '{series:resolve}');
 
   return { facultyId, departments: { info, math }, buildings: { a, b }, users, rooms };
 }

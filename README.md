@@ -100,6 +100,7 @@ Scripts utiles (racine) :
 | `npm run db:reset` | Vide les tables métier et recharge les données de démo |
 | `npm run db:schema` | Régénère `database/schema.sql` à partir des migrations |
 | `npm run demo:r2` | Client R2 simulé interrogeant l’API de disponibilité |
+| `npm run demo:series` | Scénario R2 → R13 → N1 : série hebdomadaire semestrielle, conflits, résolution par N1 |
 
 ## Variables d’environnement
 
@@ -131,7 +132,7 @@ Toutes les variables sont documentées dans [`.env.example`](.env.example). Les 
 - Les données de référence (catalogue d’équipements, règles de priorité par défaut) font partie des
   migrations : elles existent aussi en production.
 - Les données de démonstration ([`database/seeds`](database/seeds)) sont déterministes :
-  1 faculté, 4 départements, 3 bâtiments, **40 salles** (dont **2 en maintenance**), 30 comptes,
+  1 faculté, 4 départements, 3 bâtiments, **40 salles** (dont **2 en maintenance**), 31 comptes (dont 3 comptes de service R2, R6, N1),
   **150 réservations** sur deux semaines (cours, examens, réunions, événements, utilisation libre, dont
   une partie créée via l’API R2), **10 tickets de maintenance** couvrant les 7 statuts, un arbitrage en attente.
 
@@ -157,6 +158,7 @@ Clés API de démonstration (modules externes) :
 |---|---|---|
 | R2 — Emploi du temps | `r13_R2demo01_kD8f3Lq9ZtX2mW7pV4sN` | cours, examens |
 | R6 — Événements scientifiques | `r13_R6demo01_hY5cJ1rB8nQ6vT3eG0aU` | événements, réunions |
+| N1 — Résolution des conflits | `r13_N1demo01_pW4xK9mR2tB7vL5nQ8jZ` | cours, examens + droit `series:resolve` (lit et résout les séries de tous les modules) |
 
 ## Documentation de l’API
 

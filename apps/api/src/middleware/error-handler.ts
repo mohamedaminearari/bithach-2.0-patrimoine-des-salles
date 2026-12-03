@@ -12,7 +12,8 @@ interface PgError extends Error {
   detail?: string;
 }
 
-function fromPg(err: PgError): AppError | null {
+/** Maps PostgreSQL constraint errors to business errors (also used for per-item batch results). */
+export function fromPg(err: PgError): AppError | null {
   switch (err.code) {
     case '23P01': // exclusion_violation
       if (err.constraint === 'bookings_no_overlap') {

@@ -128,3 +128,176 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/*
+ * Campus map (Leaflet) — markers are divIcons styled here. These rules are deliberately
+ * unlayered: leaflet.css is unlayered too, so layered Tailwind utilities would lose against it.
+ */
+.campus-map.leaflet-container {
+  font-family: var(--font-sans);
+  background: var(--color-subtle);
+}
+.campus-map .leaflet-control-attribution {
+  font-size: 11px;
+}
+.campus-map .leaflet-bar a {
+  color: var(--color-ink-2);
+}
+.campus-map .leaflet-tooltip.campus-tooltip {
+  padding: 6px 9px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  color: var(--color-ink);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.campus-map .leaflet-popup-content-wrapper {
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+.campus-map .leaflet-popup-content {
+  margin: 12px 14px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.campus-pin {
+  --pin-color: var(--color-brand-600);
+  position: relative;
+  width: 34px;
+  height: 42px;
+  cursor: pointer;
+}
+.campus-pin[data-kind='amphi'] {
+  --pin-color: var(--color-violet-600);
+}
+.campus-pin__body {
+  position: absolute;
+  inset: 0 0 8px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #fff;
+  border-radius: 9px;
+  background: var(--pin-color);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: var(--shadow-md);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.campus-pin__tip {
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  width: 11px;
+  height: 11px;
+  border-right: 2px solid #fff;
+  border-bottom: 2px solid #fff;
+  background: var(--pin-color);
+  transform: translateX(-50%) rotate(45deg);
+}
+.campus-pin__alert {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: var(--color-orange-600);
+}
+.campus-pin__label {
+  position: absolute;
+  top: 7px;
+  left: 40px;
+  padding: 1px 7px;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.94);
+  color: var(--color-ink);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: var(--shadow-sm);
+}
+.campus-pin:hover .campus-pin__body {
+  transform: scale(1.08);
+}
+.campus-pin[data-selected='true'] .campus-pin__body {
+  transform: scale(1.14);
+  box-shadow: 0 0 0 4px var(--color-brand-200), var(--shadow-lg);
+}
+.campus-pin[data-selected='true'] .campus-pin__label {
+  border-color: var(--pin-color);
+  color: var(--pin-color);
+}
+.campus-pin[data-selected='true']::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -8px;
+  z-index: -1;
+  width: 50px;
+  height: 50px;
+  margin-top: -8px;
+  border-radius: 999px;
+  background: var(--pin-color);
+  opacity: 0;
+  animation: campus-pulse 1.8s ease-out infinite;
+}
+@keyframes campus-pulse {
+  0% { transform: scale(0.5); opacity: 0.45; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+
+.campus-landmark {
+  display: flex;
+  width: 26px;
+  height: 26px;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--color-line-strong);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--color-muted);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+.campus-landmark[data-kind='amphitheater'] {
+  border-color: var(--color-violet-600);
+  color: var(--color-violet-600);
+}
+.campus-landmark svg {
+  width: 14px;
+  height: 14px;
+}
+
+.campus-site {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 8px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--color-ink);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: var(--shadow-md);
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+.campus-site__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-brand-500);
+}
+.campus-site[data-active='true'] {
+  border-color: var(--color-brand-500);
+  color: var(--color-brand-700);
+}

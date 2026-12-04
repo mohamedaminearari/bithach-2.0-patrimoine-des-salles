@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useParams } from 'next/navigation';
-import { CalendarPlus, PenLine, Wrench } from 'lucide-react';
+import { CalendarPlus, MapPin, PenLine, Wrench } from 'lucide-react';
 import { useRoom, useRoomHistory, useUpdateRoom, useUpdateRoomEquipment } from '@/features/rooms/api';
 import { OccupancyCalendar } from '@/components/calendar/occupancy-calendar';
 import { EQUIPMENT_ICONS } from '@/components/rooms/equipment';
@@ -78,7 +78,20 @@ export default function RoomDetailsPage() {
                 { label: 'Capacité', value: <span className="tabular">{r.capacity} places <span className="text-muted">(max. {r.maxCapacity})</span></span> },
                 { label: 'Surface', value: r.areaM2 ? `${r.areaM2} m²` : '—' },
                 { label: 'Gestion', value: r.departmentName ?? 'Mutualisée (faculté)' },
-                { label: 'Bâtiment', value: `${r.buildingName} — ${floorLabel(r.floor)}` },
+                {
+                  label: 'Bâtiment',
+                  value: (
+                    <>
+                      {`${r.buildingName} — ${floorLabel(r.floor)}`}
+                      <Link
+                        href={`/campus?building=${r.buildingId}&room=${r.id}`}
+                        className="mt-1 flex w-fit items-center gap-1 text-xs font-medium text-brand-600 hover:text-brand-700"
+                      >
+                        <MapPin className="size-3.5" aria-hidden /> Localiser sur le plan du campus
+                      </Link>
+                    </>
+                  ),
+                },
               ]}
             />
             {r.description && <p className="mt-4 border-t border-line pt-3 text-sm text-ink-2">{r.description}</p>}

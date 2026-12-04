@@ -24,6 +24,7 @@ export const fr = {
   nav: {
     dashboard: 'Tableau de bord',
     rooms: 'Annuaire des salles',
+    campusMap: 'Plan du campus',
     newBooking: 'Réserver une salle',
     myBookings: 'Mes réservations',
     manageBookings: 'Gestion des demandes',

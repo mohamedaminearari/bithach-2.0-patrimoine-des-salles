@@ -7,6 +7,9 @@ import { isManagerRole, roomScopeSql } from '../../shared/utils/access';
 import { findBuildingById } from '../buildings/buildings.repository';
 import { getRoomScope } from '../rooms/rooms.repository';
 import * as repo from './calendar.repository';
+import { computeOccupancy } from '../occupancy/occupancy.service';
+import { getSettings } from '../settings/settings.service';
+import { toMinute } from '../../shared/utils/time';
 
 /**
  * Organizer names are shown for staff bookings; students' names are only visible to themselves
@@ -14,7 +17,9 @@ import * as repo from './calendar.repository';
  */
 function toEvent(user: RequestUser, row: repo.CalendarRow): CalendarEvent {
   const isMine = row.requesterId === user.id;
-  const showOrganizer = row.kind === 'booking' && (isMine || isManagerRole(user) || row.organizerRole !== 'student');
+  // Matrix « Calendrier d'occupation »: A1 (◎) consults the public occupancy — no organizer names.
+  const showOrganizer =
+    row.kind === 'booking' && user.role !== 'student' && (isMine || isManagerRole(user) || row.organizerRole !== 'student');
   return {
     id: row.id,
     kind: row.kind,
@@ -32,14 +37,17 @@ function toEvent(user: RequestUser, row: repo.CalendarRow): CalendarEvent {
     ticketNumber: row.ticketNumber,
     organizerName: showOrganizer ? row.organizerName : null,
     isMine,
+    assignedDepartmentId: row.assignedDepartmentId ?? null,
+    isEdt: row.isEdt ?? false,
+    used: row.used ?? null,
   };
 }
 
 export async function getCalendar(user: RequestUser, q: CalendarQuery): Promise<CalendarResponse> {
   const [bookings, maintenance, rooms] = await Promise.all([
-    repo.listBookingEvents(pool, q),
-    q.includeMaintenance ? repo.listMaintenanceEvents(pool, q) : Promise.resolve([]),
-    repo.listCalendarRooms(pool, q),
+    repo.listBookingEvents(pool, { ...q, timezone: env.APP_TIMEZONE }),
+    q.includeMaintenance ? repo.listMaintenanceEvents(pool, { ...q, timezone: env.APP_TIMEZONE }) : Promise.resolve([]),
+    repo.listCalendarRooms(pool, { ...q, timezone: env.APP_TIMEZONE }),
   ]);
   return {
     from: q.from,
@@ -59,19 +67,6 @@ export async function getBuildingCalendar(user: RequestUser, buildingId: string,
   return getCalendar(user, { ...q, buildingId, roomId: undefined });
 }
 
-/** Number of opening minutes between two instants (opening hours × open days in APP_TIMEZONE). */
-function openingMinutes(from: Date, to: Date): { total: number; perDay: number } {
-  const perDay = (env.CLOSING_HOUR - env.OPENING_HOUR) * 60;
-  const weekdayFmt = new Intl.DateTimeFormat('en-US', { timeZone: env.APP_TIMEZONE, weekday: 'short' });
-  const map: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
-  let days = 0;
-  for (let t = from.getTime(); t < to.getTime(); t += 24 * 3600 * 1000) {
-    const dow = map[weekdayFmt.format(new Date(t))];
-    if (!env.CLOSED_WEEKDAYS.includes(dow)) days += 1;
-  }
-  return { total: days * perDay, perDay };
-}
-
 export async function occupancyReport(
   user: RequestUser,
   q: { from: string; to: string; buildingId?: string },
@@ -84,18 +79,24 @@ export async function occupancyReport(
     repo.occupancyByRoom(pool, { ...q, scopeSql }),
     repo.occupancyByType(pool, { ...q, scopeSql }),
   ]);
-  const { total, perDay } = openingMinutes(from, to);
-  const reportRows = rows.map((r) => ({
-    ...r,
-    availableMinutes: total,
-    occupancyRate: total > 0 ? Math.min(1, r.bookedMinutes / total) : 0,
-  }));
-  const booked = reportRows.reduce((s, r) => s + r.bookedMinutes, 0);
+  // Same engine as the dashboards and the D-04 export (opening hours, calendar, maintenance).
+  const engine = await computeOccupancy(from, to, { roomSql: scopeSql, buildingId: q.buildingId });
+  const byRoom = new Map(engine.rooms.map((r) => [r.roomId, r]));
+  const settings = await getSettings();
+  const reportRows = rows.map((r) => {
+    const e = byRoom.get(r.roomId);
+    return {
+      ...r,
+      bookedMinutes: e ? Math.round(e.reservedHours * 60) : r.bookedMinutes,
+      availableMinutes: e ? Math.round(e.availableHours * 60) : 0,
+      occupancyRate: e?.reservedRate ?? 0,
+    };
+  });
   return {
     from: from.toISOString(),
     to: to.toISOString(),
-    openingMinutesPerDay: perDay,
-    overallOccupancyRate: total > 0 && reportRows.length ? Math.min(1, booked / (total * reportRows.length)) : 0,
+    openingMinutesPerDay: toMinute(settings.openingHoursDefault.close) - toMinute(settings.openingHoursDefault.open),
+    overallOccupancyRate: engine.totals.reservedRate,
     byType,
     rows: reportRows,
   };

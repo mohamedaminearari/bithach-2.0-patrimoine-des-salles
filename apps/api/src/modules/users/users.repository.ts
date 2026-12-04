@@ -121,51 +121,75 @@ export async function setUserBuildings(db: Queryable, userId: string, buildingId
   }
 }
 
-/**
- * Users entitled to arbitrate a conflict on a room: rectorate, faculty heads of the room's faculty,
- * and (for intra-department conflicts) the head of that department.
- */
-export async function findArbitratorIds(
-  db: Queryable,
-  roomId: string,
-  intraDepartmentId: string | null,
-): Promise<string[]> {
-  const rows = await query<{ id: string }>(
-    db,
-    `SELECT u.id FROM users u
-      WHERE u.is_active AND NOT u.is_service_account AND (
-            u.role = 'rectorate'
-         OR (u.role = 'faculty_head' AND u.faculty_id = (
-               SELECT b.faculty_id FROM rooms r JOIN buildings b ON b.id = r.building_id WHERE r.id = $1))
-         OR ($2::uuid IS NOT NULL AND u.role = 'department_head' AND u.department_id = $2
-             AND u.department_id = (SELECT department_id FROM rooms WHERE id = $1))
-      )`,
-    [roomId, intraDepartmentId],
-  );
-  return rows.map((r) => r.id);
+const ACTIVE_HUMAN = `u.is_active AND NOT u.is_service_account`;
+
+async function ids(db: Queryable, sql: string, params: unknown[]): Promise<string[]> {
+  return (await query<{ id: string }>(db, sql, params)).map((r) => r.id);
 }
 
-/** Managers whose scope covers the room (used to route maintenance reports and booking requests). */
-export async function findRoomManagerIds(db: Queryable, roomId: string, roles?: UserRole[]): Promise<string[]> {
-  const rows = await query<{ id: string }>(
+/** N3 accounts. */
+export function findRectorateIds(db: Queryable): Promise<string[]> {
+  return ids(db, `SELECT u.id FROM users u WHERE ${ACTIVE_HUMAN} AND u.role = 'rectorate'`, []);
+}
+
+/** N2 (doyen / secrétaire général) of a faculty. */
+export function findFacultyHeadIds(db: Queryable, facultyId: string | null): Promise<string[]> {
+  if (!facultyId) return Promise.resolve([]);
+  return ids(db, `SELECT u.id FROM users u WHERE ${ACTIVE_HUMAN} AND u.role = 'faculty_head' AND u.faculty_id = $1`, [facultyId]);
+}
+
+/** N1 heads of the given departments. */
+export function findDepartmentHeadIds(db: Queryable, departmentIds: (string | null)[]): Promise<string[]> {
+  const list = [...new Set(departmentIds.filter((d): d is string => !!d))];
+  if (!list.length) return Promise.resolve([]);
+  return ids(db, `SELECT u.id FROM users u WHERE ${ACTIVE_HUMAN} AND u.role = 'department_head' AND u.department_id = ANY($1::uuid[])`, [list]);
+}
+
+/** A3 room managers of a faculty. */
+export function findFacultyRoomManagerIds(db: Queryable, facultyId: string | null): Promise<string[]> {
+  if (!facultyId) return Promise.resolve([]);
+  return ids(db, `SELECT u.id FROM users u WHERE ${ACTIVE_HUMAN} AND u.role = 'room_manager' AND u.faculty_id = $1`, [facultyId]);
+}
+
+/** A3 maintenance managers of a faculty (NULL faculty = central / rectorate maintenance). */
+export function findMaintenanceManagerIds(db: Queryable, facultyId: string | null): Promise<string[]> {
+  return ids(
     db,
-    `WITH room AS (
-       SELECT r.id, r.building_id, r.department_id, r.responsible_user_id, r.type, b.faculty_id
-         FROM rooms r JOIN buildings b ON b.id = r.building_id WHERE r.id = $1
-     )
-     SELECT DISTINCT u.id FROM users u, room
-      WHERE u.is_active AND NOT u.is_service_account
-        AND ($2::user_role[] IS NULL OR u.role = ANY($2::user_role[]))
-        AND (
-             (u.role = 'ats' AND EXISTS (SELECT 1 FROM user_buildings ub WHERE ub.user_id = u.id AND ub.building_id = room.building_id))
-          OR (u.role = 'department_head' AND u.department_id = room.department_id)
-          OR (u.role = 'lab_director' AND (u.id = room.responsible_user_id
-                OR (room.type = 'teaching_lab' AND u.department_id = room.department_id)))
-          OR (u.role = 'faculty_head' AND u.faculty_id = room.faculty_id)
-        )`,
-    [roomId, roles ?? null],
+    `SELECT u.id FROM users u WHERE ${ACTIVE_HUMAN} AND u.role = 'maintenance_manager' AND u.faculty_id IS NOT DISTINCT FROM $1::uuid`,
+    [facultyId],
   );
-  return rows.map((r) => r.id);
+}
+
+/**
+ * RG-03: the manager of a room on a slot — head of the department attributaire, otherwise the
+ * faculty room manager (A3), and the rectorate for central rooms. Falls back to N2 when the
+ * faculty has no room manager account.
+ */
+export async function findRoomManagerIdsAt(
+  db: Queryable,
+  room: { facultyId: string | null },
+  assignedDepartmentId: string | null,
+): Promise<string[]> {
+  if (!room.facultyId) return findRectorateIds(db);
+  if (assignedDepartmentId) {
+    const heads = await findDepartmentHeadIds(db, [assignedDepartmentId]);
+    if (heads.length) return heads;
+  }
+  const managers = await findFacultyRoomManagerIds(db, room.facultyId);
+  return managers.length ? managers : findFacultyHeadIds(db, room.facultyId);
+}
+
+/** Room manager (RG-03) of a room *today* — used for maintenance notifications. */
+export async function findRoomManagerIdsToday(db: Queryable, roomId: string, timezone: string): Promise<string[]> {
+  const row = await queryOne<{ facultyId: string | null; departmentId: string | null }>(
+    db,
+    `SELECT b.faculty_id AS "facultyId",
+            (SELECT ra.department_id FROM room_assignment_at(r.id, now(), now() + interval '1 minute', $2) ra) AS "departmentId"
+       FROM rooms r JOIN buildings b ON b.id = r.building_id WHERE r.id = $1`,
+    [roomId, timezone],
+  );
+  if (!row) return [];
+  return findRoomManagerIdsAt(db, { facultyId: row.facultyId }, row.departmentId);
 }
 
 export async function findAssignableAgents(db: Queryable, roomId: string): Promise<{ id: string; firstName: string; lastName: string; role: UserRole }[]> {
@@ -174,8 +198,9 @@ export async function findAssignableAgents(db: Queryable, roomId: string): Promi
     `SELECT u.id, u.first_name AS "firstName", u.last_name AS "lastName", u.role
        FROM users u
       WHERE u.is_active AND NOT u.is_service_account AND u.role = 'ats'
-        AND EXISTS (SELECT 1 FROM user_buildings ub JOIN rooms r ON r.building_id = ub.building_id
-                     WHERE ub.user_id = u.id AND r.id = $1)
+        AND (EXISTS (SELECT 1 FROM user_buildings ub JOIN rooms r ON r.building_id = ub.building_id
+                      WHERE ub.user_id = u.id AND r.id = $1)
+             OR NOT EXISTS (SELECT 1 FROM user_buildings ub2 WHERE ub2.user_id = u.id))
       ORDER BY u.last_name`,
     [roomId],
   );

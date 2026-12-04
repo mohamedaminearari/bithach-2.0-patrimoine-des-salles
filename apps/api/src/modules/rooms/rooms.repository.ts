@@ -4,13 +4,15 @@ import type { RoomScopeInfo } from '../../shared/utils/access';
 import { likePattern, SqlParams, whereClause } from '../../shared/utils/sql';
 
 export const ROOM_SUMMARY_COLUMNS = `
-  r.id, r.code, r.name, r.type, r.capacity, r.max_capacity AS "maxCapacity", r.floor, r.status,
+  r.id, r.code, r.name, r.type, r.capacity, r.max_capacity AS "maxCapacity",
+  effective_exam_capacity(r.exam_capacity, r.capacity) AS "examCapacity", r.floor, r.status,
   r.building_id AS "buildingId", b.code AS "buildingCode", b.name AS "buildingName"`;
 
 /** JSON object for a RoomSummary (used inside json_build_object in other modules). */
 export const roomSummaryJson = (r = 'r', b = 'b') => `json_build_object(
   'id', ${r}.id, 'code', ${r}.code, 'name', ${r}.name, 'type', ${r}.type, 'capacity', ${r}.capacity,
-  'maxCapacity', ${r}.max_capacity, 'floor', ${r}.floor, 'status', ${r}.status,
+  'maxCapacity', ${r}.max_capacity, 'examCapacity', effective_exam_capacity(${r}.exam_capacity, ${r}.capacity),
+  'floor', ${r}.floor, 'status', ${r}.status,
   'buildingId', ${b}.id, 'buildingCode', ${b}.code, 'buildingName', ${b}.name)`;
 
 const EQUIPMENT_JSON = `COALESCE((
@@ -21,9 +23,13 @@ const EQUIPMENT_JSON = `COALESCE((
 const ROOM_DETAIL_COLUMNS = `${ROOM_SUMMARY_COLUMNS},
   r.department_id AS "departmentId", d.name AS "departmentName", r.responsible_user_id AS "responsibleUserId",
   r.description, r.area_m2 AS "areaM2", ${EQUIPMENT_JSON} AS equipment, b.faculty_id AS "facultyId",
+  r.exam_capacity AS "examCapacityOverride",
+  json_build_object('kind', CASE WHEN b.faculty_id IS NULL THEN 'rectorate' ELSE 'faculty' END,
+                    'facultyId', f.id, 'facultyCode', f.code, 'facultyName', f.name) AS owner,
   r.created_at AS "createdAt", r.updated_at AS "updatedAt"`;
 
-const ROOM_FROM = `FROM rooms r JOIN buildings b ON b.id = r.building_id LEFT JOIN departments d ON d.id = r.department_id`;
+const ROOM_FROM = `FROM rooms r JOIN buildings b ON b.id = r.building_id LEFT JOIN departments d ON d.id = r.department_id
+  LEFT JOIN faculties f ON f.id = b.faculty_id`;
 
 /** SQL predicate: the room is free (no blocking booking, no active maintenance block) on [from, to). */
 export function roomFreeSql(p: SqlParams, from: string | Date, to: string | Date, roomAlias = 'r', excludeBookingId?: string): string {
@@ -51,7 +57,7 @@ const SORTS: Record<RoomSearchQuery['sort'], string> = {
 
 export async function searchRooms(
   db: Queryable,
-  q: RoomSearchQuery,
+  q: RoomSearchQuery & { timezone?: string },
 ): Promise<{ rows: Room[]; total: number }> {
   const p = new SqlParams();
   const conds: string[] = [];
@@ -64,6 +70,10 @@ export async function searchRooms(
   if (q.type?.length) conds.push(`r.type = ANY(${p.add(q.type)}::room_type[])`);
   if (q.status?.length) conds.push(`r.status = ANY(${p.add(q.status)}::room_status[])`);
   if (q.minCapacity) conds.push(`r.capacity >= ${p.add(q.minCapacity)}`);
+  if (q.minExamCapacity) conds.push(`effective_exam_capacity(r.exam_capacity, r.capacity) >= ${p.add(q.minExamCapacity)}`);
+  if (q.assignedDepartmentId) {
+    conds.push(`${p.add(q.assignedDepartmentId)}::uuid = ANY(room_departments_on(r.id, (now() AT TIME ZONE ${p.add(q.timezone ?? 'UTC')})::date))`);
+  }
   if (q.equipment?.length) conds.push(hasEquipmentSql(p, q.equipment));
 
   const hasWindow = !!(q.availableFrom && q.availableTo);
@@ -107,7 +117,10 @@ export interface LockedRoom extends RoomScopeInfo {
   status: RoomStatus;
   capacity: number;
   maxCapacity: number;
+  /** RG-07 effective exam capacity. */
+  examCapacity: number;
   type: RoomType;
+  buildingCode: string;
 }
 
 /**
@@ -120,6 +133,7 @@ export async function getRoomScope(db: Queryable, id: string, forUpdate = false)
   return queryOne<LockedRoom>(
     db,
     `SELECT r.id, r.code, r.name, r.status, r.type, r.capacity, r.max_capacity AS "maxCapacity",
+            effective_exam_capacity(r.exam_capacity, r.capacity) AS "examCapacity", b.code AS "buildingCode",
             r.building_id AS "buildingId", r.department_id AS "departmentId",
             r.responsible_user_id AS "responsibleUserId", b.faculty_id AS "facultyId"
        FROM rooms r JOIN buildings b ON b.id = r.building_id
@@ -149,8 +163,8 @@ export async function getRoomEquipment(db: Queryable, roomId: string): Promise<R
 export async function insertRoom(db: Queryable, input: RoomCreateInput): Promise<{ id: string }> {
   const row = await queryOne<{ id: string }>(
     db,
-    `INSERT INTO rooms (building_id, department_id, responsible_user_id, code, name, type, floor, capacity, max_capacity, status, description, area_m2)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id`,
+    `INSERT INTO rooms (building_id, department_id, responsible_user_id, code, name, type, floor, capacity, max_capacity, status, description, area_m2, exam_capacity)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id`,
     [
       input.buildingId,
       input.departmentId ?? null,
@@ -164,6 +178,7 @@ export async function insertRoom(db: Queryable, input: RoomCreateInput): Promise
       input.status,
       input.description ?? null,
       input.areaM2 ?? null,
+      input.examCapacity ?? null,
     ],
   );
   return row!;
@@ -182,6 +197,7 @@ const UPDATABLE: Record<keyof RoomUpdateInput, string> = {
   status: 'status',
   description: 'description',
   areaM2: 'area_m2',
+  examCapacity: 'exam_capacity',
 };
 
 export async function updateRoom(db: Queryable, id: string, input: RoomUpdateInput): Promise<void> {
@@ -216,4 +232,43 @@ export async function replaceRoomEquipment(
 
 export async function listEquipment(db: Queryable): Promise<Equipment[]> {
   return query<Equipment>(db, 'SELECT id, code, label FROM equipment ORDER BY label');
+}
+
+/** Semester assignment in force today for a room (Room.currentAssignment). */
+export async function currentAssignment(db: Queryable, roomId: string, timezone: string): Promise<Room['currentAssignment']> {
+  const row = await queryOne<NonNullable<Room['currentAssignment']>>(
+    db,
+    `SELECT s.code AS "semesterCode", a.mode, a.department_id AS "departmentId", d.name AS "departmentName",
+            COALESCE((SELECT json_agg(json_build_object('departmentId', sl.department_id, 'departmentName', sd.name, 'weekday', sl.weekday,
+                        'start', lpad((sl.start_minute / 60)::text, 2, '0') || ':' || lpad((sl.start_minute % 60)::text, 2, '0'),
+                        'end', lpad((sl.end_minute / 60)::text, 2, '0') || ':' || lpad((sl.end_minute % 60)::text, 2, '0'))
+                        ORDER BY sl.weekday, sl.start_minute)
+                        FROM room_assignment_slots sl JOIN departments sd ON sd.id = sl.department_id WHERE sl.assignment_id = a.id), '[]'::json) AS slots
+       FROM rooms r
+       JOIN buildings b ON b.id = r.building_id
+       JOIN semesters s ON (now() AT TIME ZONE $2)::date BETWEEN s.starts_on AND s.ends_on
+       JOIN room_assignment_plans p ON p.semester_id = s.id AND p.faculty_id = b.faculty_id AND p.status = 'published'
+       LEFT JOIN room_assignments a ON a.plan_id = p.id AND a.room_id = r.id
+       LEFT JOIN departments d ON d.id = a.department_id
+      WHERE r.id = $1`,
+    [roomId, timezone],
+  );
+  if (!row) return null;
+  return { ...row, mode: row.mode ?? 'faculty' };
+}
+
+/** RG-02 / RG-03: department attributaire of a room on a slot (null = kept by the faculty or no published plan). */
+export async function assignmentAt(
+  db: Queryable,
+  roomId: string,
+  startsAt: Date | string,
+  endsAt: Date | string,
+  timezone: string,
+): Promise<{ planPublished: boolean; mode: 'department' | 'faculty' | 'shared' | null; departmentId: string | null }> {
+  const row = await queryOne<{ mode: 'department' | 'faculty' | 'shared'; departmentId: string | null }>(
+    db,
+    `SELECT mode, department_id AS "departmentId" FROM room_assignment_at($1, $2::timestamptz, $3::timestamptz, $4)`,
+    [roomId, startsAt, endsAt, timezone],
+  );
+  return row ? { planPublished: true, mode: row.mode, departmentId: row.departmentId } : { planPublished: false, mode: null, departmentId: null };
 }

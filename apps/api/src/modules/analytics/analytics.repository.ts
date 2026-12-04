@@ -14,9 +14,12 @@ import { SqlParams } from '../../shared/utils/sql';
 export interface OccupancyFilters {
   monthStart: string; // YYYY-MM-01
   timezone: string;
-  openingHour: number;
-  closingHour: number;
+  /** Default opening hours (RG-05), minutes since local midnight. */
+  openMinute: number;
+  closeMinute: number;
   closedWeekdays: number[];
+  /** Holidays and vacations of the month (RG-04): no available hours. */
+  closedDates: string[];
   roomId?: string;
   buildingId?: string;
   campusId?: string;
@@ -47,9 +50,10 @@ export async function aggregateCells(f: OccupancyFilters, sets: ('room' | 'day' 
   const p = new SqlParams();
   const m0 = p.add(f.monthStart);
   const tz = p.add(f.timezone);
-  const oh = p.add(f.openingHour);
-  const ch = p.add(f.closingHour);
+  const om = p.add(f.openMinute);
+  const cm = p.add(f.closeMinute);
   const closed = p.add(f.closedWeekdays);
+  const closedDates = p.add(f.closedDates);
   const where = roomFilter(f, p);
   const groupingSets = sets
     .map((s) => ({ room: '(room_id)', day: '(day, dow)', heatmap: '(dow, hour)', hour: '(hour)', weekday: '(dow)', total: '()' })[s])
@@ -69,7 +73,7 @@ export async function aggregateCells(f: OccupancyFilters, sets: ('room' | 'day' 
     return query<CellAggregate>(
       tx.client,
       `WITH params AS (
-         SELECT ${m0}::date AS m0, (${m0}::date + interval '1 month')::date AS m1, ${tz}::text AS tz, ${oh}::int AS oh, ${ch}::int AS ch
+         SELECT ${m0}::date AS m0, (${m0}::date + interval '1 month')::date AS m1, ${tz}::text AS tz, ${om}::int AS om, ${cm}::int AS cm
        ),
        scoped_rooms AS (
          SELECT r.id FROM rooms r JOIN buildings b ON b.id = r.building_id WHERE ${where}
@@ -77,13 +81,13 @@ export async function aggregateCells(f: OccupancyFilters, sets: ('room' | 'day' 
        days AS (
          SELECT g::date AS day, extract(dow FROM g)::int AS dow
            FROM params, generate_series(params.m0, params.m1 - 1, interval '1 day') AS g
-          WHERE NOT (extract(dow FROM g)::int = ANY(${closed}::int[]))
+          WHERE NOT (extract(dow FROM g)::int = ANY(${closed}::int[])) AND NOT (g::date = ANY(${closedDates}::date[]))
        ),
        slots AS (
          SELECT sr.id AS room_id, d.day, d.dow, h AS hour,
-                tstzrange((d.day + make_interval(hours => h)) AT TIME ZONE p.tz,
-                          (d.day + make_interval(hours => h + 1)) AT TIME ZONE p.tz, '[)') AS win
-           FROM scoped_rooms sr CROSS JOIN days d CROSS JOIN params p CROSS JOIN generate_series(p.oh, p.ch - 1) AS h
+                tstzrange((d.day + make_interval(mins => GREATEST(h * 60, p.om))) AT TIME ZONE p.tz,
+                          (d.day + make_interval(mins => LEAST(h * 60 + 60, p.cm))) AT TIME ZONE p.tz, '[)') AS win
+           FROM scoped_rooms sr CROSS JOIN days d CROSS JOIN params p CROSS JOIN generate_series(p.om / 60, (p.cm - 1) / 60) AS h
        ),
        -- One multirange per room for the whole month (bookings never overlap; blocks are merged),
        -- then intersected with each hourly cell.

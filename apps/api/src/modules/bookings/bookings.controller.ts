@@ -7,7 +7,7 @@ import type { ArbitrationListStatus } from './bookings.types';
 type IdParams = { id: string };
 
 export async function list(req: Request, res: Response) {
-  const { rows, meta } = await service.listBookings(currentUser(req), validatedQuery<BookingListQuery>(req));
+  const { rows, meta } = await service.listBookings(currentUser(req), validatedQuery<BookingListQuery & { scope?: 'all' | 'manage' }>(req));
   return ok(res, rows, meta);
 }
 
@@ -72,6 +72,7 @@ export async function suggest(req: Request, res: Response) {
   return ok(
     res,
     await service.searchAlternatives(
+      currentUser(req),
       validatedQuery<{ roomId?: string; startsAt: string; endsAt: string; headcount: number; requiredEquipment?: string[]; limit: number }>(req),
     ),
   );
@@ -84,4 +85,9 @@ export async function listArbitrations(req: Request, res: Response) {
 
 export async function getArbitration(req: Request, res: Response) {
   return ok(res, await service.getArbitration(currentUser(req), validatedParams<IdParams>(req).id));
+}
+
+export async function declareUsage(req: Request, res: Response) {
+  const { used } = validatedBody<{ used: boolean }>(req);
+  return ok(res, await service.declareUsage(currentUser(req), validatedParams<IdParams>(req).id, used, clientIp(req)));
 }

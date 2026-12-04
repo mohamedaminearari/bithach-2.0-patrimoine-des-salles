@@ -16,8 +16,10 @@ export interface BookingContext {
    * (semester series send one grouped notification instead).
    */
   suppressRequestNotification?: boolean;
+  /** EDT department already resolved by the caller (series). */
+  edtDepartmentId?: string | null;
 }
 
-export type CreateBookingInput = BookingCreateInput & { externalRef?: string };
+export type CreateBookingInput = BookingCreateInput & { externalRef?: string; departmentId?: string; departmentCode?: string };
 
 export type ArbitrationListStatus = 'pending' | 'resolved' | 'all';

@@ -41,7 +41,7 @@ async function invalidateRoomCaches() {
 export async function createRoom(user: RequestUser, input: RoomCreateInput, ip: string | null): Promise<Room> {
   const building = await findBuildingFaculty(pool, input.buildingId);
   if (!building) throw AppError.badRequest('Bâtiment inconnu', [{ path: 'buildingId', message: 'Bâtiment inconnu' }]);
-  if (!canCreateRoomIn(user, input.buildingId, building.facultyId, input.departmentId ?? null)) {
+  if (!canCreateRoomIn(user, input.buildingId, building.facultyId)) {
     throw AppError.forbidden('Vous ne pouvez pas créer de salle dans ce périmètre');
   }
   const id = await withTransaction(async (tx) => {
@@ -68,7 +68,7 @@ export async function updateRoom(user: RequestUser, id: string, input: RoomUpdat
     if (!canManageRoom(user, scope)) throw AppError.forbidden('Cette salle ne fait pas partie de votre périmètre');
     if (input.buildingId && input.buildingId !== scope.buildingId) {
       const target = await findBuildingFaculty(tx.client, input.buildingId);
-      if (!target || !canCreateRoomIn(user, input.buildingId, target.facultyId, input.departmentId ?? scope.departmentId)) {
+      if (!target || !canCreateRoomIn(user, input.buildingId, target.facultyId)) {
         throw AppError.forbidden('Déplacement vers ce bâtiment non autorisé');
       }
     }

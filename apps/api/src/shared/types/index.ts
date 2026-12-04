@@ -22,6 +22,10 @@ export interface RequestApiClient {
   allowedBookingTypes: string[];
   /** Extra rights, e.g. `series:resolve` (N1). */
   scopes: string[];
+  /** `edt` = timetable (R2), `events` = manifestations (R6). */
+  channel: 'edt' | 'events' | 'other';
+  /** Faculties the client may act for (empty = all). */
+  allowedFacultyIds: string[];
 }
 
 export interface ValidatedRequestData {

@@ -1,4 +1,4 @@
-import type { BookingStatus, BookingType, RoomSummary, SeriesSkippedDate, SeriesSummary } from '@r13/shared';
+import type { BookingStatus, BookingType, RoomSummary, SeriesSkippedDate, SeriesSummary, SessionKind } from '@r13/shared';
 import { query, queryOne, type Queryable } from '../../config/database';
 import { SqlParams } from '../../shared/utils/sql';
 import { roomSummaryJson } from '../rooms/rooms.repository';
@@ -100,6 +100,7 @@ export interface NewWebSeries {
   weekdays: number[];
   excludeDates: string[];
   skipped: SeriesSkippedDate[];
+  sessionKind?: SessionKind | null;
 }
 
 export async function insertWebSeries(db: Queryable, s: NewWebSeries): Promise<string> {
@@ -107,14 +108,14 @@ export async function insertWebSeries(db: Queryable, s: NewWebSeries): Promise<s
     db,
     `INSERT INTO booking_series (api_client_id, source, series_ref, definition_hash, requester_id, room_id, title, reason,
                                  booking_type, headcount, required_equipment, first_starts_at, first_ends_at,
-                                 until_date, interval_weeks, exclude_dates, skipped, weekdays, starts_on)
+                                 until_date, interval_weeks, exclude_dates, skipped, weekdays, starts_on, session_kind)
      VALUES (NULL, 'web', $1, $2, $3, $4, $5, $6, $7::booking_type, $8, $9::text[], $10, $11, $12::date, 1,
-             $13::date[], $14::jsonb, $15::smallint[], $16::date)
+             $13::date[], $14::jsonb, $15::smallint[], $16::date, $17::session_kind)
      RETURNING id`,
     [
       s.seriesRef, s.definitionHash, s.requesterId, s.roomId, s.title, s.reason, s.bookingType, s.headcount,
       s.requiredEquipment, s.firstStartsAt, s.firstEndsAt, s.endsOn, s.excludeDates, JSON.stringify(s.skipped),
-      s.weekdays, s.startsOn,
+      s.weekdays, s.startsOn, s.sessionKind ?? null,
     ],
   );
   return row!.id;
@@ -143,6 +144,9 @@ export interface WebSeriesRow {
   checkedIn: number;
   cancelledAt: Date | null;
   createdAt: Date;
+  sessionKind: SessionKind | null;
+  firstStartsAt: Date;
+  firstEndsAt: Date;
 }
 
 const WEB_SERIES_SELECT = (tz: string) => `
@@ -158,7 +162,8 @@ const WEB_SERIES_SELECT = (tz: string) => `
          s.skipped, ${SUMMARY_SQL} AS summary,
          (SELECT count(*)::int FROM booking_series_occurrences o JOIN booking_checkins ci ON ci.booking_id = o.booking_id
            WHERE o.series_id = s.id) AS "checkedIn",
-         s.cancelled_at AS "cancelledAt", s.created_at AS "createdAt"
+         s.cancelled_at AS "cancelledAt", s.created_at AS "createdAt", s.session_kind AS "sessionKind",
+         s.first_starts_at AS "firstStartsAt", s.first_ends_at AS "firstEndsAt"
     FROM booking_series s
     JOIN users u ON u.id = s.requester_id
     JOIN rooms r ON r.id = s.room_id

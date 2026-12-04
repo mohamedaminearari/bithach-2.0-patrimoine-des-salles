@@ -1,0 +1,834 @@
+{
+  "university": "Université Badji Mokhtar — Annaba",
+  "faculties": [
+    {
+      "code": "FSEI",
+      "name": "Faculté des Sciences Exactes et de l'Informatique"
+    },
+    {
+      "code": "FT",
+      "name": "Faculté de Technologie"
+    },
+    {
+      "code": "FSI",
+      "name": "Faculté des Sciences de l'Ingénieur"
+    },
+    {
+      "code": "FSNV",
+      "name": "Faculté des Sciences de la Nature et de la Vie"
+    },
+    {
+      "code": "FST",
+      "name": "Faculté des Sciences de la Terre"
+    },
+    {
+      "code": "FMED",
+      "name": "Faculté de Médecine"
+    },
+    {
+      "code": "FDSP",
+      "name": "Faculté de Droit et des Sciences Politiques"
+    },
+    {
+      "code": "FLSHS",
+      "name": "Faculté des Lettres, Sciences Humaines et Sociales"
+    }
+  ],
+  "departments": [
+    {
+      "code": "INFO",
+      "faculty": "FSEI",
+      "name": "Département d'Informatique"
+    },
+    {
+      "code": "MATH",
+      "faculty": "FSEI",
+      "name": "Département de Mathématiques"
+    }
+  ],
+  "buildings": [
+    {
+      "code": "A",
+      "faculty": "FSEI",
+      "name": "Bloc A — Pôle des amphithéâtres",
+      "address": "Campus Sidi Amar, allée des Oliviers",
+      "floors": 3,
+      "constructionYear": 1998,
+      "grossAreaM2": 4200,
+      "description": "Six amphithéâtres, salles de TD du rez-de-chaussée, salle du conseil et salle omnisports."
+    },
+    {
+      "code": "B",
+      "faculty": "FSEI",
+      "name": "Bloc B — Bâtiment pédagogique",
+      "address": "Campus Sidi Amar, allée des Jacarandas",
+      "floors": 4,
+      "constructionYear": 2006,
+      "grossAreaM2": 3600,
+      "description": "Salles de travaux dirigés réparties sur quatre niveaux, ascenseur côté est."
+    },
+    {
+      "code": "C",
+      "faculty": "FSEI",
+      "name": "Bloc C — Laboratoires et pôle numérique",
+      "address": "Campus Sidi Amar, rue des Sciences",
+      "floors": 3,
+      "constructionYear": 2012,
+      "grossAreaM2": 3100,
+      "description": "Laboratoires de TP, salle de visioconférence et salles de TD."
+    },
+    {
+      "code": "R",
+      "faculty": null,
+      "name": "Rectorat — Bâtiment central",
+      "address": "Campus Sidi Amar, esplanade du Rectorat",
+      "floors": 2,
+      "constructionYear": 1985,
+      "grossAreaM2": 2800,
+      "description": "Salles centrales gérées par le rectorat (auditorium, salle des conférences).",
+      "openingHours": [
+        {
+          "weekday": 0,
+          "open": "08:00",
+          "close": "17:00"
+        },
+        {
+          "weekday": 1,
+          "open": "08:00",
+          "close": "17:00"
+        },
+        {
+          "weekday": 2,
+          "open": "08:00",
+          "close": "17:00"
+        },
+        {
+          "weekday": 3,
+          "open": "08:00",
+          "close": "17:00"
+        },
+        {
+          "weekday": 4,
+          "open": "08:00",
+          "close": "17:00"
+        }
+      ]
+    }
+  ],
+  "rooms": [
+    {
+      "code": "A-AMPHI1",
+      "name": "Amphithéâtre Ibn Khaldoun",
+      "building": "A",
+      "type": "lecture_hall",
+      "floor": 0,
+      "capacity": 300,
+      "maxCapacity": 320,
+      "homeDepartment": null,
+      "equipment": [
+        "projector",
+        "air_conditioning",
+        "network",
+        "wheelchair_access"
+      ],
+      "areaM2": 410,
+      "description": "Grand amphithéâtre gradiné, sonorisation et double vidéoprojection.",
+      "examCapacity": 160
+    },
+    {
+      "code": "A-AMPHI2",
+      "name": "Amphithéâtre Al-Khwarizmi",
+      "building": "A",
+      "type": "lecture_hall",
+      "floor": 0,
+      "capacity": 250,
+      "maxCapacity": 270,
+      "homeDepartment": null,
+      "equipment": [
+        "projector",
+        "air_conditioning",
+        "network",
+        "wheelchair_access"
+      ],
+      "areaM2": 350,
+      "examCapacity": 130
+    },
+    {
+      "code": "A-AMPHI3",
+      "name": "Amphithéâtre Ibn Sina",
+      "building": "A",
+      "type": "lecture_hall",
+      "floor": 1,
+      "capacity": 180,
+      "maxCapacity": 200,
+      "homeDepartment": null,
+      "equipment": [
+        "projector",
+        "network",
+        "wheelchair_access"
+      ],
+      "areaM2": 260
+    },
+    {
+      "code": "A-AMPHI4",
+      "name": "Amphithéâtre Fatma N'Soumer",
+      "building": "A",
+      "type": "lecture_hall",
+      "floor": 1,
+      "capacity": 150,
+      "maxCapacity": 160,
+      "homeDepartment": null,
+      "equipment": [
+        "projector",
+        "air_conditioning",
+        "network"
+      ],
+      "areaM2": 220
+    },
+    {
+      "code": "A-AMPHI5",
+      "name": "Amphithéâtre Mohammed Dib",
+      "building": "A",
+      "type": "lecture_hall",
+      "floor": 1,
+      "capacity": 120,
+      "maxCapacity": 130,
+      "homeDepartment": null,
+      "equipment": [
+        "projector",
+        "network"
+      ],
+      "areaM2": 180
+    },
+    {
+      "code": "A-AMPHI6",
+      "name": "Petit amphithéâtre Malek Bennabi",
+      "building": "A",
+      "type": "lecture_hall",
+      "floor": 2,
+      "capacity": 90,
+      "maxCapacity": 100,
+      "homeDepartment": null,
+      "equipment": [
+        "projector",
+        "air_conditioning",
+        "network"
+      ],
+      "areaM2": 130
+    },
+    {
+      "code": "A-001",
+      "name": "Salle A.001",
+      "building": "A",
+      "type": "tutorial_room",
+      "floor": 0,
+      "capacity": 40,
+      "maxCapacity": 45,
+      "homeDepartment": "MATH",
+      "equipment": [
+        "projector",
+        "network",
+        "wheelchair_access"
+      ],
+      "areaM2": 62
+    },
+    {
+      "code": "A-002",
+      "name": "Salle A.002",
+      "building": "A",
+      "type": "tutorial_room",
+      "floor": 0,
+      "capacity": 40,
+      "maxCapacity": 42,
+      "homeDepartment": "MATH",
+      "equipment": [
+        "projector",
+        "interactive_whiteboard"
+      ],
+      "areaM2": 60
+    },
+    {
+      "code": "A-011",
+      "name": "Salle A.011",
+      "building": "A",
+      "type": "tutorial_room",
+      "floor": 1,
+      "capacity": 36,
+      "maxCapacity": 40,
+      "homeDepartment": "MATH",
+      "equipment": [
+        "interactive_whiteboard"
+      ],
+      "areaM2": 55
+    },
+    {
+      "code": "A-012",
+      "name": "Salle A.012",
+      "building": "A",
+      "type": "tutorial_room",
+      "floor": 1,
+      "capacity": 30,
+      "maxCapacity": 32,
+      "homeDepartment": "MATH",
+      "equipment": [
+        "projector"
+      ],
+      "areaM2": 48
+    },
+    {
+      "code": "A-CONSEIL",
+      "name": "Salle du Conseil scientifique",
+      "building": "A",
+      "type": "meeting_room",
+      "floor": 2,
+      "capacity": 24,
+      "maxCapacity": 28,
+      "homeDepartment": null,
+      "equipment": [
+        "projector",
+        "air_conditioning",
+        "network",
+        "wheelchair_access"
+      ],
+      "areaM2": 70,
+      "description": "Table de réunion en U, visioconférence mobile sur demande."
+    },
+    {
+      "code": "A-VISIO",
+      "name": "Salle de visioconférence Djurdjura",
+      "building": "A",
+      "type": "videoconference_room",
+      "floor": 2,
+      "capacity": 16,
+      "maxCapacity": 18,
+      "homeDepartment": null,
+      "equipment": [
+        "projector",
+        "interactive_whiteboard",
+        "air_conditioning",
+        "network",
+        "videoconference"
+      ],
+      "areaM2": 45
+    },
+    {
+      "code": "A-SPORT",
+      "name": "Salle omnisports",
+      "building": "A",
+      "type": "sports_facility",
+      "floor": 0,
+      "capacity": 60,
+      "maxCapacity": 80,
+      "homeDepartment": null,
+      "equipment": [
+        "wheelchair_access"
+      ],
+      "areaM2": 900,
+      "description": "Terrain multisports (handball, volley, basket), vestiaires attenants."
+    },
+    {
+      "code": "B-101",
+      "name": "Salle B.101",
+      "building": "B",
+      "type": "tutorial_room",
+      "floor": 1,
+      "capacity": 40,
+      "maxCapacity": 44,
+      "homeDepartment": "INFO",
+      "equipment": [
+        "projector",
+        "air_conditioning",
+        "network"
+      ],
+      "areaM2": 64
+    },
+    {
+      "code": "B-102",
+      "name": "Salle B.102",
+      "building": "B",
+      "type": "tutorial_room",
+      "floor": 1,
+      "capacity": 40,
+      "maxCapacity": 42,
+      "homeDepartment": "INFO",
+      "equipment": [
+        "projector",
+        "network"
+      ],
+      "areaM2": 62
+    },
+    {
+      "code": "B-103",
+      "name": "Salle B.103",
+      "building": "B",
+      "type": "tutorial_room",
+      "floor": 1,
+      "capacity": 32,
+      "maxCapacity": 36,
+      "homeDepartment": "INFO",
+      "equipment": [
+        "interactive_whiteboard"
+      ],
+      "areaM2": 52
+    },
+    {
+      "code": "B-104",
+      "name": "Salle B.104",
+      "building": "B",
+      "type": "tutorial_room",
+      "floor": 1,
+      "capacity": 40,
+      "maxCapacity": 45,
+      "homeDepartment": "INFO",
+      "equipment": [
+        "projector",
+        "interactive_whiteboard",
+        "air_conditioning"
+      ],
+      "areaM2": 64
+    },
+    {
+      "code": "B-201",
+      "name": "Salle B.201",
+      "building": "B",
+      "type": "tutorial_room",
+      "floor": 2,
+      "capacity": 48,
+      "maxCapacity": 50,
+      "homeDepartment": "MATH",
+      "equipment": [
+        "projector",
+        "air_conditioning",
+        "network",
+        "wheelchair_access"
+      ],
+      "areaM2": 72
+    },
+    {
+      "code": "B-202",
+      "name": "Salle B.202",
+      "building": "B",
+      "type": "tutorial_room",
+      "floor": 2,
+      "capacity": 40,
+      "maxCapacity": 42,
+      "homeDepartment": "MATH",
+      "equipment": [
+        "projector",
+        "network"
+      ],
+      "areaM2": 62
+    },
+    {
+      "code": "B-203",
+      "name": "Salle B.203",
+      "building": "B",
+      "type": "tutorial_room",
+      "floor": 2,
+      "capacity": 36,
+      "maxCapacity": 40,
+      "homeDepartment": "MATH",
+      "equipment": [
+        "projector"
+      ],
+      "areaM2": 56
+    },
+    {
+      "code": "B-204",
+      "name": "Salle B.204",
+      "building": "B",
+      "type": "tutorial_room",
+      "floor": 2,
+      "capacity": 28,
+      "maxCapacity": 30,
+      "homeDepartment": "MATH",
+      "equipment": [
+        "interactive_whiteboard",
+        "network"
+      ],
+      "areaM2": 46
+    },
+    {
+      "code": "B-301",
+      "name": "Salle B.301",
+      "building": "B",
+      "type": "tutorial_room",
+      "floor": 3,
+      "capacity": 40,
+      "maxCapacity": 42,
+      "homeDepartment": "MATH",
+      "equipment": [
+        "projector",
+        "air_conditioning"
+      ],
+      "areaM2": 62
+    },
+    {
+      "code": "B-302",
+      "name": "Salle B.302",
+      "building": "B",
+      "type": "tutorial_room",
+      "floor": 3,
+      "capacity": 40,
+      "maxCapacity": 44,
+      "homeDepartment": "MATH",
+      "equipment": [
+        "projector",
+        "air_conditioning",
+        "network"
+      ],
+      "areaM2": 64
+    },
+    {
+      "code": "B-303",
+      "name": "Salle B.303",
+      "building": "B",
+      "type": "tutorial_room",
+      "floor": 3,
+      "capacity": 30,
+      "maxCapacity": 32,
+      "homeDepartment": "INFO",
+      "equipment": [],
+      "areaM2": 48
+    },
+    {
+      "code": "B-304",
+      "name": "Salle B.304",
+      "building": "B",
+      "type": "tutorial_room",
+      "floor": 3,
+      "capacity": 24,
+      "maxCapacity": 26,
+      "homeDepartment": "INFO",
+      "equipment": [
+        "interactive_whiteboard"
+      ],
+      "areaM2": 40
+    },
+    {
+      "code": "B-305",
+      "name": "Salle B.305",
+      "building": "B",
+      "type": "tutorial_room",
+      "floor": 3,
+      "capacity": 45,
+      "maxCapacity": 48,
+      "homeDepartment": "MATH",
+      "equipment": [
+        "projector",
+        "interactive_whiteboard",
+        "network"
+      ],
+      "areaM2": 70
+    },
+    {
+      "code": "B-306",
+      "name": "Salle B.306",
+      "building": "B",
+      "type": "tutorial_room",
+      "floor": 3,
+      "capacity": 32,
+      "maxCapacity": 35,
+      "homeDepartment": "INFO",
+      "equipment": [
+        "projector"
+      ],
+      "areaM2": 50
+    },
+    {
+      "code": "B-010",
+      "name": "Salle de réunion B.010",
+      "building": "B",
+      "type": "meeting_room",
+      "floor": 0,
+      "capacity": 14,
+      "maxCapacity": 16,
+      "homeDepartment": null,
+      "equipment": [
+        "projector",
+        "air_conditioning",
+        "network"
+      ],
+      "areaM2": 32
+    },
+    {
+      "code": "C-INFO1",
+      "name": "Laboratoire TP Informatique 1",
+      "building": "C",
+      "type": "teaching_lab",
+      "floor": 1,
+      "capacity": 30,
+      "maxCapacity": 32,
+      "homeDepartment": "INFO",
+      "equipment": [
+        "projector",
+        "air_conditioning",
+        "network"
+      ],
+      "responsible": "labDirector",
+      "areaM2": 75,
+      "description": "30 postes Linux/Windows, switch dédié."
+    },
+    {
+      "code": "C-INFO2",
+      "name": "Laboratoire TP Informatique 2",
+      "building": "C",
+      "type": "teaching_lab",
+      "floor": 1,
+      "capacity": 30,
+      "maxCapacity": 32,
+      "homeDepartment": "INFO",
+      "equipment": [
+        "projector",
+        "air_conditioning",
+        "network"
+      ],
+      "areaM2": 75
+    },
+    {
+      "code": "C-INFO3",
+      "name": "Laboratoire TP Informatique 3",
+      "building": "C",
+      "type": "teaching_lab",
+      "floor": 1,
+      "capacity": 24,
+      "maxCapacity": 24,
+      "homeDepartment": "INFO",
+      "equipment": [
+        "projector",
+        "network"
+      ],
+      "areaM2": 60
+    },
+    {
+      "code": "C-RESEAUX",
+      "name": "Laboratoire Réseaux & Systèmes",
+      "building": "C",
+      "type": "laboratory",
+      "floor": 2,
+      "capacity": 20,
+      "maxCapacity": 22,
+      "homeDepartment": "INFO",
+      "equipment": [
+        "projector",
+        "air_conditioning",
+        "network"
+      ],
+      "responsible": "labDirector",
+      "areaM2": 55,
+      "description": "Baies Cisco, maquettes réseau, serveurs de virtualisation."
+    },
+    {
+      "code": "C-PHY1",
+      "name": "Laboratoire de Physique générale",
+      "building": "C",
+      "type": "teaching_lab",
+      "floor": 0,
+      "capacity": 24,
+      "maxCapacity": 26,
+      "homeDepartment": null,
+      "equipment": [
+        "projector"
+      ],
+      "areaM2": 80
+    },
+    {
+      "code": "C-ELEC",
+      "name": "Laboratoire d'Électronique",
+      "building": "C",
+      "type": "teaching_lab",
+      "floor": 0,
+      "capacity": 20,
+      "maxCapacity": 24,
+      "homeDepartment": null,
+      "equipment": [
+        "projector",
+        "network"
+      ],
+      "areaM2": 70
+    },
+    {
+      "code": "C-CHIM1",
+      "name": "Laboratoire de Chimie organique",
+      "building": "C",
+      "type": "teaching_lab",
+      "floor": 0,
+      "capacity": 20,
+      "maxCapacity": 22,
+      "homeDepartment": null,
+      "equipment": [
+        "air_conditioning"
+      ],
+      "areaM2": 85,
+      "description": "Six sorbonnes, douche de sécurité."
+    },
+    {
+      "code": "C-CHIM2",
+      "name": "Laboratoire de Chimie analytique",
+      "building": "C",
+      "type": "teaching_lab",
+      "floor": 0,
+      "capacity": 18,
+      "maxCapacity": 20,
+      "homeDepartment": null,
+      "equipment": [],
+      "areaM2": 70
+    },
+    {
+      "code": "C-011",
+      "name": "Salle C.011",
+      "building": "C",
+      "type": "tutorial_room",
+      "floor": 1,
+      "capacity": 40,
+      "maxCapacity": 42,
+      "homeDepartment": "INFO",
+      "equipment": [
+        "projector",
+        "network",
+        "wheelchair_access"
+      ],
+      "areaM2": 62
+    },
+    {
+      "code": "C-012",
+      "name": "Salle C.012",
+      "building": "C",
+      "type": "tutorial_room",
+      "floor": 1,
+      "capacity": 36,
+      "maxCapacity": 40,
+      "homeDepartment": "INFO",
+      "equipment": [
+        "projector"
+      ],
+      "areaM2": 56
+    },
+    {
+      "code": "C-VISIO",
+      "name": "Salle de visioconférence Tassili",
+      "building": "C",
+      "type": "videoconference_room",
+      "floor": 2,
+      "capacity": 20,
+      "maxCapacity": 24,
+      "homeDepartment": null,
+      "equipment": [
+        "projector",
+        "interactive_whiteboard",
+        "air_conditioning",
+        "network",
+        "videoconference"
+      ],
+      "areaM2": 50
+    },
+    {
+      "code": "C-REUNION",
+      "name": "Salle de réunion du laboratoire LRIA",
+      "building": "C",
+      "type": "meeting_room",
+      "floor": 2,
+      "capacity": 12,
+      "maxCapacity": 14,
+      "homeDepartment": "INFO",
+      "equipment": [
+        "projector",
+        "network"
+      ],
+      "areaM2": 30
+    },
+    {
+      "code": "R-AUDITORIUM",
+      "name": "Auditorium du Rectorat",
+      "building": "R",
+      "type": "lecture_hall",
+      "floor": 0,
+      "capacity": 400,
+      "maxCapacity": 420,
+      "examCapacity": 200,
+      "homeDepartment": null,
+      "equipment": [
+        "projector",
+        "air_conditioning",
+        "network",
+        "wheelchair_access",
+        "videoconference"
+      ],
+      "areaM2": 560,
+      "description": "Salle centrale : cérémonies, conférences, manifestations R6."
+    },
+    {
+      "code": "R-CONFERENCES",
+      "name": "Salle des conférences",
+      "building": "R",
+      "type": "meeting_room",
+      "floor": 1,
+      "capacity": 80,
+      "maxCapacity": 90,
+      "homeDepartment": null,
+      "equipment": [
+        "projector",
+        "air_conditioning",
+        "network",
+        "wheelchair_access",
+        "videoconference"
+      ],
+      "areaM2": 140,
+      "description": "Salle centrale équipée de visioconférence."
+    }
+  ],
+  "timetableGrids": {
+    "normal": [
+      [
+        "08:00",
+        "09:30"
+      ],
+      [
+        "09:40",
+        "11:10"
+      ],
+      [
+        "11:20",
+        "12:50"
+      ],
+      [
+        "13:00",
+        "14:30"
+      ],
+      [
+        "14:40",
+        "16:10"
+      ],
+      [
+        "16:20",
+        "17:50"
+      ]
+    ],
+    "ramadan": [
+      [
+        "08:30",
+        "09:45"
+      ],
+      [
+        "09:50",
+        "11:05"
+      ],
+      [
+        "11:10",
+        "12:25"
+      ],
+      [
+        "12:30",
+        "13:45"
+      ],
+      [
+        "13:50",
+        "15:05"
+      ],
+      [
+        "15:10",
+        "16:25"
+      ]
+    ]
+  }
+}

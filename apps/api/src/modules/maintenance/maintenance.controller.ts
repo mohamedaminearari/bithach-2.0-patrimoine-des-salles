@@ -62,8 +62,8 @@ export async function complete(req: Request, res: Response) {
 }
 
 export async function accept(req: Request, res: Response) {
-  const { note } = validatedBody<{ note?: string }>(req);
-  return ok(res, await service.acceptWork(currentUser(req), validatedParams<IdParams>(req).id, note, clientIp(req)));
+  const { note, finalCost } = validatedBody<{ note?: string; finalCost?: number | null }>(req);
+  return ok(res, await service.acceptWork(currentUser(req), validatedParams<IdParams>(req).id, note, clientIp(req), finalCost));
 }
 
 export async function roomHistory(req: Request, res: Response) {

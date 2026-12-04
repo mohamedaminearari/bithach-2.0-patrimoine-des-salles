@@ -75,6 +75,17 @@ const envSchema = z.object({
 
   RATE_LIMIT_ENABLED: bool.default(true),
   JOBS_ENABLED: bool.default(true),
+
+  /** N-02: SMTP server for maintenance escalation e-mails (Mailpit in Docker Compose). Empty host = e-mails stay in the outbox. */
+  SMTP_HOST: z.string().default(''),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(1025),
+  SMTP_SECURE: bool.default(false),
+  SMTP_USER: z.string().default(''),
+  SMTP_PASSWORD: z.string().default(''),
+  MAIL_FROM: z.string().default('R13 Patrimoine <no-reply@univ-r13.test>'),
+
+  /** Demo clock (« avancer l'horloge ») — never enabled in production unless explicitly set. */
+  DEMO_CLOCK_ENABLED: z.string().optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -87,4 +98,6 @@ if (!parsed.success) {
 export const env = parsed.data;
 export type Env = typeof env;
 export const isProduction = env.NODE_ENV === 'production';
+export const demoClockEnabled =
+  env.DEMO_CLOCK_ENABLED === undefined ? !isProduction : ['1', 'true', 'yes', 'on'].includes(env.DEMO_CLOCK_ENABLED.toLowerCase());
 export const isTest = env.NODE_ENV === 'test';

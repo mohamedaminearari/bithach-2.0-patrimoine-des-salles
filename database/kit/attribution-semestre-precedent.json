@@ -1,0 +1,258 @@
+{
+  "faculty": "FSEI",
+  "semester": "2026-2027-S1",
+  "status": "published",
+  "publishedAt": "2026-09-06T09:00:00+01:00",
+  "assignments": [
+    {
+      "room": "A-AMPHI1",
+      "mode": "shared",
+      "slots": [
+        {
+          "department": "INFO",
+          "weekday": 0,
+          "start": "08:00",
+          "end": "12:50"
+        },
+        {
+          "department": "INFO",
+          "weekday": 2,
+          "start": "08:00",
+          "end": "12:50"
+        },
+        {
+          "department": "INFO",
+          "weekday": 4,
+          "start": "08:00",
+          "end": "12:50"
+        },
+        {
+          "department": "MATH",
+          "weekday": 1,
+          "start": "08:00",
+          "end": "12:50"
+        },
+        {
+          "department": "MATH",
+          "weekday": 3,
+          "start": "08:00",
+          "end": "12:50"
+        },
+        {
+          "department": "INFO",
+          "weekday": 1,
+          "start": "13:00",
+          "end": "17:50"
+        },
+        {
+          "department": "INFO",
+          "weekday": 3,
+          "start": "13:00",
+          "end": "17:50"
+        },
+        {
+          "department": "MATH",
+          "weekday": 0,
+          "start": "13:00",
+          "end": "17:50"
+        },
+        {
+          "department": "MATH",
+          "weekday": 2,
+          "start": "13:00",
+          "end": "17:50"
+        },
+        {
+          "department": "MATH",
+          "weekday": 4,
+          "start": "13:00",
+          "end": "17:50"
+        }
+      ]
+    },
+    {
+      "room": "A-AMPHI2",
+      "mode": "department",
+      "department": "MATH"
+    },
+    {
+      "room": "A-AMPHI3",
+      "mode": "department",
+      "department": "INFO"
+    },
+    {
+      "room": "A-AMPHI4",
+      "mode": "department",
+      "department": "MATH"
+    },
+    {
+      "room": "A-AMPHI5",
+      "mode": "faculty"
+    },
+    {
+      "room": "A-AMPHI6",
+      "mode": "faculty"
+    },
+    {
+      "room": "A-001",
+      "mode": "department",
+      "department": "MATH"
+    },
+    {
+      "room": "A-002",
+      "mode": "department",
+      "department": "MATH"
+    },
+    {
+      "room": "A-011",
+      "mode": "department",
+      "department": "MATH"
+    },
+    {
+      "room": "A-012",
+      "mode": "department",
+      "department": "MATH"
+    },
+    {
+      "room": "A-CONSEIL",
+      "mode": "faculty"
+    },
+    {
+      "room": "A-VISIO",
+      "mode": "faculty"
+    },
+    {
+      "room": "A-SPORT",
+      "mode": "faculty"
+    },
+    {
+      "room": "B-101",
+      "mode": "department",
+      "department": "INFO"
+    },
+    {
+      "room": "B-102",
+      "mode": "department",
+      "department": "INFO"
+    },
+    {
+      "room": "B-103",
+      "mode": "department",
+      "department": "INFO"
+    },
+    {
+      "room": "B-104",
+      "mode": "department",
+      "department": "INFO"
+    },
+    {
+      "room": "B-201",
+      "mode": "department",
+      "department": "MATH"
+    },
+    {
+      "room": "B-202",
+      "mode": "department",
+      "department": "MATH"
+    },
+    {
+      "room": "B-203",
+      "mode": "department",
+      "department": "MATH"
+    },
+    {
+      "room": "B-204",
+      "mode": "department",
+      "department": "MATH"
+    },
+    {
+      "room": "B-301",
+      "mode": "department",
+      "department": "MATH"
+    },
+    {
+      "room": "B-302",
+      "mode": "department",
+      "department": "MATH"
+    },
+    {
+      "room": "B-303",
+      "mode": "department",
+      "department": "INFO"
+    },
+    {
+      "room": "B-304",
+      "mode": "department",
+      "department": "INFO"
+    },
+    {
+      "room": "B-305",
+      "mode": "department",
+      "department": "MATH"
+    },
+    {
+      "room": "B-306",
+      "mode": "department",
+      "department": "INFO"
+    },
+    {
+      "room": "B-010",
+      "mode": "faculty"
+    },
+    {
+      "room": "C-INFO1",
+      "mode": "department",
+      "department": "INFO"
+    },
+    {
+      "room": "C-INFO2",
+      "mode": "department",
+      "department": "INFO"
+    },
+    {
+      "room": "C-INFO3",
+      "mode": "department",
+      "department": "INFO"
+    },
+    {
+      "room": "C-RESEAUX",
+      "mode": "department",
+      "department": "INFO"
+    },
+    {
+      "room": "C-PHY1",
+      "mode": "faculty"
+    },
+    {
+      "room": "C-ELEC",
+      "mode": "faculty"
+    },
+    {
+      "room": "C-CHIM1",
+      "mode": "faculty"
+    },
+    {
+      "room": "C-CHIM2",
+      "mode": "faculty"
+    },
+    {
+      "room": "C-011",
+      "mode": "department",
+      "department": "INFO"
+    },
+    {
+      "room": "C-012",
+      "mode": "department",
+      "department": "INFO"
+    },
+    {
+      "room": "C-VISIO",
+      "mode": "faculty"
+    },
+    {
+      "room": "C-REUNION",
+      "mode": "department",
+      "department": "INFO"
+    }
+  ]
+}

@@ -19,7 +19,7 @@
 /** [latitude, longitude] in WGS 84. */
 export type LatLng = [number, number];
 
-export type CampusSiteId = 'sidi-amar' | 'el-bouni' | 'sidi-achour' | 'medecine';
+export type CampusSiteId = 'sidi-amar' | 'el-bouni' | 'medecine';
 
 export interface CampusSite {
   id: CampusSiteId;
@@ -122,27 +122,8 @@ export const CAMPUS_SITES: CampusSite[] = [
     ],
   },
   {
-    id: 'sidi-achour',
-    name: 'Pôle Abdelhamid Ben Badis',
-    description: 'Pôle universitaire de Sidi Achour.',
-    center: [36.8694, 7.7178],
-    zoom: 17,
-    outlines: [
-      {
-        osmRef: 'way/297017296',
-        label: 'Université Badji Mokhtar — Pôle Abdelhamid Ben Badis',
-        points: [
-          [36.86867, 7.71542], [36.86835, 7.71551], [36.86775, 7.71632], [36.8678, 7.71803], [36.8677, 7.71902],
-          [36.86774, 7.71911], [36.8695, 7.71976], [36.87042, 7.719], [36.87069, 7.71903], [36.87114, 7.71859],
-          [36.8709, 7.71809], [36.87074, 7.71803], [36.87023, 7.71745], [36.86956, 7.71637], [36.86952, 7.71586],
-          [36.8693, 7.71601], [36.86921, 7.71637], [36.86913, 7.71634], [36.86903, 7.71676], [36.86887, 7.71673],
-        ],
-      },
-    ],
-  },
-  {
     id: 'medecine',
-    name: 'Faculté de médecine',
+    name: 'Annaba — Faculté de médecine',
     description: 'Site du centre-ville d’Annaba.',
     center: [36.9122, 7.748],
     zoom: 17,

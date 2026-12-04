@@ -3,7 +3,9 @@ import type {
   ArbitrationStatus,
   BookingSource,
   BookingStatus,
+  BookingLifecycleStatus,
   BookingType,
+  BookingUsage,
   EquipmentCode,
   ErrorCode,
   InterventionStatus,
@@ -14,6 +16,7 @@ import type {
   SeriesOccurrenceStatus,
   RoomStatus,
   RoomType,
+  SessionKind,
   UserRole,
 } from '../constants';
 
@@ -123,6 +126,8 @@ export interface RoomSummary {
   type: RoomType;
   capacity: number;
   maxCapacity: number;
+  /** RG-07: exam capacity (explicit value or the configured share of the nominal capacity). */
+  examCapacity: number;
   floor: number;
   status: RoomStatus;
   buildingId: string;
@@ -130,9 +135,29 @@ export interface RoomSummary {
   buildingName: string;
 }
 
+/** RG-01: every room belongs to a faculty or to the rectorate (central rooms). */
+export interface RoomOwner {
+  kind: 'faculty' | 'rectorate';
+  facultyId: string | null;
+  facultyCode: string | null;
+  facultyName: string | null;
+}
+
 export interface Room extends RoomSummary {
+  /** Home department (informative; the semester assignment decides the managing department). */
   departmentId: string | null;
   departmentName: string | null;
+  /** Explicit exam capacity (null = default ratio). */
+  examCapacityOverride: number | null;
+  owner: RoomOwner;
+  /** Semester assignment in force today (null when no published plan covers today). */
+  currentAssignment?: {
+    semesterCode: string;
+    mode: 'department' | 'faculty' | 'shared';
+    departmentId: string | null;
+    departmentName: string | null;
+    slots: { departmentId: string; departmentName: string; weekday: number; start: string; end: string }[];
+  } | null;
   responsibleUserId: string | null;
   description: string | null;
   areaM2: number | null;
@@ -181,6 +206,19 @@ export interface Booking {
   flaggedTicketId: string | null;
   flaggedTicketNumber: string | null;
   arbitrationId: string | null;
+  /** RG-06 usage of the session (CM/TD/TP/visio) when provided. */
+  sessionKind: SessionKind | null;
+  /** Timetable session created by R2 (EDT): no manager validation, no RG-10 delays. */
+  isEdt: boolean;
+  /** RG-11: declared use (non-EDT) — EDT sessions use `r2CallOpenedAt`. */
+  usageStatus: BookingUsage;
+  usageDeclaredAt: ISODateString | null;
+  r2CallOpenedAt: ISODateString | null;
+  /** Confirmed booking moved to another room (arbitration, maintenance). */
+  movedAt: ISODateString | null;
+  movedFromRoomCode: string | null;
+  /** V2 status shown to users (demandée / confirmée / déplacée / refusée / annulée / en arbitrage). */
+  lifecycleStatus: BookingLifecycleStatus;
   createdAt: ISODateString;
   updatedAt: ISODateString;
   /** Permissions computed for the current user. */
@@ -193,6 +231,8 @@ export interface BookingPermissions {
   canApprove: boolean;
   canArbitrate: boolean;
   canRelocate: boolean;
+  /** RG-11: the holder may declare whether the room was used (non-EDT, after the start). */
+  canDeclareUsage: boolean;
 }
 
 export interface BookingConflictSummary {
@@ -214,6 +254,8 @@ export interface BookingAlternative {
   endsAt: ISODateString;
   /** Short French explanation suitable for display. */
   reason: string;
+  /** True when the room is assigned to / managed for the requester's department or faculty. */
+  inRequesterScope?: boolean;
 }
 
 export type BookingOutcome = 'confirmed' | 'requested' | 'pending_arbitration';
@@ -247,6 +289,8 @@ export interface PriorityRule {
   id: string;
   bookingType: BookingType;
   priority: number;
+  /** RG-08: rank during exam periods. */
+  examPeriodPriority: number;
   label: string;
   description: string | null;
   requiresApproval: boolean;
@@ -280,6 +324,11 @@ export interface CalendarEvent {
   /** Only provided when the viewer is allowed to see it. */
   organizerName: string | null;
   isMine: boolean;
+  /** Department to which the room is assigned on this slot (semester assignment). */
+  assignedDepartmentId?: string | null;
+  isEdt?: boolean;
+  /** RG-11: true = used, false = not used, null = unknown / not yet measured. */
+  used?: boolean | null;
 }
 
 export interface CalendarResponse {
@@ -344,6 +393,15 @@ export interface MaintenanceTicketSummary {
   assignedTo: UserSummary | null;
   attachmentCount: number;
   nextInterventionStart: ISODateString | null;
+  /** RG-12: deadline computed from the urgency. */
+  dueAt: ISODateString;
+  /** Deadline exceeded at the application clock. */
+  overdue: boolean;
+  /** RG-13: 0 none, 1 deadline exceeded (maintenance manager), 2 deadline doubled (faculty SG). */
+  escalationLevel: number;
+  isRecurrent: boolean;
+  isBlocking: boolean;
+  finalCost: number | null;
   createdAt: ISODateString;
   updatedAt: ISODateString;
 }
@@ -351,6 +409,7 @@ export interface MaintenanceTicketSummary {
 export interface MaintenanceTicket extends MaintenanceTicketSummary {
   description: string;
   equipmentCode: EquipmentCode | null;
+  inventoryAsset: { id: string; inventoryNumber: string; designation: string } | null;
   providerName: string | null;
   providerContact: string | null;
   quoteAmount: number | null;
@@ -369,6 +428,9 @@ export interface MaintenanceTicket extends MaintenanceTicketSummary {
   events: MaintenanceTicketEvent[];
   affectedBookings: AffectedBooking[];
   canManage: boolean;
+  /** The maintenance agent may update progress / complete; supervisors qualify, plan and accept. */
+  canSupervise: boolean;
+  canWork: boolean;
 }
 
 export interface SignedUrl {
@@ -399,7 +461,13 @@ export type UnavailabilityReason =
   | 'MAINTENANCE_BLOCK'
   | 'ROOM_UNDER_MAINTENANCE'
   | 'ROOM_INACTIVE'
-  | 'ROOM_NOT_FOUND';
+  | 'ROOM_NOT_FOUND'
+  | 'CLOSED'
+  | 'HOLIDAY'
+  | 'VACATION';
+
+/** AP-02 verdict: free, booked (occupée), maintenance, closed (fermée) or holiday / vacation (jour férié). */
+export type AvailabilityStatus = 'free' | 'booked' | 'maintenance' | 'closed' | 'holiday' | 'vacation' | 'unknown';
 
 export interface BusyInterval {
   startsAt: ISODateString;
@@ -415,6 +483,10 @@ export interface AvailabilityCheckResult {
   startsAt: ISODateString;
   endsAt: ISODateString;
   available: boolean;
+  /** AP-02: main verdict and the business rule in cause (RG-04, RG-05, RG-06, RG-14). */
+  status: AvailabilityStatus;
+  rule: string | null;
+  message: string | null;
   reasons: UnavailabilityReason[];
   conflicts: BusyInterval[];
 }
@@ -455,6 +527,8 @@ export interface SeriesOccurrence {
   /** Why the occurrence is not booked (only for unresolved / expired occurrences). */
   lastError: SeriesOccurrenceError | null;
   resolution: { clientCode: string | null; resolvedAt: ISODateString; relocated: boolean; rescheduled: boolean } | null;
+  /** RG-04: shift applied to follow the department's Ramadan timetable. */
+  adjustment?: string | null;
 }
 
 export interface SeriesSummary {
@@ -469,8 +543,13 @@ export interface SeriesSummary {
 
 export interface SeriesSkippedDate {
   localDate: string;
-  /** CLOSED = closed weekday (semester series created from the web). */
-  reason: 'EXCLUDED' | 'PAST' | 'CLOSED';
+  /**
+   * EXCLUDED = date excluded by the caller; PAST = already started; CLOSED = closed weekday;
+   * HOLIDAY / VACATION = university calendar (RG-04), never booked.
+   */
+  reason: 'EXCLUDED' | 'PAST' | 'CLOSED' | 'HOLIDAY' | 'VACATION';
+  /** Calendar label (e.g. « Aïd el-Fitr ») for HOLIDAY / VACATION. */
+  label?: string;
 }
 
 export interface BookingSeriesListItem {
@@ -490,16 +569,63 @@ export interface BookingSeriesListItem {
   excludeDates: string[];
   skipped: SeriesSkippedDate[];
   summary: SeriesSummary;
+  /** W4: department scope, semester and course metadata (null for legacy series). */
+  department: { id: string; code: string; name: string } | null;
+  semester: { id: string; code: string; label: string } | null;
+  sessionKind: SessionKind | null;
+  course: { code?: string; label?: string; group?: string } & Record<string, unknown>;
   createdAt: ISODateString;
 }
 
 export interface BookingSeries extends BookingSeriesListItem {
   occurrences: SeriesOccurrence[];
+  /** W4 timeline: sent → booked by R13 → conflicts returned → resolved in R2. */
+  timeline: WorkflowStep[];
+}
+
+/** One step of a workflow timeline (W1–W4): done, current or upcoming, with its timestamp. */
+export interface WorkflowStep {
+  key: string;
+  label: string;
+  state: 'done' | 'current' | 'upcoming';
+  at: ISODateString | null;
+  detail?: string | null;
+}
+
+/** W4 occurrence-level outcome returned to R2. */
+export interface SeriesOccurrenceOutcome {
+  index: number;
+  localDate: string;
+  startsAt: ISODateString;
+  endsAt: ISODateString;
+  /** Ramadan timetable shift (RG-04) applied to the planned slot. */
+  adjustment: string | null;
+  bookingId: string | null;
+}
+
+export interface SeriesConflictOutcome extends SeriesOccurrenceOutcome {
+  /** Stable error code (BOOKING_CONFLICT, ASSIGNMENT_SCOPE, ROOM_BLOCKED, CAPACITY_EXCEEDED…). */
+  code: string;
+  /** Business rule in cause (RG-02, RG-06…). */
+  rule: string | null;
+  message: string;
+  conflictingBookings: BookingConflictSummary[];
+  alternatives: BookingAlternative[];
+}
+
+export interface SeriesSubmissionResult {
+  booked: SeriesOccurrenceOutcome[];
+  /** Occurrences sent to priority arbitration (RG-08) — booked once the arbitrator decides. */
+  pendingArbitration: SeriesOccurrenceOutcome[];
+  skipped: SeriesSkippedDate[];
+  conflicts: SeriesConflictOutcome[];
 }
 
 export interface BookingSeriesCreateResult extends BookingSeries {
   /** true when the same definition had already been submitted (idempotent replay). */
   replayed: boolean;
+  /** W4: booked / pending arbitration / skipped / conflicting occurrences, at submission time. */
+  result: SeriesSubmissionResult;
 }
 
 export interface SeriesConflict extends SeriesOccurrence {
@@ -529,7 +655,7 @@ export interface ActivityItem {
 export interface DashboardSummary {
   rooms: { total: number; available: number; maintenance: number; inactive: number };
   bookings: { today: number; pendingRequests: number; pendingArbitrations: number };
-  maintenance: { open: number; critical: number };
+  maintenance: { open: number; critical: number; overdue: number };
   myUpcomingBookings: Booking[];
   todayBookings: Booking[];
   recentActivity: ActivityItem[];
@@ -543,6 +669,9 @@ export interface AuditLogEntry {
   entityType: string;
   entityId: string | null;
   details: Record<string, unknown>;
+  reason: string | null;
+  beforeState: unknown;
+  afterState: unknown;
   actorName: string | null;
   actorLabel: string | null;
   ipAddress: string | null;

@@ -18,8 +18,21 @@ import { seedRooms } from './rooms.seed';
 import { seedMaintenance } from './maintenance.seed';
 import { seedBookings } from './bookings.seed';
 import { seedPropertyExtras } from './property.seed';
+import { seedCalendar, seedInventory, seedPreviousAssignment, seedTimetableGrids } from './v2.seed';
 
 const BUSINESS_TABLES = [
+  'inventory_movements',
+  'inventory_assets',
+  'r2_call_events',
+  'email_outbox',
+  'calendar_derogations',
+  'room_assignment_slots',
+  'room_assignments',
+  'room_assignment_plans',
+  'semesters',
+  'calendar_periods',
+  'building_opening_hours',
+  'department_timetable_slots',
   'booking_checkins',
   'booking_qr_tokens',
   'building_assessment_findings',
@@ -73,6 +86,8 @@ export async function seedDatabase(
       // CASCADE also empties tables referencing users (priority_rules.updated_by_id):
       // restore the reference data (idempotent migration).
       await client.query(readFileSync(path.resolve(__dirname, '../migrations/002_reference_data.sql'), 'utf8'));
+      await client.query(readFileSync(path.resolve(__dirname, '../migrations/007_v2_reference_data.sql'), 'utf8'));
+      await client.query('UPDATE app_clock SET offset_seconds = 0');
       log('✓ business tables truncated, reference data restored');
     } else if (!options.force) {
       const { rows } = await client.query<{ count: string }>('SELECT count(*) FROM users');
@@ -85,6 +100,7 @@ export async function seedDatabase(
     const ctx: SeedContext = {
       tz: process.env.APP_TIMEZONE || 'Africa/Algiers',
       facultyId: '',
+      faculties: {},
       departments: {},
       buildings: {},
       users: {},
@@ -97,19 +113,34 @@ export async function seedDatabase(
     await seedBuildings(client, ctx);
     await seedUsers(client, ctx);
     await seedRooms(client, ctx);
+    await seedCalendar(client, ctx);
+    await seedTimetableGrids(client, ctx);
+    await seedPreviousAssignment(client, ctx);
+    await seedInventory(client, ctx);
     await seedMaintenance(client, ctx);
     await seedBookings(client, ctx);
     await seedPropertyExtras(client, log);
     await client.query('COMMIT');
 
     const counts = await client.query<{ t: string; n: string }>(`
-      SELECT 'rooms' t, count(*)::text n FROM rooms
+      SELECT 'faculties' t, count(*)::text n FROM faculties
+      UNION ALL SELECT 'departments', count(*)::text FROM departments
+      UNION ALL SELECT 'buildings', count(*)::text FROM buildings
+      UNION ALL SELECT 'rooms', count(*)::text FROM rooms
+      UNION ALL SELECT 'central rooms', count(*)::text FROM rooms r JOIN buildings b ON b.id = r.building_id WHERE b.faculty_id IS NULL
       UNION ALL SELECT 'rooms en maintenance', count(*)::text FROM rooms WHERE status = 'maintenance'
+      UNION ALL SELECT 'inventory assets', count(*)::text FROM inventory_assets
       UNION ALL SELECT 'bookings', count(*)::text FROM bookings
+      UNION ALL SELECT 'R2 sessions', count(*)::text FROM bookings WHERE is_edt
       UNION ALL SELECT 'maintenance tickets', count(*)::text FROM maintenance_tickets
+      UNION ALL SELECT 'overdue tickets', count(*)::text FROM maintenance_tickets WHERE escalation_level > 0
+      UNION ALL SELECT 'calendar periods', count(*)::text FROM calendar_periods
       UNION ALL SELECT 'users', count(*)::text FROM users
       UNION ALL SELECT 'pending arbitrations', count(*)::text FROM arbitrations WHERE status = 'pending'`);
     log(`✓ demo data seeded: ${counts.rows.map((r) => `${r.n} ${r.t}`).join(', ')}`);
+    if (ctx.r2Stats) {
+      log(`  R2 call file: ${ctx.r2Stats.pastSessions} past sessions, ${ctx.r2Stats.withCall} with an opened call, ${ctx.r2Stats.withoutCall} without`);
+    }
     log(`  demo password for every account: ${DEMO_PASSWORD}`);
     log(`  demo API keys: R2=${DEMO_API_KEYS.R2}  R6=${DEMO_API_KEYS.R6}  N1=${DEMO_API_KEYS.N1}`);
     return true;

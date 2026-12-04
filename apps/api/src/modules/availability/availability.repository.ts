@@ -5,6 +5,7 @@ export interface RoomState {
   id: string;
   code: string;
   status: RoomStatus;
+  buildingId: string;
 }
 
 export interface BusyRow {
@@ -17,7 +18,7 @@ export interface BusyRow {
 }
 
 export async function findRoomStates(db: Queryable, ids: string[]): Promise<RoomState[]> {
-  return query<RoomState>(db, 'SELECT id, code, status FROM rooms WHERE id = ANY($1::uuid[])', [ids]);
+  return query<RoomState>(db, 'SELECT id, code, status, building_id AS "buildingId" FROM rooms WHERE id = ANY($1::uuid[])', [ids]);
 }
 
 /** Every blocking booking and active maintenance block of the rooms within [from, to). */

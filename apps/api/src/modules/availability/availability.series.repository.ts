@@ -7,6 +7,7 @@ import type {
   SeriesOccurrenceStatus,
   SeriesSkippedDate,
   SeriesSummary,
+  SessionKind,
 } from '@r13/shared';
 import { query, queryOne, type Queryable } from '../../config/database';
 import { SqlParams, whereClause } from '../../shared/utils/sql';
@@ -104,6 +105,10 @@ export interface NewSeries {
   intervalWeeks: number;
   excludeDates: string[];
   skipped: SeriesSkippedDate[];
+  departmentId: string | null;
+  semesterId: string | null;
+  sessionKind: SessionKind | null;
+  course: Record<string, unknown>;
 }
 
 /** Inserts the series; returns null when the (client, seriesRef) pair already exists. */
@@ -112,14 +117,19 @@ export async function insertSeries(db: Queryable, s: NewSeries): Promise<string 
     db,
     `INSERT INTO booking_series (api_client_id, series_ref, definition_hash, requester_id, room_id, title, reason,
                                  booking_type, headcount, required_equipment, first_starts_at, first_ends_at,
-                                 until_date, interval_weeks, exclude_dates, skipped)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8::booking_type, $9, $10::text[], $11, $12, $13::date, $14, $15::date[], $16::jsonb)
+                                 until_date, interval_weeks, exclude_dates, skipped, department_id, semester_id, session_kind, course)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8::booking_type, $9, $10::text[], $11, $12, $13::date, $14, $15::date[], $16::jsonb,
+             $17, $18, $19::session_kind, $20::jsonb)
      ON CONFLICT (api_client_id, series_ref) DO NOTHING
      RETURNING id`,
     [
       s.apiClientId, s.seriesRef, s.definitionHash, s.requesterId, s.roomId, s.title, s.reason, s.bookingType,
       s.headcount, s.requiredEquipment, s.firstStartsAt, s.firstEndsAt, s.until, s.intervalWeeks, s.excludeDates,
       JSON.stringify(s.skipped),
+      s.departmentId,
+      s.semesterId,
+      s.sessionKind,
+      JSON.stringify(s.course),
     ],
   );
   return row?.id ?? null;
@@ -136,20 +146,21 @@ export async function findSeriesRef(db: Queryable, apiClientId: string, seriesRe
 export async function insertOccurrences(
   db: Queryable,
   seriesId: string,
-  occurrences: { index: number; localDate: string; startsAt: Date; endsAt: Date }[],
+  occurrences: { index: number; localDate: string; startsAt: Date; endsAt: Date; adjustment?: string | null }[],
 ): Promise<void> {
   if (!occurrences.length) return;
   await query(
     db,
-    `INSERT INTO booking_series_occurrences (series_id, occurrence_index, local_date, starts_at, ends_at)
-     SELECT $1, t.i, t.d::date, t.s, t.e
-       FROM unnest($2::int[], $3::text[], $4::timestamptz[], $5::timestamptz[]) AS t(i, d, s, e)`,
+    `INSERT INTO booking_series_occurrences (series_id, occurrence_index, local_date, starts_at, ends_at, adjustment)
+     SELECT $1, t.i, t.d::date, t.s, t.e, t.a
+       FROM unnest($2::int[], $3::text[], $4::timestamptz[], $5::timestamptz[], $6::text[]) AS t(i, d, s, e, a)`,
     [
       seriesId,
       occurrences.map((o) => o.index),
       occurrences.map((o) => o.localDate),
       occurrences.map((o) => o.startsAt),
       occurrences.map((o) => o.endsAt),
+      occurrences.map((o) => o.adjustment ?? null),
     ],
   );
 }
@@ -175,6 +186,10 @@ export interface SeriesRow {
   excludeDates: string[];
   skipped: SeriesSkippedDate[];
   summary: SeriesSummary;
+  department: { id: string; code: string; name: string } | null;
+  semester: { id: string; code: string; label: string } | null;
+  sessionKind: SessionKind | null;
+  course: Record<string, unknown>;
   createdAt: Date;
 }
 
@@ -186,11 +201,16 @@ const SERIES_SELECT = `
          s.first_starts_at AS "firstStartsAt", s.first_ends_at AS "firstEndsAt",
          to_char(s.until_date, 'YYYY-MM-DD') AS until, s.interval_weeks AS "intervalWeeks",
          ARRAY(SELECT to_char(d, 'YYYY-MM-DD') FROM unnest(s.exclude_dates) AS d ORDER BY d) AS "excludeDates",
-         s.skipped, ${SUMMARY_SQL} AS summary, s.created_at AS "createdAt"
+         s.skipped, ${SUMMARY_SQL} AS summary, s.created_at AS "createdAt",
+         CASE WHEN dp.id IS NULL THEN NULL ELSE json_build_object('id', dp.id, 'code', dp.code, 'name', dp.name) END AS department,
+         CASE WHEN sm.id IS NULL THEN NULL ELSE json_build_object('id', sm.id, 'code', sm.code, 'label', sm.label) END AS semester,
+         s.session_kind AS "sessionKind", s.course
     FROM booking_series s
     JOIN api_clients c ON c.id = s.api_client_id
     JOIN rooms r ON r.id = s.room_id
-    JOIN buildings b ON b.id = r.building_id`;
+    JOIN buildings b ON b.id = r.building_id
+    LEFT JOIN departments dp ON dp.id = s.department_id
+    LEFT JOIN semesters sm ON sm.id = s.semester_id`;
 
 export async function findSeriesById(db: Queryable, id: string): Promise<SeriesRow | null> {
   return queryOne<SeriesRow>(db, `${SERIES_SELECT} WHERE s.id = $1`, [id]);
@@ -240,6 +260,7 @@ export interface OccurrenceRow {
   decisionNote: string | null;
   cancellationReason: string | null;
   arbitrationId: string | null;
+  adjustment: string | null;
 }
 
 export const OCCURRENCE_SELECT = `
@@ -250,7 +271,8 @@ export const OCCURRENCE_SELECT = `
          bk.external_ref AS "bookingExternalRef", bk.decision_note AS "decisionNote",
          bk.cancellation_reason AS "cancellationReason",
          CASE WHEN bk.id IS NULL THEN NULL ELSE ${roomSummaryJson('br', 'bb')} END AS "bookingRoom",
-         (SELECT a.id FROM arbitrations a WHERE a.incoming_booking_id = bk.id AND a.status = 'pending' LIMIT 1) AS "arbitrationId"
+         (SELECT a.id FROM arbitrations a WHERE a.incoming_booking_id = bk.id AND a.status = 'pending' LIMIT 1) AS "arbitrationId",
+         o.adjustment
     FROM booking_series_occurrences o
     LEFT JOIN bookings bk ON bk.id = o.booking_id
     LEFT JOIN rooms br ON br.id = bk.room_id

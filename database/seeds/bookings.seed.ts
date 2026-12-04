@@ -1,11 +1,17 @@
-import type { Client } from 'pg';
-import { addDays, localDate, pick, TEACHING_SLOTS, zoned, type SeedContext, type SeedFn } from './context';
+import { importR2Calls } from '../../apps/api/src/modules/kit/kit.import';
+import { addDays, localDate, pick, TEACHING_SLOTS, zoned, type SeedFn } from './context';
 import { DEMO_API_KEYS } from './users.seed';
 
-type BookingType = 'class' | 'exam' | 'event' | 'meeting' | 'free_use';
+type BookingType = 'class' | 'exam' | 'event' | 'defense' | 'meeting' | 'makeup' | 'free_use';
 type Status = 'requested' | 'confirmed' | 'refused' | 'cancelled' | 'pending_arbitration';
 
-const PRIORITY: Record<BookingType, number> = { class: 1, exam: 2, event: 3, meeting: 4, free_use: 5 };
+/** RG-08 default ranks outside exam periods. */
+const PRIORITY: Record<BookingType, number> = { class: 1, exam: 2, event: 3, defense: 4, meeting: 5, makeup: 6, free_use: 7 };
+/** Kit: 2 departments — the former Physics / Chemistry teaching is attached to MATH / INFO. */
+const DEPT: Record<string, 'INFO' | 'MATH'> = { INFO: 'INFO', MATH: 'MATH', PHYS: 'MATH', CHIM: 'INFO' };
+/** RG-05 default opening hours (minutes). */
+const OPEN = 7 * 60 + 30;
+const CLOSE = 18 * 60 + 30;
 
 interface Planned {
   key?: string;
@@ -25,6 +31,10 @@ interface Planned {
   cancelledBy?: string;
   cancelReason?: string;
   viaR2?: boolean;
+  viaR6?: boolean;
+  /** EDT department (R2 sessions). */
+  dept?: 'INFO' | 'MATH';
+  sessionKind?: 'cm' | 'td' | 'tp' | 'visio';
 }
 
 const TARGET = 150;
@@ -75,19 +85,13 @@ const COURSES: Course[] = [
   ...['G1', 'G2'].map((g) => ({ dept: 'CHIM' as const, level: 'L2 Chimie', name: 'Synthèse organique', teacher: 't3', kind: 'TP' as const, group: g, headcount: 16, equipment: [] })),
 ];
 
-const LABS: Record<string, string[]> = {
-  INFO: ['C-INFO1', 'C-INFO2', 'C-INFO3', 'C-RESEAUX'],
-  PHYS: ['C-PHY1', 'C-ELEC'],
-  CHIM: ['C-CHIM1', 'C-CHIM2'],
-  MATH: [],
-};
-const TD_ROOMS: Record<string, string[]> = {
-  INFO: ['B-101', 'B-102', 'B-103', 'B-104', 'C-011', 'C-012'],
-  MATH: ['A-001', 'A-002', 'A-011', 'A-012', 'B-201', 'B-202', 'B-203', 'B-204'],
-  PHYS: ['B-301', 'B-302', 'B-305'],
-  CHIM: ['B-303', 'B-304', 'B-306'],
-};
 const AMPHIS = ['A-AMPHI1', 'A-AMPHI2', 'A-AMPHI3', 'A-AMPHI4', 'A-AMPHI5', 'A-AMPHI6'];
+/** Amphitheatres assigned as a whole to a department in the previous-semester assignment (R2 may use them). */
+const AMPHI_DEPT: Record<string, 'INFO' | 'MATH'> = { 'A-AMPHI2': 'MATH', 'A-AMPHI3': 'INFO', 'A-AMPHI4': 'MATH' };
+/** Central requesters → RG-03 validator of their bookings. */
+const HEAD: Record<'INFO' | 'MATH', string> = { INFO: 'deptHead', MATH: 'headMath' };
+/** Students never book (RG-09): the kit's student activities are booked by staff. */
+const STAFF_FOR: Record<string, string> = { s1: 't9', s2: 't1', s3: 't8', s4: 't6', s5: 't3', s6: 't7', student: 't4' };
 
 export const seedBookings: SeedFn = async (client, ctx) => {
   const rng = ctx.rng;
@@ -98,7 +102,32 @@ export const seedBookings: SeedFn = async (client, ctx) => {
     const d = addDays(weekStart, dayOffset);
     return zoned(ctx.tz, d.y, d.m, d.d, hh, mm);
   };
-  const workingDays = Array.from({ length: 14 }, (_, i) => i).filter((i) => addDays(weekStart, i).dow !== 5 && addDays(weekStart, i).dow !== 6);
+  const iso = (o: number) => {
+    const d = addDays(weekStart, o);
+    return `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}`;
+  };
+  // RG-04 / RG-05: open days only (Sunday–Thursday, no holiday nor vacation of the kit calendar).
+  const closed = new Set(
+    (
+      await client.query<{ d: string }>(
+        `SELECT to_char(g, 'YYYY-MM-DD') AS d FROM calendar_periods p, generate_series(p.starts_on, p.ends_on, interval '1 day') g
+          WHERE p.kind IN ('holiday', 'vacation')`,
+      )
+    ).rows.map((r) => r.d),
+  );
+  const openDay = (o: number) => addDays(weekStart, o).dow <= 4 && !closed.has(iso(o));
+  const workingDays = Array.from({ length: 21 }, (_, i) => i).filter(openDay).slice(0, 10);
+  const lastDay = workingDays[workingDays.length - 1];
+  const secondWeek = (d: number) => workingDays.indexOf(d) >= 5;
+
+  // Rooms per department, from the published assignment of the semester (kit).
+  const roomsOf = (dept: 'INFO' | 'MATH', types: string[]) =>
+    Object.values(ctx.rooms).filter((r) => r.departmentCode === dept && types.includes(r.type)).map((r) => r.code);
+  const TD_ROOMS: Record<'INFO' | 'MATH', string[]> = { INFO: roomsOf('INFO', ['tutorial_room']), MATH: roomsOf('MATH', ['tutorial_room']) };
+  const LABS: Record<'INFO' | 'MATH', string[]> = {
+    INFO: roomsOf('INFO', ['teaching_lab', 'laboratory']),
+    MATH: [...roomsOf('MATH', ['teaching_lab', 'laboratory']), 'C-PHY1', 'C-ELEC'],
+  };
 
   const planned: Planned[] = [];
   const occupied: Record<string, { start: number; end: number }[]> = {};
@@ -108,11 +137,25 @@ export const seedBookings: SeedFn = async (client, ctx) => {
     (ctx.rooms[room].status !== 'available' && end > now);
   const isFree = (room: string, start: Date, end: Date) =>
     !(occupied[room] ?? []).some((o) => start.getTime() < o.end && o.start < end.getTime());
-  const fits = (room: string, headcount: number, equipment: string[]) =>
-    ctx.rooms[room].maxCapacity >= headcount && equipment.every((e) => ctx.rooms[room].equipment.includes(e));
+  const fits = (room: string, headcount: number, equipment: string[], exam = false) =>
+    (exam ? ctx.rooms[room].examCapacity : ctx.rooms[room].maxCapacity) >= headcount && equipment.every((e) => ctx.rooms[room].equipment.includes(e));
+  /** RG-05 within the building's hours (central building: 08:00–17:00). */
+  const withinHours = (room: string, start: Date, end: Date) => {
+    const s = localDate(ctx.tz, start);
+    const e = localDate(ctx.tz, end);
+    const minutes = (d: Date) => {
+      const parts = new Intl.DateTimeFormat('en-GB', { timeZone: ctx.tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d).split(':');
+      return Number(parts[0]) * 60 + Number(parts[1]);
+    };
+    const [open, close] = ctx.rooms[room].buildingCode === 'R' ? [8 * 60, 17 * 60] : [OPEN, CLOSE];
+    return s.d === e.d && s.dow <= 4 && minutes(start) >= open && minutes(end) <= close;
+  };
 
   function add(p: Planned, opts: { allowBlocked?: boolean } = {}): boolean {
     if (planned.length >= TARGET) return false;
+    if (!withinHours(p.room, p.start, p.end)) return false;
+    const day = localDate(ctx.tz, p.start);
+    if (closed.has(`${day.y}-${String(day.m).padStart(2, '0')}-${String(day.d).padStart(2, '0')}`)) return false;
     const blocking = p.status === 'confirmed' || p.status === 'pending_arbitration';
     if (blocking && p.status !== 'pending_arbitration' && !isFree(p.room, p.start, p.end)) return false;
     if (!opts.allowBlocked && blocking && unavailable(p.room, p.start, p.end)) return false;
@@ -129,8 +172,9 @@ export const seedBookings: SeedFn = async (client, ctx) => {
   // -------------------------------------------------------------------------
   // 1) Weekly timetable — each session repeated on both weeks (≈ 100 bookings)
   // -------------------------------------------------------------------------
-  for (const course of COURSES) {
+  for (const raw of COURSES) {
     if (planned.length >= 92) break;
+    const course = { ...raw, dept: DEPT[raw.dept] };
     const candidates =
       course.kind === 'CM'
         ? AMPHIS.filter((r) => ctx.rooms[r].capacity >= course.headcount)
@@ -145,11 +189,13 @@ export const seedBookings: SeedFn = async (client, ctx) => {
     for (let attempt = 0; attempt < 60 && !placed; attempt += 1) {
       const room = candidates.length ? pick(rng, candidates) : pick(rng, TD_ROOMS.MATH);
       if (!fits(room, course.headcount, course.equipment)) continue;
-      const weekday = pick(rng, workingDays.filter((d) => d < 7));
+      const weekday = pick(rng, workingDays.filter((d) => !secondWeek(d)));
       const slotIndex = Math.floor(rng() * TEACHING_SLOTS.length);
-      const weeks = [0, 7].map((w) => slot(weekday + w, slotIndex));
-      if (!weeks.every((s) => isFree(room, s.start, s.end) && !unavailable(room, s.start, s.end))) continue;
-      const viaR2 = rng() < 0.35;
+      const weeks = [0, 7].filter((w) => openDay(weekday + w) && weekday + w <= lastDay).map((w) => slot(weekday + w, slotIndex));
+      if (!weeks.length || !weeks.every((s) => isFree(room, s.start, s.end) && !unavailable(room, s.start, s.end))) continue;
+      // RG-02: R2 only places sessions in rooms assigned to the department (whole rooms here).
+      const assignedToDept = course.kind === 'CM' ? AMPHI_DEPT[room] === course.dept : ctx.rooms[room].departmentCode === course.dept;
+      const viaR2 = assignedToDept && rng() < 0.85;
       for (const s of weeks) {
         add({
           room,
@@ -163,6 +209,8 @@ export const seedBookings: SeedFn = async (client, ctx) => {
           start: s.start,
           end: s.end,
           viaR2,
+          dept: course.dept,
+          sessionKind: course.kind === 'CM' ? 'cm' : course.kind === 'TP' ? 'tp' : 'td',
         });
       }
       placed = true;
@@ -180,13 +228,13 @@ export const seedBookings: SeedFn = async (client, ctx) => {
       for (const index of [0, 1]) {
         const s = slot(dayOffset, index);
         if (s.start < w.from || s.end > w.to || !isFree(room, s.start, s.end)) continue;
-        const dept = ctx.rooms[room].departmentCode ?? 'INFO';
+        const dept = DEPT[ctx.rooms[room].departmentCode ?? 'INFO'];
         add(
           {
             key: `flag:${w.ticketId}`,
             room,
-            requester: dept === 'PHYS' ? 't10' : dept === 'INFO' ? 't9' : 't1',
-            title: dept === 'PHYS' ? `TD Électromagnétisme — L2 Physique (G${index + 1})` : `TP Programmation C — L2 Informatique (G${index + 4})`,
+            requester: dept === 'INFO' ? 't9' : 't1',
+            title: dept === 'MATH' ? `TD Électromagnétisme — L2 Physique (G${index + 1})` : `TP Programmation C — L2 Informatique (G${index + 4})`,
             reason: 'Séance hebdomadaire',
             type: 'class',
             status: 'confirmed',
@@ -204,28 +252,29 @@ export const seedBookings: SeedFn = async (client, ctx) => {
   // -------------------------------------------------------------------------
   // 2) Exams (mostly week 2)
   // -------------------------------------------------------------------------
+  // RG-07: exams are sized on the exam capacity (50 % of the nominal capacity unless set per room).
   const exams: [string, string, number, string[]][] = [
-    ['Contrôle continu — Analyse 1 (L1 MI)', 't1', 260, []],
-    ['Contrôle continu — Algèbre linéaire (L1 MI)', 't5', 230, []],
-    ['Examen — Bases de données (L3 Informatique)', 't4', 150, ['projector']],
-    ['Examen — Réseaux informatiques (L3 Informatique)', 't6', 140, []],
-    ['Contrôle — Mécanique du point (L1 SM)', 't2', 210, []],
-    ['Examen — Électromagnétisme (L2 Physique)', 't10', 100, []],
-    ['Examen — Chimie organique (L2 Chimie)', 't3', 90, []],
-    ['Interrogation écrite — Algorithmique (L2 G1)', 'teacher', 36, []],
-    ['Interrogation écrite — Algorithmique (L2 G2)', 'teacher', 35, []],
-    ['Contrôle TP — Programmation C (L2 G1)', 't9', 24, ['network']],
-    ['Examen de rattrapage — Probabilités (L2 Maths)', 't8', 40, []],
-    ['Contrôle continu — Thermodynamique (L2 Physique)', 't2', 95, []],
-    ['Examen — Architecture logicielle (M1 GL)', 'teacher', 75, ['projector']],
-    ['Contrôle — Chimie générale (L1 SM)', 't7', 200, []],
+    ['Contrôle continu — Analyse 1 (L1 MI, groupe A)', 't1', 150, []],
+    ['Contrôle continu — Algèbre linéaire (L1 MI, groupe A)', 't5', 120, []],
+    ['Examen — Bases de données (L3 Informatique)', 't4', 85, ['projector']],
+    ['Examen — Réseaux informatiques (L3 Informatique)', 't6', 70, []],
+    ['Contrôle — Mécanique du point (L1 SM)', 't2', 140, []],
+    ['Examen — Électromagnétisme (L2 Physique)', 't10', 60, []],
+    ['Examen — Chimie organique (L2 Chimie)', 't3', 45, []],
+    ['Interrogation écrite — Algorithmique (L2 G1)', 'teacher', 18, []],
+    ['Interrogation écrite — Algorithmique (L2 G2)', 'teacher', 18, []],
+    ['Contrôle TP — Programmation C (L2 G1)', 't9', 12, ['network']],
+    ['Examen de rattrapage — Probabilités (L2 Maths)', 't8', 20, []],
+    ['Contrôle continu — Thermodynamique (L2 Physique)', 't2', 55, []],
+    ['Examen — Architecture logicielle (M1 GL)', 'teacher', 40, ['projector']],
+    ['Contrôle — Chimie générale (L1 SM)', 't7', 100, []],
   ];
   for (const [title, teacher, headcount, equipment] of exams) {
-    const pool = headcount > 45 ? AMPHIS : headcount <= 24 ? LABS.INFO : [...TD_ROOMS.INFO, ...TD_ROOMS.MATH];
+    const pool = headcount > 20 ? AMPHIS : headcount <= 12 ? LABS.INFO : [...TD_ROOMS.INFO, ...TD_ROOMS.MATH];
     for (let attempt = 0; attempt < 80; attempt += 1) {
       const room = pick(rng, pool);
-      if (!fits(room, headcount, equipment)) continue;
-      const day = pick(rng, workingDays.filter((d) => (rng() < 0.2 ? d < 7 : d >= 7)));
+      if (!fits(room, headcount, equipment, true)) continue;
+      const day = pick(rng, workingDays.filter((d) => (rng() < 0.2 ? !secondWeek(d) : secondWeek(d))));
       const s = slot(day, Math.floor(rng() * 5));
       const end = headcount > 100 ? new Date(s.end.getTime() + 30 * 60000) : s.end;
       if (add({ room, requester: teacher, title, reason: 'Session d’évaluation du semestre', type: 'exam', status: 'confirmed', headcount, equipment, start: s.start, end })) break;
@@ -265,11 +314,13 @@ export const seedBookings: SeedFn = async (client, ctx) => {
     ['Conférence : IA générative et enseignement supérieur', 'teacher', 'A-AMPHI2', 220, 3, 14, 120, 'confirmed'],
     ['Soutenance de doctorat — Sofiane Kaci', 't2', 'A-AMPHI6', 80, 9, 10, 180, 'confirmed'],
     ['Journée des doctorants FSEI', 'dean', 'A-AMPHI4', 140, 10, 9, 420, 'requested'],
-    ['Hackathon étudiant — cérémonie de clôture', 's1', 'A-AMPHI3', 150, 11, 15, 120, 'requested'],
+    ['Hackathon étudiant — cérémonie de clôture', 't9', 'A-AMPHI3', 150, 11, 14, 120, 'requested'],
     ['Séminaire du laboratoire LRIA', 'labDirector', 'C-VISIO', 18, 8, 14, 90, 'confirmed'],
     ['Forum entreprises & alternance', 'deptHead', 'A-AMPHI1', 260, 1, 9, 360, 'confirmed'],
-    ['Club astronomie — observation et exposés', 's3', 'A-AMPHI6', 60, 2, 16, 90, 'refused'],
-    ['Atelier d’initiation à Git (club informatique)', 's1', 'C-011', 35, 12, 13, 90, 'confirmed'],
+    ['Club astronomie — observation et exposés', 't8', 'A-AMPHI6', 60, 2, 16, 90, 'refused'],
+    ['Atelier d’initiation à Git (club informatique)', 't9', 'C-011', 35, 11, 13, 90, 'confirmed'],
+    ['Colloque international R6 — Mathématiques appliquées', 'svcR6', 'R-AUDITORIUM', 320, 3, 9, 240, 'confirmed'],
+    ['Journée scientifique R6 — Informatique et société', 'svcR6', 'R-CONFERENCES', 70, 8, 9, 180, 'requested'],
   ];
   for (const [title, requester, room, headcount, day, hour, minutes, status] of events) {
     for (let attempt = 0; attempt < 6; attempt += 1) {
@@ -277,8 +328,10 @@ export const seedBookings: SeedFn = async (client, ctx) => {
       const end = new Date(start.getTime() + minutes * 60000);
       const finalStatus: Status = status === 'requested' && end < now ? 'refused' : status;
       const decided = finalStatus === 'confirmed' || finalStatus === 'refused';
+      const central = ctx.rooms[room].buildingCode === 'R';
       if (
         add({
+          viaR6: requester === 'svcR6',
           key: title.startsWith('Atelier d’initiation') ? 'gitWorkshop' : undefined,
           room,
           requester,
@@ -290,7 +343,7 @@ export const seedBookings: SeedFn = async (client, ctx) => {
           equipment: ['projector'],
           start,
           end,
-          decidedBy: decided ? 'ats' : undefined,
+          decidedBy: decided ? (central ? 'rector' : 'roomManager') : undefined,
           decisionNote:
             finalStatus === 'refused' ? 'Amphithéâtre réservé aux évaluations cette semaine, merci de proposer une autre date.' : decided ? 'Validé, prévoir l’accueil.' : undefined,
         })
@@ -309,11 +362,11 @@ export const seedBookings: SeedFn = async (client, ctx) => {
     const incoming: Planned = {
       room: c.room,
       requester: 't6',
-      title: 'Séance de rattrapage — Réseaux informatiques (L3 G2)',
-      reason: 'Rattrapage de la séance du 1er décembre (enseignant en mission)',
-      type: 'class',
+      title: 'Examen de rattrapage — Réseaux informatiques (L3 G2)',
+      reason: 'Rattrapage de l’examen (enseignant en mission le jour prévu)',
+      type: 'exam',
       status: 'pending_arbitration',
-      headcount: 32,
+      headcount: 20,
       equipment: ['projector'],
       start: c.start,
       end: c.end,
@@ -360,7 +413,8 @@ export const seedBookings: SeedFn = async (client, ctx) => {
     ['Entraînement basket', 's6', 'A-SPORT', 16, 'confirmed'],
   ];
 
-  for (const [title, requester, room, headcount, status] of freeUses) {
+  for (const [title, student, room, headcount, status] of freeUses) {
+    const requester = STAFF_FOR[student] ?? student;
     for (let attempt = 0; attempt < 40; attempt += 1) {
       const day = pick(rng, workingDays);
       const s = slot(day, 3 + Math.floor(rng() * 3));
@@ -377,7 +431,7 @@ export const seedBookings: SeedFn = async (client, ctx) => {
           equipment: [],
           start: s.start,
           end: s.end,
-          decidedBy: finalStatus === 'confirmed' || finalStatus === 'refused' ? 'ats' : undefined,
+          decidedBy: finalStatus === 'confirmed' || finalStatus === 'refused' ? (ctx.rooms[room].departmentCode ? HEAD[ctx.rooms[room].departmentCode as 'INFO' | 'MATH'] : 'roomManager') : undefined,
           decisionNote: finalStatus === 'refused' ? 'Salle réservée aux enseignements sur ce créneau.' : undefined,
           cancelledBy: finalStatus === 'cancelled' ? requester : undefined,
           cancelReason: finalStatus === 'cancelled' ? 'Annulée par le demandeur' : undefined,
@@ -394,7 +448,7 @@ export const seedBookings: SeedFn = async (client, ctx) => {
   const extraTeachers = ['t1', 't9', 't2', 't7'];
   for (let guard = 0; planned.length < TARGET && guard < 500; guard += 1) {
     const i = guard % extraTitles.length;
-    const dept = (['MATH', 'INFO', 'PHYS', 'CHIM'] as const)[i];
+    const dept = (['MATH', 'INFO', 'MATH', 'INFO'] as const)[i];
     const room = pick(rng, TD_ROOMS[dept]);
     const s = slot(pick(rng, workingDays), Math.floor(rng() * TEACHING_SLOTS.length));
     const status: Status = s.end > now && rng() < 0.1 ? 'cancelled' : 'confirmed';
@@ -417,23 +471,43 @@ export const seedBookings: SeedFn = async (client, ctx) => {
   // -------------------------------------------------------------------------
   // Persist
   // -------------------------------------------------------------------------
-  const apiClient = await client.query<{ id: string }>(`SELECT id FROM api_clients WHERE key_prefix = $1`, [
-    DEMO_API_KEYS.R2.split('_').slice(0, 2).join('_'),
-  ]);
+  const clientId = async (key: string) =>
+    (await client.query<{ id: string }>(`SELECT id FROM api_clients WHERE key_prefix = $1`, [key.split('_').slice(0, 2).join('_')])).rows[0]?.id ?? null;
+  const r2Client = await clientId(DEMO_API_KEYS.R2);
+  const r6Client = await clientId(DEMO_API_KEYS.R6);
+  /** RG-03: the room manager who validated a non-EDT booking. */
+  const validatorOf = (p: Planned) => {
+    const room = ctx.rooms[p.room];
+    if (room.buildingCode === 'R') return 'rector';
+    if (AMPHI_DEPT[p.room]) return HEAD[AMPHI_DEPT[p.room]];
+    return room.departmentCode ? HEAD[room.departmentCode as 'INFO' | 'MATH'] : 'roomManager';
+  };
   const ids: string[] = [];
+  const r2Past: { ref: string; start: Date }[] = [];
   let r2Ref = 1000;
+  let r6Ref = 1;
   for (const p of planned) {
     const createdAt = new Date(Math.min(p.start.getTime() - (2 + Math.floor(rng() * 8)) * 86400000, now.getTime() - 3600000));
     p.createdAt = createdAt;
+    const isEdt = !!p.viaR2;
+    // RG-09: every non-EDT booking is validated by the room manager (unless self-validated).
+    if (!isEdt && !p.decidedBy && (p.status === 'confirmed' || p.status === 'refused')) {
+      const validator = validatorOf(p);
+      if (validator !== p.requester && !(p.requester === 'dean' && validator !== 'rector')) p.decidedBy = validator;
+    }
     const decidedAt = p.decidedBy ? new Date(createdAt.getTime() + 6 * 3600000) : null;
     const flaggedTicket = p.key?.startsWith('flag:') ? p.key.slice(5) : null;
+    const ended = p.end < now;
+    // RG-11: holders declare the use of their past non-EDT bookings (some never do).
+    const usage = !isEdt && p.status === 'confirmed' && ended ? (rng() < 0.6 ? 'used' : rng() < 0.6 ? 'not_used' : 'unknown') : 'unknown';
+    const externalRef = isEdt ? `R2-EDT-2026-${r2Ref++}` : p.viaR6 ? `R6-MAN-${r6Ref++}` : null;
     const { rows } = await client.query<{ id: string }>(
       `INSERT INTO bookings (room_id, requester_id, department_id, title, reason, booking_type, priority, status, headcount,
                              required_equipment, starts_at, ends_at, source, api_client_id, external_ref,
                              decided_by_id, decided_at, decision_note, cancelled_by_id, cancelled_at, cancellation_reason,
-                             flagged_ticket_id, flagged_at, created_at, updated_at)
-       VALUES ($1, $2, (SELECT department_id FROM users WHERE id = $2), $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
-               $15, $16, $17, $18, $19, $20, $21, $22, $23, $23)
+                             flagged_ticket_id, flagged_at, created_at, updated_at, is_edt, session_kind, usage_status, usage_declared_at)
+       VALUES ($1, $2, COALESCE($24::uuid, (SELECT department_id FROM users WHERE id = $2)), $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
+               $15, $16, $17, $18, $19, $20, $21, $22, $23, $23, $25, $26, $27, $28)
        RETURNING id`,
       [
         ctx.rooms[p.room].id,
@@ -447,9 +521,9 @@ export const seedBookings: SeedFn = async (client, ctx) => {
         p.equipment,
         p.start,
         p.end,
-        p.viaR2 ? 'api' : 'web',
-        p.viaR2 ? apiClient.rows[0]?.id ?? null : null,
-        p.viaR2 ? `R2-EDT-2026-${r2Ref++}` : null,
+        isEdt || p.viaR6 ? 'api' : 'web',
+        isEdt ? r2Client : p.viaR6 ? r6Client : null,
+        externalRef,
         p.decidedBy ? ctx.users[p.decidedBy] : null,
         decidedAt,
         p.decisionNote ?? null,
@@ -459,14 +533,26 @@ export const seedBookings: SeedFn = async (client, ctx) => {
         flaggedTicket,
         flaggedTicket ? new Date(now.getTime() - 5 * 3600000) : null,
         createdAt,
+        isEdt && p.dept ? ctx.departments[p.dept] : null,
+        isEdt,
+        p.sessionKind ?? null,
+        usage,
+        usage === 'unknown' ? null : new Date(p.end.getTime() + 3600000),
       ],
     );
     ids.push(rows[0].id);
+    if (isEdt && ended && p.status === 'confirmed') r2Past.push({ ref: externalRef!, start: p.start });
 
-    const initial: Status = p.status === 'pending_arbitration' ? 'pending_arbitration' : p.decidedBy || p.type === 'free_use' || p.type === 'event' ? 'requested' : 'confirmed';
+    const initial: Status = p.status === 'pending_arbitration' ? 'pending_arbitration' : isEdt || !p.decidedBy ? (p.status === 'requested' ? 'requested' : 'confirmed') : 'requested';
     await client.query(
       `INSERT INTO booking_events (booking_id, actor_id, from_status, to_status, note, created_at) VALUES ($1, $2, NULL, $3, $4, $5)`,
-      [rows[0].id, ctx.users[p.requester], initial, p.viaR2 ? "Créée via l'API (R2)" : initial === 'requested' ? 'Demande soumise à validation' : null, createdAt],
+      [
+        rows[0].id,
+        ctx.users[p.requester],
+        initial,
+        isEdt ? "Créée via l'API (R2) — séance EDT" : initial === 'requested' ? 'Demande soumise à la validation du gestionnaire de la salle (RG-09)' : null,
+        createdAt,
+      ],
     );
     if (p.status !== initial) {
       await client.query(
@@ -481,16 +567,26 @@ export const seedBookings: SeedFn = async (client, ctx) => {
         ],
       );
     }
+    if (p.decidedBy && (p.status === 'confirmed' || p.status === 'refused')) {
+      await client.query(
+        `INSERT INTO audit_logs (actor_id, action, entity_type, entity_id, reason, before_state, after_state, created_at)
+         VALUES ($1, $2, 'booking', $3, $4, '{"status":"requested"}', $5, $6)`,
+        [ctx.users[p.decidedBy], p.status === 'confirmed' ? 'booking.approved' : 'booking.refused', rows[0].id, p.decisionNote ?? null, JSON.stringify({ status: p.status }), decidedAt],
+      );
+    }
     if (flaggedTicket) {
+      // M7 « Salle indisponible, réservation ou séance touchée » → demandeur + chef de département.
       await client.query(
         `INSERT INTO notifications (user_id, type, title, body, link, data, created_at)
-         VALUES ($1, 'booking_affected_by_maintenance', $2, $3, $4, $5, now() - interval '5 hours')`,
+         SELECT u.id, 'booking_affected_by_maintenance', $2, $3, $4, $5, now() - interval '5 hours'
+           FROM users u WHERE u.id = $1 OR (u.role = 'department_head' AND u.department_id = (SELECT department_id FROM bookings WHERE id = $6))`,
         [
           ctx.users[p.requester],
           `Salle ${p.room} indisponible`,
           `Une intervention de maintenance est planifiée pendant « ${p.title} ». Des salles de remplacement sont proposées.`,
           `/bookings/${rows[0].id}`,
           JSON.stringify({ bookingId: rows[0].id, ticketId: flaggedTicket }),
+          rows[0].id,
         ],
       );
     }
@@ -505,22 +601,39 @@ export const seedBookings: SeedFn = async (client, ctx) => {
       [
         ctx.rooms[a.incoming.room].id,
         incomingId,
-        `Demande « ${a.incoming.type === 'class' ? 'Cours réguliers' : 'Examens'} » (priorité ${PRIORITY[a.incoming.type]}) en conflit avec « ${conflict.title} » (priorité ${PRIORITY[conflict.type]}). Aucune réservation existante n'est modifiée sans décision d'un arbitre.`,
+        `Demande « Examens » (priorité ${PRIORITY[a.incoming.type]}) en conflit avec « ${conflict.title} » (priorité ${PRIORITY[conflict.type]}). Aucune réservation existante n'est modifiée sans décision de l'arbitre (RG-08).`,
         a.incoming.createdAt,
       ],
     );
     await client.query('INSERT INTO arbitration_conflicts (arbitration_id, booking_id) VALUES ($1, $2)', [rows[0].id, conflictId]);
+    // M7: between two departments → both heads + N2; otherwise the room manager (RG-03).
     await client.query(
-      `INSERT INTO notifications (user_id, type, title, body, link, data)
-       SELECT u.id, 'arbitration_required', $2, $3, $4, $5 FROM users u
-        WHERE u.role IN ('rectorate', 'faculty_head') OR (u.role = 'department_head' AND u.department_id = (SELECT department_id FROM rooms WHERE id = $1))`,
+      `WITH d AS (SELECT array_remove(ARRAY[(SELECT department_id FROM bookings WHERE id = $2), (SELECT department_id FROM bookings WHERE id = $6)], NULL) AS ids,
+                         $1::uuid AS room_id)
+       INSERT INTO notifications (user_id, type, title, body, link, data)
+       SELECT u.id, CASE WHEN (SELECT count(DISTINCT x) FROM d, unnest(d.ids) x) > 1 THEN 'arbitration_required' ELSE 'booking_requested' END, $3, $4, $5, $7
+         FROM users u, d
+        WHERE ((SELECT count(DISTINCT x) FROM d, unnest(d.ids) x) > 1 AND (u.role = 'faculty_head' OR (u.role = 'department_head' AND u.department_id = ANY(d.ids))))
+           OR ((SELECT count(DISTINCT x) FROM d, unnest(d.ids) x) <= 1 AND u.role = 'department_head' AND u.department_id = ANY(d.ids))`,
       [
         ctx.rooms[a.incoming.room].id,
+        incomingId,
         `Arbitrage requis — ${a.incoming.room}`,
         `« ${a.incoming.title} » chevauche « ${conflict.title} ».`,
         `/bookings/arbitration?focus=${rows[0].id}`,
+        conflictId,
         JSON.stringify({ arbitrationId: rows[0].id, bookingId: incomingId }),
       ],
     );
   }
+
+  // RG-11 — R2 call file of the kit: every past R2 session has its call opened except 20 of them.
+  r2Past.sort((x, y) => x.start.getTime() - y.start.getTime());
+  const withoutCall = new Set(r2Past.filter((_, i) => i % 5 !== 0).slice(0, 20).map((r) => r.ref));
+  const csv = [
+    'reference_seance;ouverture_appel',
+    ...r2Past.filter((r) => !withoutCall.has(r.ref)).map((r) => `${r.ref};${new Date(r.start.getTime() + 7 * 60000).toISOString()}`),
+  ].join('\n');
+  const calls = await importR2Calls(client, csv);
+  ctx.r2Stats = { pastSessions: r2Past.length, withCall: calls.recorded, withoutCall: r2Past.length - calls.recorded };
 };

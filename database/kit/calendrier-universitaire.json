@@ -1,0 +1,18 @@
+{
+  "academicYear": "2026-2027",
+  "semesters": [
+    { "code": "2025-2026-S2", "label": "Semestre 2 — 2025-2026", "startsOn": "2026-02-08", "endsOn": "2026-06-25" },
+    { "code": "2026-2027-S1", "label": "Semestre 1 — 2026-2027", "startsOn": "2026-09-13", "endsOn": "2027-01-28" },
+    { "code": "2026-2027-S2", "label": "Semestre 2 — 2026-2027", "startsOn": "2027-02-07", "endsOn": "2027-06-24" }
+  ],
+  "periods": [
+    { "kind": "holiday", "label": "Yennayer (Nouvel An amazigh)", "startsOn": "2027-01-12", "endsOn": "2027-01-12" },
+    { "kind": "holiday", "label": "Aïd el-Fitr", "startsOn": "2027-03-10", "endsOn": "2027-03-11" },
+    { "kind": "vacation", "label": "Vacances d'hiver", "startsOn": "2026-12-20", "endsOn": "2027-01-02" },
+    { "kind": "vacation", "label": "Vacances de printemps", "startsOn": "2027-03-21", "endsOn": "2027-04-03" },
+    { "kind": "exam_period", "label": "Examens du semestre 1", "startsOn": "2027-01-17", "endsOn": "2027-01-28" },
+    { "kind": "exam_period", "label": "Examens du semestre 2", "startsOn": "2027-06-06", "endsOn": "2027-06-17" },
+    { "kind": "ramadan", "label": "Ramadan 1448", "startsOn": "2027-02-08", "endsOn": "2027-03-09" }
+  ],
+  "mode": "replace"
+}

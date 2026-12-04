@@ -23,16 +23,22 @@ interface TicketDef {
   timeline: [Status | 'comment' | 'progress', Date, string, string][];
 }
 
+/** RG-12 scale (legacy kit values mapped: low/medium → normal, high → important, critical → urgent). */
+const URGENCY = { low: 'normal', medium: 'normal', high: 'important', critical: 'urgent' } as const;
+/** MA-02: qualification, planning, acceptance and cancellation are decided by the maintenance manager. */
+const SUPERVISOR_STEPS = new Set(['qualified', 'planned', 'accepted', 'cancelled']);
+
 async function insertTicket(client: Client, ctx: SeedContext, t: TicketDef): Promise<string> {
+  t.timeline = t.timeline.map(([step, at, actor, message]) => [step, at, SUPERVISOR_STEPS.has(step) && actor.startsWith('ats') ? 'maintManager' : actor, message]);
   const ts = (s: Status) => t.timeline.find(([st]) => st === s)?.[1] ?? null;
   const { rows } = await client.query<{ id: string; ticket_number: string }>(
     `INSERT INTO maintenance_tickets
        (room_id, reporter_id, assigned_to_id, equipment_id, title, description, category, urgency, status,
         provider_name, provider_contact, quote_amount, quote_reference, quote_approved, progress_percent,
         resolution_notes, cancellation_reason, qualified_at, planned_at, started_at, completed_at, accepted_at,
-        accepted_by_id, cancelled_at, created_at, updated_at)
+        accepted_by_id, cancelled_at, created_at, updated_at, is_blocking, final_cost)
      VALUES ($1, $2, $3, (SELECT id FROM equipment WHERE code = $4), $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15,
-             $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26)
+             $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28)
      RETURNING id, ticket_number`,
     [
       ctx.rooms[t.room].id,
@@ -42,7 +48,7 @@ async function insertTicket(client: Client, ctx: SeedContext, t: TicketDef): Pro
       t.title,
       t.description,
       t.category,
-      t.urgency,
+      URGENCY[t.urgency],
       t.status,
       t.provider?.name ?? null,
       t.provider?.contact ?? null,
@@ -61,6 +67,8 @@ async function insertTicket(client: Client, ctx: SeedContext, t: TicketDef): Pro
       ts('cancelled'),
       t.createdAt,
       t.timeline[t.timeline.length - 1]?.[1] ?? t.createdAt,
+      !!t.intervention?.blocksRoom,
+      t.status === 'accepted' ? (t.provider?.quote ?? 0) : null,
     ],
   );
   const ticketId = rows[0].id;
@@ -104,7 +112,7 @@ async function insertTicket(client: Client, ctx: SeedContext, t: TicketDef): Pro
         i.technician ?? null,
         i.notes ?? null,
         i.blocksRoom,
-        ctx.users[t.assignedTo ?? 'ats'],
+        ctx.users.maintManager,
         ts('planned') ?? t.createdAt,
       ],
     );
@@ -121,7 +129,7 @@ async function insertTicket(client: Client, ctx: SeedContext, t: TicketDef): Pro
           i.start,
           i.end,
           released,
-          ctx.users[t.assignedTo ?? 'ats'],
+          ctx.users.maintManager,
           ts('planned') ?? t.createdAt,
         ],
       );
@@ -138,11 +146,11 @@ async function insertTicket(client: Client, ctx: SeedContext, t: TicketDef): Pro
   return ticketId;
 }
 
-/** Next working day (skips Friday) at or after the given offset. */
+/** Next open day (RG-05: Friday and Saturday closed) at or after the given offset. */
 function workingDayOffset(ctx: SeedContext, offset: number): number {
   const today = localDate(ctx.tz, new Date());
   let o = offset;
-  while (addDays(today, o).dow === 5) o += 1;
+  while (addDays(today, o).dow === 5 || addDays(today, o).dow === 6) o += 1;
   return o;
 }
 
@@ -206,16 +214,16 @@ export const seedMaintenance: SeedFn = async (client, ctx) => {
       category: 'audiovisual',
       urgency: 'high',
       status: 'in_progress',
-      createdAt: at(-3, 9, 20),
+      createdAt: at(-2, 9, 20),
       provider: { name: 'Électro-Acoustique Ouest', contact: 'contact@eao-oran.test', quote: 185000, reference: 'EAO-2026-044', approved: true },
-      intervention: { start: at(-2, 8, 0), end: at(3, 18, 0), technician: 'Équipe EAO (2 techniciens)', blocksRoom: true, notes: 'Remplacement de l’amplificateur et recâblage du rack.' },
+      intervention: { start: at(-1, 8, 0), end: at(3, 18, 0), technician: 'Équipe EAO (2 techniciens)', blocksRoom: true, notes: 'Remplacement de l’amplificateur et recâblage du rack.' },
       progress: 60,
       timeline: [
-        ['reported', at(-3, 9, 20), 't5', 'Signalement créé'],
-        ['qualified', at(-3, 11, 0), 'ats', 'Amplificateur défectueux, devis demandé'],
-        ['planned', at(-3, 15, 30), 'ats', 'Intervention planifiée — salle bloquée'],
-        ['in_progress', at(-2, 8, 10), 'ats', 'Intervention démarrée — A-AMPHI5 passe en maintenance'],
-        ['progress', at(-1, 16, 0), 'ats', 'Amplificateur remplacé, recâblage en cours (60 %)'],
+        ['reported', at(-2, 9, 20), 't5', 'Signalement créé'],
+        ['qualified', at(-2, 11, 0), 'ats', 'Amplificateur défectueux, devis demandé'],
+        ['planned', at(-2, 15, 30), 'ats', 'Intervention planifiée — salle bloquée'],
+        ['in_progress', at(-1, 8, 10), 'ats', 'Intervention démarrée — A-AMPHI5 passe en maintenance'],
+        ['progress', hoursAgo(4), 'ats', 'Amplificateur remplacé, recâblage en cours (60 %)'],
       ],
     },
     {
@@ -227,14 +235,14 @@ export const seedMaintenance: SeedFn = async (client, ctx) => {
       category: 'plumbing',
       urgency: 'critical',
       status: 'in_progress',
-      createdAt: at(-1, 8, 15),
-      intervention: { start: at(-1, 14, 0), end: at(4, 17, 0), technician: 'Équipe technique du campus', blocksRoom: true, notes: 'Recherche de fuite sur la terrasse, remplacement des dalles.' },
+      createdAt: hoursAgo(9),
+      intervention: { start: hoursAgo(6), end: at(4, 17, 0), technician: 'Équipe technique du campus', blocksRoom: true, notes: 'Recherche de fuite sur la terrasse, remplacement des dalles.' },
       progress: 30,
       timeline: [
-        ['reported', at(-1, 8, 15), 'teacher', 'Signalement créé'],
-        ['qualified', at(-1, 9, 0), 'ats', 'Urgence confirmée : risque électrique, salle fermée'],
-        ['planned', at(-1, 11, 30), 'ats', 'Intervention planifiée — salle bloquée'],
-        ['in_progress', at(-1, 14, 5), 'ats', 'Intervention démarrée — B-104 passe en maintenance'],
+        ['reported', hoursAgo(9), 'teacher', 'Signalement créé'],
+        ['qualified', hoursAgo(8), 'ats', 'Urgence confirmée : risque électrique, salle fermée'],
+        ['planned', hoursAgo(7), 'ats', 'Intervention planifiée — salle bloquée'],
+        ['in_progress', hoursAgo(6), 'ats', 'Intervention démarrée — B-104 passe en maintenance'],
         ['progress', hoursAgo(3), 'ats', 'Fuite localisée sur la terrasse (30 %)'],
       ],
     },
@@ -245,16 +253,17 @@ export const seedMaintenance: SeedFn = async (client, ctx) => {
       title: 'Climatisation bruyante et inefficace',
       description: 'Le climatiseur fait un bruit de claquement et ne refroidit plus. Température > 30 °C en fin de journée.',
       category: 'hvac',
-      urgency: 'medium',
+      // Kit: ticket en retard (important = 72 h, déclaré il y a 4 jours → escalade niveau 1 ; niveau 2 après 6 jours).
+      urgency: 'high',
       equipment: 'air_conditioning',
       status: 'planned',
-      createdAt: at(-2, 15, 45),
+      createdAt: at(-4, 15, 45),
       provider: { name: 'Froid Industriel Benamar', contact: '0550 12 34 56', quote: 62000, reference: 'FIB-0911', approved: null },
       intervention: { start: at(b301Day, 8, 0), end: at(b301Day, 12, 50), technician: 'M. Benamar', blocksRoom: true },
       timeline: [
-        ['reported', at(-2, 15, 45), 't2', 'Signalement créé'],
-        ['qualified', at(-1, 10, 0), 'ats', 'Compresseur à vérifier, devis en attente de validation'],
-        ['planned', at(-1, 10, 30), 'ats', 'Intervention planifiée — salle bloquée la matinée'],
+        ['reported', at(-4, 15, 45), 't2', 'Signalement créé'],
+        ['qualified', at(-3, 10, 0), 'ats', 'Compresseur à vérifier, devis en attente de validation'],
+        ['planned', at(-3, 10, 30), 'ats', 'Intervention planifiée — salle bloquée la matinée'],
       ],
     },
     {
@@ -314,10 +323,11 @@ export const seedMaintenance: SeedFn = async (client, ctx) => {
       timeline: [['reported', at(-1, 16, 40), 'student', 'Signalement créé']],
     },
     {
-      room: 'A-CONSEIL',
+      // Kit: second breakdown of A-AMPHI1 this month — a third report triggers the « panne récurrente » alert.
+      room: 'A-AMPHI1',
       reporter: 'dean',
       assignedTo: 'ats',
-      title: 'Store occultant bloqué',
+      title: 'Store occultant de l’amphithéâtre bloqué',
       description: 'Le store motorisé de la baie vitrée est bloqué à mi-hauteur, impossible de projeter correctement.',
       category: 'furniture',
       urgency: 'low',
@@ -337,22 +347,51 @@ export const seedMaintenance: SeedFn = async (client, ctx) => {
 
   for (const t of tickets) {
     const id = await insertTicket(client, ctx, t);
-    // A few realistic notifications for the people involved.
-    if (t.status !== 'reported') {
+    // M7 « Intervention planifiée, clôturée » → déclarant.
+    const type = t.status === 'planned' || t.status === 'in_progress' ? 'maintenance_planned' : t.status === 'accepted' || t.status === 'cancelled' ? 'maintenance_closed' : null;
+    if (type) {
       const last = t.timeline[t.timeline.length - 1];
       await client.query(
         `INSERT INTO notifications (user_id, type, title, body, link, data, created_at, read_at)
-         SELECT $1, 'maintenance_updated', $2, $3, $4, $5, $6::timestamptz, CASE WHEN $7::boolean THEN $6::timestamptz ELSE NULL END`,
+         SELECT $1, $8, $2, $3, $4, $5, $6::timestamptz, CASE WHEN $7::boolean THEN $6::timestamptz ELSE NULL END`,
         [
           ctx.users[t.reporter],
-          `Mise à jour de votre signalement`,
+          type === 'maintenance_planned' ? 'Intervention planifiée' : 'Intervention clôturée',
           `« ${t.title} » (${t.room}) : ${last[3]}.`,
           `/maintenance/${id}`,
           JSON.stringify({ ticketId: id, status: t.status }),
           last[1],
           t.status === 'accepted' || t.status === 'cancelled',
+          type,
         ],
       );
     }
+  }
+
+  // RG-13: tickets already past their deadline at seed time are escalated (level 1 = maintenance manager).
+  const overdue = await client.query<{ id: string; ticket_number: string; title: string; level: number }>(
+    `UPDATE maintenance_tickets SET escalation_level = CASE WHEN now() > created_at + 2 * (due_at - created_at) THEN 2 ELSE 1 END,
+            escalated_at = due_at
+      WHERE status IN ('reported', 'qualified', 'planned', 'in_progress') AND now() > due_at
+      RETURNING id, ticket_number, title, escalation_level AS level`,
+  );
+  for (const t of overdue.rows) {
+    await client.query(
+      `INSERT INTO maintenance_ticket_events (ticket_id, event_type, message, data, created_at)
+       SELECT id, 'escalation', 'Escalade niveau 1 : délai dépassé, responsable maintenance alerté', '{"level":1}', due_at FROM maintenance_tickets WHERE id = $1`,
+      [t.id],
+    );
+    await client.query(
+      `INSERT INTO notifications (user_id, type, title, body, link, data, created_at)
+       SELECT $1, 'maintenance_escalated', $2, $3, $4, $5, due_at FROM maintenance_tickets WHERE id = $6`,
+      [
+        ctx.users.maintManager,
+        `Délai dépassé — ${t.ticket_number}`,
+        `Le ticket « ${t.title} » a dépassé son délai d'intervention (RG-13).`,
+        `/maintenance/${t.id}`,
+        JSON.stringify({ ticketId: t.id, level: 1, dedupeKey: `escalation:${t.id}:1` }),
+        t.id,
+      ],
+    );
   }
 };

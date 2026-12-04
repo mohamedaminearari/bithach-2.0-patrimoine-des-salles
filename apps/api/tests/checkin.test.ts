@@ -14,11 +14,17 @@ const soon = (minutes: number, duration = 60) => {
   return { startsAt: start.toISOString(), endsAt: new Date(start.getTime() + duration * 60_000).toISOString() };
 };
 
+/**
+ * Confirmed booking of the teacher, inserted directly: these tests exercise the check-in window,
+ * which needs slots starting within minutes (the booking API enforces the 24 h notice, RG-10).
+ */
 async function confirmedBooking(s: { startsAt: string; endsAt: string }, roomId = fx.rooms.td1) {
-  const teacher = await as(fx.users.teacher.email);
-  const res = await teacher.post('/api/v1/bookings', booking(roomId, s));
-  expect(res.status).toBe(201);
-  return res.body.data.booking.id as string;
+  const { rows } = await pool.query<{ id: string }>(
+    `INSERT INTO bookings (room_id, requester_id, department_id, title, booking_type, priority, status, headcount, starts_at, ends_at)
+     VALUES ($1, $2, $3, 'Séance de test', 'class', 1, 'confirmed', 30, $4, $5) RETURNING id`,
+    [roomId, fx.users.teacher.id, fx.departments.info, s.startsAt, s.endsAt],
+  );
+  return rows[0].id;
 }
 
 describe('QR confirmation', () => {
@@ -47,8 +53,8 @@ describe('QR confirmation', () => {
   });
 
   it('is withheld while a request awaits approval and from unrelated users', async () => {
-    const student = await as(fx.users.student.email);
-    const req = await student.post('/api/v1/bookings', booking(fx.rooms.td1, slot(3, 8), { bookingType: 'free_use', headcount: 5 }));
+    const student = await as(fx.users.teacher.email);
+    const req = await student.post('/api/v1/bookings', booking(fx.rooms.td1, slot(3, 8), { bookingType: 'meeting', headcount: 5 }));
     expect(req.status).toBe(202);
     const conf = await student.get(`/api/v1/bookings/${req.body.data.booking.id}/confirmation`);
     expect(conf.body.data.qr).toBeNull();
@@ -76,7 +82,7 @@ describe('QR check-in', () => {
     // …but only the requester or a room manager may record attendance.
     expect((await scanner.post('/api/v1/check-in', { token })).status).toBe(403);
 
-    const ats = await as(fx.users.ats.email);
+    const ats = await as(fx.users.headInfo.email);
     const done = await ats.post('/api/v1/check-in', { token });
     expect(done.status).toBe(200);
     expect(done.body.data).toMatchObject({ valid: false, reason: 'ALREADY_CHECKED_IN' });
@@ -139,9 +145,9 @@ describe('QR check-in', () => {
     expect(verify.body.data.booking.id).toBe(id);
     expect((await teacher.post('/api/v1/check-in', { token })).status).toBe(200);
 
-    // Manual check-in by a room manager on another booking.
+    // Manual check-in by the room manager (RG-03: INFO department head) on another booking.
     const other = await confirmedBooking(soon(90));
-    const ats = await as(fx.users.ats.email);
+    const ats = await as(fx.users.headInfo.email);
     const tooEarly = await ats.post(`/api/v1/bookings/${other}/check-in`);
     expect(tooEarly.status).toBe(409);
     const third = await confirmedBooking(soon(200), fx.rooms.td2);

@@ -26,7 +26,7 @@ describe('property registry hierarchy', () => {
     expect(tree.universities).toHaveLength(1);
     const sidiAmar = tree.universities[0].campuses[0];
     expect(sidiAmar.buildings.map((b: { code: string }) => b.code)).toEqual(['A']);
-    expect(tree.unassigned.map((b: { code: string }) => b.code)).toEqual(['B']);
+    expect(tree.unassigned.map((b: { code: string }) => b.code)).toEqual(['B', 'R']); // R = rectorate building (central rooms)
     // Bloc A declares 2 levels; its 5 rooms sit on level 1.
     expect(sidiAmar.buildings[0].floors).toEqual([
       { level: 0, label: null, roomCount: 0 },
@@ -154,7 +154,7 @@ describe('annual condition assessments', () => {
     const linked = ticket.body.data.findings[0].ticket;
     expect(linked).toMatchObject({ status: 'reported' });
     const { rows } = await pool.query(`SELECT category, urgency, room_id FROM maintenance_tickets WHERE id = $1`, [linked.id]);
-    expect(rows[0]).toMatchObject({ category: 'electrical', urgency: 'high', room_id: fx.rooms.td1 });
+    expect(rows[0]).toMatchObject({ category: 'electrical', urgency: 'important', room_id: fx.rooms.td1 }); // risk « high » → urgency « important » (RG-12 scale)
     expect((await ats.post(`/api/v1/property/findings/${finding.id}/ticket`, {})).status).toBe(409);
 
     const completed = await ats.post(`/api/v1/property/assessments/${assessment.id}/complete`);

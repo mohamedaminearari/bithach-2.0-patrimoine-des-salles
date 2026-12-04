@@ -7,6 +7,7 @@ import type {
   BookingSource,
   BookingStatus,
   BookingType,
+  SessionKind,
 } from '@r13/shared';
 import { query, queryOne, type Queryable } from '../../config/database';
 import { SqlParams, likePattern, whereClause } from '../../shared/utils/sql';
@@ -28,6 +29,11 @@ export const BOOKING_COLUMNS = `
      WHERE a.incoming_booking_id = bk.id
         OR EXISTS (SELECT 1 FROM arbitration_conflicts ac WHERE ac.arbitration_id = a.id AND ac.booking_id = bk.id)
      ORDER BY (a.status = 'pending') DESC, a.created_at DESC LIMIT 1) AS "arbitrationId",
+  bk.session_kind AS "sessionKind", bk.is_edt AS "isEdt", bk.usage_status AS "usageStatus",
+  bk.usage_declared_at AS "usageDeclaredAt",
+  (SELECT ce.opened_at FROM r2_call_events ce WHERE ce.booking_id = bk.id) AS "r2CallOpenedAt",
+  bk.moved_at AS "movedAt", (SELECT mr.code FROM rooms mr WHERE mr.id = bk.moved_from_room_id) AS "movedFromRoomCode",
+  CASE WHEN bk.status = 'confirmed' AND bk.moved_at IS NOT NULL THEN 'moved' ELSE bk.status::text END AS "lifecycleStatus",
   bk.created_at AS "createdAt", bk.updated_at AS "updatedAt"`;
 
 export const BOOKING_FROM = `
@@ -62,12 +68,13 @@ const SORTS: Record<BookingListQuery['sort'], string> = {
 export async function listBookings(
   db: Queryable,
   q: BookingListQuery,
-  visibility: { userId: string; scopeSql?: (p: SqlParams) => string; onlyMine?: boolean },
+  visibility: { userId: string; scopeSql?: (p: SqlParams) => string; onlyMine?: boolean; scopeOnly?: boolean },
 ): Promise<{ rows: Booking[]; total: number }> {
   const p = new SqlParams();
   const conds: string[] = [];
   const me = p.add(visibility.userId);
   if (visibility.onlyMine || !visibility.scopeSql) conds.push(`bk.requester_id = ${me}`);
+  else if (visibility.scopeOnly) conds.push(`(${visibility.scopeSql(p)})`);
   else conds.push(`(bk.requester_id = ${me} OR ${visibility.scopeSql(p)})`);
   if (q.status?.length) conds.push(`bk.status = ANY(${p.add(q.status)}::booking_status[])`);
   if (q.bookingType?.length) conds.push(`bk.booking_type = ANY(${p.add(q.bookingType)}::booking_type[])`);
@@ -107,11 +114,16 @@ export interface LockedBooking {
   requiredEquipment: string[];
   startsAt: Date;
   endsAt: Date;
+  sessionKind: SessionKind | null;
+  isEdt: boolean;
+  usageStatus: 'unknown' | 'used' | 'not_used';
+  createdAt: Date;
 }
 
 const coreColumns = (a: string) => `${a}.id, ${a}.room_id AS "roomId", ${a}.requester_id AS "requesterId",
   ${a}.department_id AS "departmentId", ${a}.title, ${a}.booking_type AS "bookingType", ${a}.priority, ${a}.status,
-  ${a}.headcount, ${a}.required_equipment AS "requiredEquipment", ${a}.starts_at AS "startsAt", ${a}.ends_at AS "endsAt"`;
+  ${a}.headcount, ${a}.required_equipment AS "requiredEquipment", ${a}.starts_at AS "startsAt", ${a}.ends_at AS "endsAt",
+  ${a}.session_kind AS "sessionKind", ${a}.is_edt AS "isEdt", ${a}.usage_status AS "usageStatus", ${a}.created_at AS "createdAt"`;
 const LOCKED_COLUMNS = coreColumns('bookings');
 
 export async function lockBooking(db: Queryable, id: string): Promise<LockedBooking | null> {
@@ -181,6 +193,9 @@ export interface NewBooking {
   apiClientId: string | null;
   externalRef: string | null;
   decidedById?: string | null;
+  sessionKind?: SessionKind | null;
+  isEdt?: boolean;
+  calendarDerogationId?: string | null;
 }
 
 export async function insertBooking(db: Queryable, b: NewBooking): Promise<{ id: string }> {
@@ -188,8 +203,9 @@ export async function insertBooking(db: Queryable, b: NewBooking): Promise<{ id:
     db,
     `INSERT INTO bookings (room_id, requester_id, department_id, title, reason, booking_type, priority, status, headcount,
                            required_equipment, starts_at, ends_at, source, api_client_id, external_ref,
-                           decided_by_id, decided_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, CASE WHEN $16::uuid IS NULL THEN NULL ELSE now() END)
+                           decided_by_id, decided_at, session_kind, is_edt, calendar_derogation_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, CASE WHEN $16::uuid IS NULL THEN NULL ELSE now() END,
+             $17, $18, $19)
      RETURNING id`,
     [
       b.roomId,
@@ -208,6 +224,9 @@ export async function insertBooking(db: Queryable, b: NewBooking): Promise<{ id:
       b.apiClientId,
       b.externalRef,
       b.decidedById ?? null,
+      b.sessionKind ?? null,
+      b.isEdt ?? false,
+      b.calendarDerogationId ?? null,
     ],
   );
   return row!;
@@ -247,10 +266,21 @@ export async function setStatus(
   );
 }
 
+/** Moves a booking to another room; a confirmed booking becomes « déplacée » (moved_at, moved_from_room_id). */
 export async function moveToRoom(db: Queryable, id: string, roomId: string, status: BookingStatus): Promise<void> {
   await db.query(
-    `UPDATE bookings SET room_id = $2, status = $3, flagged_ticket_id = NULL, flagged_at = NULL WHERE id = $1`,
+    `UPDATE bookings SET moved_from_room_id = room_id, moved_at = now(), room_id = $2, status = $3,
+            flagged_ticket_id = NULL, flagged_at = NULL
+      WHERE id = $1`,
     [id, roomId, status],
+  );
+}
+
+/** RG-11: usage declared by the holder (non-EDT bookings). */
+export async function declareUsage(db: Queryable, id: string, used: boolean, userId: string): Promise<void> {
+  await db.query(
+    `UPDATE bookings SET usage_status = $2, usage_declared_at = now(), usage_declared_by_id = $3 WHERE id = $1`,
+    [id, used ? 'used' : 'not_used', userId],
   );
 }
 

@@ -24,7 +24,7 @@ import { pool, withTransaction } from '../../config/database';
 import { env } from '../../config/env';
 import { AppError } from '../../shared/errors';
 import type { RequestUser } from '../../shared/types';
-import { canManageRoom, isManagerRole, roomScopeSql } from '../../shared/utils/access';
+import { bookingScopeSql, canValidateBooking, isManagerRole } from '../../shared/utils/access';
 import { writeAudit } from '../../shared/utils/audit';
 import { formatMinutes } from '../../shared/utils/format';
 import * as seriesRepo from '../availability/availability.series.repository';
@@ -32,8 +32,11 @@ import { toOccurrence, toOccurrenceError } from '../availability/availability.se
 import { approveBooking, cancelBooking, createBooking, refuseBooking, relocateBooking } from '../bookings/bookings.service';
 import { notify } from '../notifications/notifications.service';
 import { getRule } from '../priorities/priorities.service';
-import { getRoomEquipmentCodes, getRoomScope, type LockedRoom } from '../rooms/rooms.repository';
-import { findRoomManagerIds } from '../users/users.repository';
+import { assignmentAt, getRoomEquipmentCodes, getRoomScope, type LockedRoom } from '../rooms/rooms.repository';
+import { findRoomManagerIdsAt } from '../users/users.repository';
+import { getSettings } from '../settings/settings.service';
+import { dayInfo, describeHours, loadOpeningHours, loadPeriods, openIntervalFor } from '../university/university.service';
+import { typeCompatible } from '../bookings/bookings.rules';
 import * as repo from './series.repository';
 
 const ACTIVE = new Set(['confirmed', 'requested', 'pending_arbitration']);
@@ -84,18 +87,29 @@ async function analyse(user: RequestUser, input: SemesterSeriesInput): Promise<A
   if (durationMin > rule.maxDurationMinutes) {
     errors.push({ code: ERROR_CODES.DURATION_EXCEEDED, message: `Durée maximale pour « ${rule.label} » : ${formatMinutes(rule.maxDurationMinutes)}` });
   }
-  if (sh * 60 + sm < env.OPENING_HOUR * 60 || eh * 60 + em > env.CLOSING_HOUR * 60) {
+  const settings = await getSettings();
+  const hours = await loadOpeningHours(pool, [room.buildingId], settings);
+  const closedDays = input.weekdays.filter((w) => {
+    const i = openIntervalFor(hours, room.buildingId, w);
+    return !i || sh * 60 + sm < i.open || eh * 60 + em > i.close;
+  });
+  if (closedDays.length) {
     errors.push({
       code: ERROR_CODES.OUTSIDE_OPENING_HOURS,
-      message: `Le créneau doit se situer entre ${env.OPENING_HOUR} h et ${env.CLOSING_HOUR} h`,
+      message: `Horaires d'ouverture (RG-05) : ${room.buildingCode} ouvert ${describeHours(hours.get(room.buildingId)!.days)}`,
     });
   }
-  if (input.headcount > room.maxCapacity) {
+  if (input.bookingType === 'exam' && input.headcount > room.examCapacity) {
+    errors.push({ code: ERROR_CODES.CAPACITY_EXCEEDED, message: `Capacité en examen dépassée (RG-07) : ${room.examCapacity} places d'examen en ${room.code}` });
+  } else if (input.headcount > room.maxCapacity) {
     errors.push({ code: ERROR_CODES.CAPACITY_EXCEEDED, message: `Effectif supérieur à la capacité maximale de ${room.code} (${room.maxCapacity})` });
   } else if (input.headcount > room.capacity) warnings.push('OVER_NOMINAL_CAPACITY');
   const equipment = await getRoomEquipmentCodes(pool, room.id);
   const missing = input.requiredEquipment.filter((c) => !equipment.includes(c));
   if (missing.length) errors.push({ code: ERROR_CODES.EQUIPMENT_MISSING, message: `Équipement manquant dans ${room.code} : ${missing.join(', ')}` });
+  if (!typeCompatible(room, input.sessionKind ?? null, equipment, settings)) {
+    errors.push({ code: ERROR_CODES.ROOM_TYPE_INCOMPATIBLE, message: `Type de salle incompatible avec l'usage (RG-06)` });
+  }
   if (room.status !== 'available') {
     errors.push({
       code: ERROR_CODES.ROOM_UNAVAILABLE,
@@ -125,9 +139,13 @@ async function analyse(user: RequestUser, input: SemesterSeriesInput): Promise<A
     repo.findBlockingInWindow(pool, room.id, from, to),
     repo.findBlocksInWindow(pool, room.id, from, to),
   ]);
-  const requiresApproval = rule.requiresApproval && !canManageRoom(user, room);
+  const firstAssignment = await assignmentAt(pool, room.id, dates[0].startsAt, dates[0].endsAt, env.APP_TIMEZONE);
+  const requiresApproval = rule.requiresApproval && !canValidateBooking(user, room, firstAssignment.departmentId);
   const excluded = new Set(input.excludeDates);
   const now = Date.now();
+  const periods = await loadPeriods(pool, dates[0].localDate, dates[dates.length - 1].localDate);
+  const noticeMs = Math.max(settings.bookingMinNoticeHours * 3600_000, rule.minNoticeMinutes * 60_000);
+  const horizonMs = settings.bookingMaxAdvanceDays * 86400_000;
 
   const occurrences: SeriesPreviewOccurrence[] = dates.map((d) => {
     const base = { index: d.index, localDate: d.localDate, weekday: d.weekday, startsAt: iso(d.startsAt), endsAt: iso(d.endsAt) };
@@ -139,11 +157,17 @@ async function analyse(user: RequestUser, input: SemesterSeriesInput): Promise<A
       blocks: [],
       ...extra,
     });
+    const day = dayInfo(periods, d.localDate);
+    if (day.holiday) return result('closed', `Jour férié : ${day.holiday} (RG-04)`);
+    if (day.vacation) return result('closed', `Vacances : ${day.vacation} (RG-04)`);
     if (excluded.has(d.localDate)) return result('excluded', 'Date exclue (congé, examen…)');
-    if (env.CLOSED_WEEKDAYS.includes(d.weekday)) return result('closed', 'Établissement fermé ce jour-là');
+    if (!openIntervalFor(hours, room.buildingId, d.weekday)) return result('closed', 'Bâtiment fermé ce jour-là (RG-05)');
     if (d.startsAt.getTime() <= now) return result('past', 'Date déjà passée');
-    if (rule.minNoticeMinutes > 0 && d.startsAt.getTime() - now < rule.minNoticeMinutes * 60000) {
-      return result('past', `Préavis minimal de ${formatMinutes(rule.minNoticeMinutes)} non respecté`);
+    if (d.startsAt.getTime() - now < noticeMs) {
+      return result('past', `Préavis minimal de ${formatMinutes(noticeMs / 60000)} non respecté (RG-10)`);
+    }
+    if (d.startsAt.getTime() - now > horizonMs) {
+      return result('conflict', `Au-delà de ${settings.bookingMaxAdvanceDays} jours : réservation hors EDT impossible (RG-10)`);
     }
     const hitBlocks = blocks.filter((b) => overlaps(d.startsAt, d.endsAt, b.startsAt, b.endsAt));
     if (hitBlocks.length) {
@@ -220,6 +244,7 @@ async function processOccurrences(user: RequestUser, seriesId: string, ip: strin
           bookingType: row.bookingType,
           headcount: row.headcount,
           requiredEquipment: row.requiredEquipment as EquipmentCode[],
+          sessionKind: row.sessionKind ?? undefined,
           startsAt: iso(occurrence.startsAt),
           endsAt: iso(occurrence.endsAt),
         },
@@ -250,9 +275,13 @@ export async function createSemesterSeries(user: RequestUser, input: SemesterSer
   }
   const statusByIndex = new Map(preview.occurrences.map((o) => [o.index, o.status]));
   const skipped: SeriesSkippedDate[] = [];
+  const messageByIndex = new Map(preview.occurrences.map((o) => [o.index, o.message ?? '']));
   const toBook = dates.filter((d) => {
     const status = statusByIndex.get(d.index);
+    const message = messageByIndex.get(d.index) ?? '';
     if (status === 'excluded') skipped.push({ localDate: d.localDate, reason: 'EXCLUDED' });
+    else if (status === 'closed' && message.startsWith('Jour férié')) skipped.push({ localDate: d.localDate, reason: 'HOLIDAY', label: message });
+    else if (status === 'closed' && message.startsWith('Vacances')) skipped.push({ localDate: d.localDate, reason: 'VACATION', label: message });
     else if (status === 'closed') skipped.push({ localDate: d.localDate, reason: 'CLOSED' });
     else if (status === 'past') skipped.push({ localDate: d.localDate, reason: 'PAST' });
     else return true;
@@ -278,6 +307,7 @@ export async function createSemesterSeries(user: RequestUser, input: SemesterSer
       weekdays: [...new Set(input.weekdays)].sort(),
       excludeDates: [...new Set(input.excludeDates)],
       skipped,
+      sessionKind: input.sessionKind ?? null,
     });
     await seriesRepo.insertOccurrences(tx.client, id, toBook);
     await writeAudit(tx.client, {
@@ -299,8 +329,10 @@ export async function createSemesterSeries(user: RequestUser, input: SemesterSer
 
 /** One grouped notification instead of one per occurrence. */
 async function notifyApprovalNeeded(user: RequestUser, series: SemesterSeries) {
-  let managers = await findRoomManagerIds(pool, series.room.id, ['ats', 'department_head', 'lab_director']);
-  if (!managers.length) managers = await findRoomManagerIds(pool, series.room.id);
+  const room = await getRoomScope(pool, series.room.id);
+  const first = series.occurrences.find((o) => o.booking?.status === 'requested')?.booking;
+  const assigned = room && first ? (await assignmentAt(pool, room.id, first.startsAt, first.endsAt, env.APP_TIMEZONE)).departmentId : null;
+  const managers = room ? await findRoomManagerIdsAt(pool, room, assigned) : [];
   await withTransaction((tx) =>
     notify(
       tx,
@@ -345,7 +377,8 @@ async function loadAccessible(user: RequestUser, id: string) {
   const room = await getRoomScope(pool, row.roomId);
   if (!room) throw AppError.notFound('Salle');
   const isOwner = row.requesterId === user.id;
-  const manager = canManageRoom(user, room);
+  const assigned = (await assignmentAt(pool, room.id, row.firstStartsAt, row.firstEndsAt, env.APP_TIMEZONE)).departmentId;
+  const manager = canValidateBooking(user, room, assigned);
   if (!isOwner && !manager) throw AppError.forbidden('Cette série ne vous concerne pas');
   return { row, room, isOwner, manager };
 }
@@ -381,7 +414,8 @@ export async function listSeries(user: RequestUser, q: SemesterSeriesListQuery):
   const rows = await repo.listWebSeries(pool, {
     timezone: env.APP_TIMEZONE,
     requesterId: q.scope === 'mine' ? user.id : undefined,
-    scopeSql: q.scope === 'manage' ? (p) => roomScopeSql(user, p, 'r') : undefined,
+    scopeSql: q.scope === 'manage' ? (p) => `EXISTS (SELECT 1 FROM booking_series_occurrences so JOIN bookings bk ON bk.id = so.booking_id
+                                                       WHERE so.series_id = s.id AND ${bookingScopeSql(user, p, 'r', 'bk')})` : undefined,
     includeCancelled: q.includeCancelled,
   });
   return rows.map(toListItem);

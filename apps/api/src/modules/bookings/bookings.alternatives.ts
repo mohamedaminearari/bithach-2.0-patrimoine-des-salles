@@ -1,9 +1,13 @@
-import type { BookingAlternative, RoomSummary, RoomType } from '@r13/shared';
+import type { BookingAlternative, BookingType, RoomSummary, RoomType, RuleSettings, SessionKind } from '@r13/shared';
 import { query, type Queryable } from '../../config/database';
 import { env } from '../../config/env';
 import { SLOT_STEP_MINUTES } from '../../shared/constants';
 import { SqlParams } from '../../shared/utils/sql';
+import { addDaysToDate, localParts, weekdayOf, zonedInstant } from '../../shared/utils/time';
 import { hasEquipmentSql, roomFreeSql, ROOM_SUMMARY_COLUMNS } from '../rooms/rooms.repository';
+import { getSettings } from '../settings/settings.service';
+import { dayInfo, loadOpeningHours, loadPeriods, openIntervalFor } from '../university/university.service';
+import { typeCompatible } from './bookings.rules';
 
 export interface AlternativeRequest {
   roomId?: string | null;
@@ -16,108 +20,193 @@ export interface AlternativeRequest {
   excludeRoomIds?: string[];
   /** Booking being moved: ignored when checking overlaps. */
   excludeBookingId?: string;
+  /** RG-07: exams use the exam capacity. */
+  bookingType?: BookingType | null;
+  /** RG-06: usage of the session. */
+  sessionKind?: SessionKind | null;
+  /** RE-03: rooms accessible to the requester come first (department attributaire, then faculty). */
+  requesterDepartmentId?: string | null;
+  requesterFacultyId?: string | null;
+  /** EDT (R2): only rooms / slots assigned to this department are valid (RG-02). */
+  edtDepartmentId?: string | null;
+  /** RG-10 delays apply to time alternatives (non-EDT / non-R6). */
+  applyDelays?: boolean;
+}
+
+interface Candidate extends RoomSummary {
+  facultyId: string | null;
+  assignedDepartmentId: string | null;
+  equipmentCodes: string[];
 }
 
 /**
- * Compatible rooms on the same slot: available status, enough seats, required equipment,
- * no blocking booking and no maintenance block. Same room type first, then same building,
- * then the closest capacity (avoids wasting a 300-seat amphitheatre on 20 people).
+ * Rooms free on the same slot that satisfy every blocking rule: status, capacity (exam
+ * capacity for exams), equipment, room type for the usage, opening hours of their building,
+ * no maintenance block, and — for the EDT — assignment to the department. Rooms accessible to
+ * the requester come first (RE-03): assigned to their department, then kept by their faculty,
+ * then same building, same type and closest capacity.
  */
-export async function findAlternativeRooms(db: Queryable, req: AlternativeRequest, limit = 5): Promise<RoomSummary[]> {
+export async function findAlternativeRooms(db: Queryable, req: AlternativeRequest, limit = 5, settings?: RuleSettings): Promise<(RoomSummary & { inRequesterScope: boolean })[]> {
+  const s = settings ?? (await getSettings(db));
+  const tz = env.APP_TIMEZONE;
+  const start = localParts(req.startsAt, tz);
+  const end = localParts(req.endsAt, tz);
+  const periods = await loadPeriods(db, start.date, start.date);
+  const day = dayInfo(periods, start.date);
+  if (day.holiday || day.vacation || start.date !== end.date) return [];
+
   const p = new SqlParams();
-  const conds = [`r.status = 'available'`, `r.capacity >= ${p.add(req.headcount)}`];
+  const exam = req.bookingType === 'exam';
+  const conds = [`r.status = 'available'`];
+  conds.push(exam ? `effective_exam_capacity(r.exam_capacity, r.capacity) >= ${p.add(req.headcount)}` : `r.capacity >= ${p.add(req.headcount)}`);
   const exclude = [...(req.excludeRoomIds ?? []), ...(req.roomId ? [req.roomId] : [])];
   if (exclude.length) conds.push(`NOT (r.id = ANY(${p.add(exclude)}::uuid[]))`);
   if (req.requiredEquipment.length) conds.push(hasEquipmentSql(p, req.requiredEquipment));
-  // Sports facilities are only proposed for sports bookings and vice versa.
   if (req.roomType === 'sports_facility') conds.push(`r.type = 'sports_facility'`);
   else conds.push(`r.type <> 'sports_facility'`);
   conds.push(roomFreeSql(p, req.startsAt, req.endsAt, 'r', req.excludeBookingId));
-  const sameBuilding = req.buildingId ? `(r.building_id = ${p.add(req.buildingId)})` : 'false';
-  const sameType = req.roomType ? `(r.type = ${p.add(req.roomType)}::room_type)` : 'false';
-  const headcount = p.add(req.headcount);
-  return query<RoomSummary>(
+  if (req.edtDepartmentId) conds.push('b.faculty_id IS NOT NULL');
+  const range = `${p.add(req.startsAt)}::timestamptz, ${p.add(req.endsAt)}::timestamptz, ${p.add(tz)}`;
+  const candidates = await query<Candidate>(
     db,
-    `SELECT ${ROOM_SUMMARY_COLUMNS}
+    `SELECT ${ROOM_SUMMARY_COLUMNS}, b.faculty_id AS "facultyId",
+            (SELECT ra.department_id FROM room_assignment_at(r.id, ${range}) ra) AS "assignedDepartmentId",
+            COALESCE((SELECT array_agg(e.code) FROM room_equipment re JOIN equipment e ON e.id = re.equipment_id WHERE re.room_id = r.id), '{}') AS "equipmentCodes"
        FROM rooms r JOIN buildings b ON b.id = r.building_id
       WHERE ${conds.join(' AND ')}
-      ORDER BY ${sameType} DESC, ${sameBuilding} DESC, (r.capacity - ${headcount}) ASC, r.code
-      LIMIT ${p.add(limit)}`,
+      ORDER BY r.capacity, r.code
+      LIMIT 200`,
     p.values,
   );
+  const hours = await loadOpeningHours(db, [...new Set(candidates.map((c) => c.buildingId))], s);
+  const valid = candidates.filter((c) => {
+    const interval = openIntervalFor(hours, c.buildingId, start.weekday);
+    if (!interval || start.minute < interval.open || end.minute > interval.close) return false;
+    if (!typeCompatible(c, req.sessionKind, c.equipmentCodes, s)) return false;
+    if (req.edtDepartmentId && c.assignedDepartmentId !== req.edtDepartmentId) return false;
+    return true;
+  });
+  const scopeRank = (c: Candidate) => {
+    if (req.requesterDepartmentId && c.assignedDepartmentId === req.requesterDepartmentId) return 0;
+    if (req.requesterFacultyId && c.facultyId === req.requesterFacultyId && !c.assignedDepartmentId) return 1;
+    if (req.requesterFacultyId && c.facultyId === req.requesterFacultyId) return 2;
+    return 3;
+  };
+  const capacityOf = (c: Candidate) => (exam ? c.examCapacity : c.capacity);
+  valid.sort(
+    (a, b) =>
+      scopeRank(a) - scopeRank(b) ||
+      Number(b.buildingId === req.buildingId) - Number(a.buildingId === req.buildingId) ||
+      Number(b.type === req.roomType) - Number(a.type === req.roomType) ||
+      capacityOf(a) - req.headcount - (capacityOf(b) - req.headcount) ||
+      a.code.localeCompare(b.code),
+  );
+  return valid.slice(0, limit).map(({ facultyId, assignedDepartmentId, equipmentCodes, ...room }) => {
+    void equipmentCodes;
+    return {
+      ...room,
+      inRequesterScope:
+        (!!req.requesterDepartmentId && assignedDepartmentId === req.requesterDepartmentId) ||
+        (!!req.requesterFacultyId && facultyId === req.requesterFacultyId && !assignedDepartmentId),
+    };
+  });
 }
 
 /**
- * Free slots of the same duration in the same room, within opening hours (APP_TIMEZONE),
- * over the next 7 days, closest to the requested start first.
+ * Free slots of the same duration in the same room: open days of the building (RG-05),
+ * no holiday / vacation (RG-04), within RG-10 delays when applicable, no overlap nor
+ * maintenance block, and inside the department's assignment for the EDT. Closest first.
  */
 export async function findAlternativeSlots(
   db: Queryable,
-  req: AlternativeRequest & { roomId: string },
+  req: AlternativeRequest & { roomId: string; buildingId: string },
   limit = 3,
+  settings?: RuleSettings,
 ): Promise<{ startsAt: Date; endsAt: Date }[]> {
-  const durationMin = Math.round((new Date(req.endsAt).getTime() - new Date(req.startsAt).getTime()) / 60000);
-  const openMin = env.OPENING_HOUR * 60;
-  const lastStartMin = env.CLOSING_HOUR * 60 - durationMin;
-  if (durationMin <= 0 || lastStartMin < openMin) return [];
-  return query<{ startsAt: Date; endsAt: Date }>(
+  const s = settings ?? (await getSettings(db));
+  const tz = env.APP_TIMEZONE;
+  const requested = new Date(req.startsAt);
+  const durationMin = Math.round((new Date(req.endsAt).getTime() - requested.getTime()) / 60000);
+  if (durationMin <= 0) return [];
+  const now = Date.now();
+  const earliest = req.applyDelays ? now + s.bookingMinNoticeHours * 3600_000 : now;
+  const latest = req.applyDelays ? now + s.bookingMaxAdvanceDays * 86400_000 : Number.POSITIVE_INFINITY;
+  const startDate = localParts(requested, tz).date;
+  const fromDate = addDaysToDate(startDate, -7);
+  const toDate = addDaysToDate(startDate, 14);
+  const [periods, hours, busy] = await Promise.all([
+    loadPeriods(db, fromDate, toDate),
+    loadOpeningHours(db, [req.buildingId], s),
+    query<{ startsAt: Date; endsAt: Date }>(
+      db,
+      `SELECT starts_at AS "startsAt", ends_at AS "endsAt" FROM bookings
+        WHERE room_id = $1 AND status IN ('confirmed', 'pending_arbitration') AND id IS DISTINCT FROM $4::uuid
+          AND period && tstzrange($2::timestamptz, $3::timestamptz, '[)')
+       UNION ALL
+       SELECT starts_at, ends_at FROM room_blocks
+        WHERE room_id = $1 AND released_at IS NULL AND period && tstzrange($2::timestamptz, $3::timestamptz, '[)')`,
+      [req.roomId, zonedInstant(fromDate, 0, tz), zonedInstant(addDaysToDate(toDate, 1), 0, tz), req.excludeBookingId ?? null],
+    ),
+  ]);
+  const candidates: { startsAt: Date; endsAt: Date }[] = [];
+  for (let date = fromDate; date <= toDate; date = addDaysToDate(date, 1)) {
+    const info = dayInfo(periods, date);
+    if (info.holiday || info.vacation) continue;
+    const interval = openIntervalFor(hours, req.buildingId, weekdayOf(date));
+    if (!interval) continue;
+    for (let m = interval.open; m + durationMin <= interval.close; m += SLOT_STEP_MINUTES) {
+      const startsAt = zonedInstant(date, m, tz);
+      const endsAt = new Date(startsAt.getTime() + durationMin * 60000);
+      const t = startsAt.getTime();
+      if (t === requested.getTime() || t < earliest || t > latest) continue;
+      if (busy.some((b) => new Date(b.startsAt).getTime() < endsAt.getTime() && t < new Date(b.endsAt).getTime())) continue;
+      candidates.push({ startsAt, endsAt });
+    }
+  }
+  candidates.sort((a, b) => Math.abs(a.startsAt.getTime() - requested.getTime()) - Math.abs(b.startsAt.getTime() - requested.getTime()));
+  if (!req.edtDepartmentId) return candidates.slice(0, limit);
+  // EDT: keep the slots assigned to the department (shared amphitheatres are assigned by weekly slot).
+  const head = candidates.slice(0, 60);
+  if (!head.length) return [];
+  const rows = await query<{ i: number; dept: string | null }>(
     db,
-    `WITH params AS (
-       SELECT $1::timestamptz AS s, $2::text AS tz, make_interval(mins => $3::int) AS dur
-     ),
-     days AS (
-       SELECT d::timestamp AS day
-         FROM params, generate_series(date_trunc('day', s AT TIME ZONE tz), date_trunc('day', s AT TIME ZONE tz) + interval '7 days', interval '1 day') d
-        WHERE NOT (extract(dow FROM d)::int = ANY($7::int[]))
-     ),
-     candidates AS (
-       SELECT ((day + make_interval(mins => m)) AT TIME ZONE params.tz) AS cs, params.dur, params.s
-         FROM days, params, generate_series($4::int, $5::int, $8::int) AS m
-     )
-     SELECT c.cs AS "startsAt", c.cs + c.dur AS "endsAt"
-       FROM candidates c
-      WHERE c.cs > now() AND c.cs <> c.s
-        AND NOT EXISTS (SELECT 1 FROM bookings bk WHERE bk.room_id = $6 AND bk.status IN ('confirmed', 'pending_arbitration')
-                          AND bk.period && tstzrange(c.cs, c.cs + c.dur, '[)') AND bk.id IS DISTINCT FROM $9::uuid)
-        AND NOT EXISTS (SELECT 1 FROM room_blocks rb WHERE rb.room_id = $6 AND rb.released_at IS NULL
-                          AND rb.period && tstzrange(c.cs, c.cs + c.dur, '[)'))
-      ORDER BY abs(extract(epoch FROM c.cs - c.s)), c.cs
-      LIMIT $10`,
-    [
-      req.startsAt,
-      env.APP_TIMEZONE,
-      durationMin,
-      openMin,
-      lastStartMin,
-      req.roomId,
-      env.CLOSED_WEEKDAYS,
-      SLOT_STEP_MINUTES,
-      req.excludeBookingId ?? null,
-      limit,
-    ],
+    `SELECT t.i, (SELECT ra.department_id FROM room_assignment_at($1, t.s, t.e, $4) ra) AS dept
+       FROM unnest($2::timestamptz[], $3::timestamptz[]) WITH ORDINALITY AS t(s, e, i)`,
+    [req.roomId, head.map((c) => c.startsAt), head.map((c) => c.endsAt), tz],
   );
+  const ok = new Set(rows.filter((r) => r.dept === req.edtDepartmentId).map((r) => Number(r.i) - 1));
+  return head.filter((_, i) => ok.has(i)).slice(0, limit);
 }
 
-const fmtCapacity = (room: RoomSummary, headcount: number) =>
-  room.capacity - headcount <= 5 ? `${room.capacity} places, ajustée à l'effectif` : `${room.capacity} places`;
+const fmtCapacity = (room: RoomSummary, headcount: number, exam: boolean) => {
+  const cap = exam ? room.examCapacity : room.capacity;
+  const unit = exam ? "places d'examen" : 'places';
+  return cap - headcount <= 5 ? `${cap} ${unit}, ajustée à l'effectif` : `${cap} ${unit}`;
+};
 
-/** Combined suggestions shown to users on conflicts and to impacted users during maintenance. */
+/**
+ * RE-03 suggestions (at least three when they exist): compatible rooms on the same slot,
+ * then other free slots of the same room. Shown on refusals, arbitration losses, maintenance.
+ */
 export async function buildAlternatives(
   db: Queryable,
   req: AlternativeRequest,
   limits: { rooms?: number; slots?: number } = {},
 ): Promise<BookingAlternative[]> {
-  const rooms = await findAlternativeRooms(db, req, limits.rooms ?? 5);
-  const alternatives: BookingAlternative[] = rooms.map((room) => ({
+  const settings = await getSettings(db);
+  const exam = req.bookingType === 'exam';
+  const rooms = await findAlternativeRooms(db, req, limits.rooms ?? 5, settings);
+  const alternatives: BookingAlternative[] = rooms.map(({ inRequesterScope, ...room }) => ({
     kind: 'other_room',
     room,
     startsAt: new Date(req.startsAt).toISOString(),
     endsAt: new Date(req.endsAt).toISOString(),
-    reason:
-      req.buildingId && room.buildingId === req.buildingId
-        ? `Même créneau, même bâtiment — ${fmtCapacity(room, req.headcount)}`
-        : `Même créneau, ${room.buildingName} — ${fmtCapacity(room, req.headcount)}`,
+    inRequesterScope,
+    reason: `${inRequesterScope ? 'Salle de votre périmètre — ' : ''}${
+      req.buildingId && room.buildingId === req.buildingId ? 'même créneau, même bâtiment' : `même créneau, ${room.buildingName}`
+    } — ${fmtCapacity(room, req.headcount, exam)}`,
   }));
+  const wantedSlots = Math.max(limits.slots ?? 3, 3 - alternatives.length);
   if (req.roomId && (limits.slots ?? 3) > 0) {
     const roomRow = await query<RoomSummary>(
       db,
@@ -125,13 +214,14 @@ export async function buildAlternatives(
       [req.roomId],
     );
     if (roomRow[0]) {
-      const slots = await findAlternativeSlots(db, { ...req, roomId: req.roomId }, limits.slots ?? 3);
+      const slots = await findAlternativeSlots(db, { ...req, roomId: req.roomId, buildingId: roomRow[0].buildingId }, wantedSlots, settings);
       for (const slot of slots) {
         alternatives.push({
           kind: 'other_time',
           room: roomRow[0],
           startsAt: new Date(slot.startsAt).toISOString(),
           endsAt: new Date(slot.endsAt).toISOString(),
+          inRequesterScope: true,
           reason: 'Même salle, autre créneau libre',
         });
       }

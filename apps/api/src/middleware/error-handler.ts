@@ -23,6 +23,12 @@ export function fromPg(err: PgError): AppError | null {
           ERROR_CODES.BOOKING_CONFLICT,
         );
       }
+      if (err.constraint === 'room_assignment_slots_no_overlap') {
+        return AppError.conflict('Créneau déjà attribué à un autre département sur cet amphi (AT-02)', { constraint: err.constraint, rule: 'RG-02' });
+      }
+      if (err.constraint === 'semesters_no_overlap') {
+        return AppError.conflict('Ce semestre chevauche un semestre existant', { constraint: err.constraint });
+      }
       return AppError.conflict('Chevauchement détecté', { constraint: err.constraint });
     case '23505': // unique_violation
       return AppError.conflict('Cette valeur existe déjà', { constraint: err.constraint });

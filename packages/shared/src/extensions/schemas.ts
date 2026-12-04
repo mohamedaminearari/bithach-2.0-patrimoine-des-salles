@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { BOOKING_TYPES, EQUIPMENT_CODES, MAINTENANCE_CATEGORIES, MAINTENANCE_URGENCIES } from '../constants';
-import { isoDateTimeSchema, localDateSchema, uuidSchema } from '../schemas';
+import { BOOKING_TYPES, EQUIPMENT_CODES, MAINTENANCE_CATEGORIES, RISK_LEVELS, SESSION_KINDS } from '../constants';
+import { isoDateTimeSchema, localDateSchema, urgencySchema, uuidSchema } from '../schemas';
 import {
   CONDITION_RATINGS,
   CONTRACT_FREQUENCIES,
@@ -46,8 +46,10 @@ export const semesterSeriesSchema = z
     weekdays: z.array(z.coerce.number().int().min(0).max(6)).min(1, { message: 'Choisissez au moins un jour' }).max(7),
     startTime: timeOfDay,
     endTime: timeOfDay,
-    /** Holidays, exam weeks, breaks… */
+    /** Holidays, exam weeks, breaks… (university holidays and vacations are skipped automatically, RG-04). */
     excludeDates: z.array(localDateSchema).max(200).default([]),
+    /** RG-06: usage of the sessions (CM/TD/TP/visio). */
+    sessionKind: z.enum(SESSION_KINDS).optional(),
   })
   .refine((d) => d.endTime > d.startTime, { message: 'La fin doit être postérieure au début', path: ['endTime'] })
   .refine((d) => d.endsOn >= d.startsOn, { message: 'La fin du semestre doit suivre son début', path: ['endsOn'] })
@@ -202,7 +204,7 @@ export const findingCreateSchema = z.object({
   floorLevel: z.coerce.number().int().min(-3).max(60).nullish(),
   category: z.enum(MAINTENANCE_CATEGORIES).default('other'),
   rating: z.enum(CONDITION_RATINGS),
-  risk: z.enum(MAINTENANCE_URGENCIES).default('medium'),
+  risk: z.enum(RISK_LEVELS).default('medium'),
   description: trimmed(3, 4000),
   recommendedAction: optionalText(2000),
   estimatedCost: money.nullish(),
@@ -215,7 +217,7 @@ export type FindingUpdateInput = z.infer<typeof findingUpdateSchema>;
 export const findingTicketSchema = z.object({
   roomId: uuidSchema.optional(),
   title: trimmed(3, 160).optional(),
-  urgency: z.enum(MAINTENANCE_URGENCIES).optional(),
+  urgency: urgencySchema.optional(),
 });
 export const findingLinkSchema = z.object({ ticketId: uuidSchema });
 
@@ -265,7 +267,7 @@ export type TaskListQuery = z.infer<typeof taskListQuerySchema>;
 
 export const taskTicketSchema = z.object({
   roomId: uuidSchema,
-  urgency: z.enum(MAINTENANCE_URGENCIES).default('low'),
+  urgency: urgencySchema.default('normal'),
   description: optionalText(4000),
 });
 export type TaskTicketInput = z.infer<typeof taskTicketSchema>;

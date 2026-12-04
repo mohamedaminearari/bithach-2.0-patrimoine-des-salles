@@ -26,9 +26,10 @@ export async function replaceRules(user: RequestUser, input: PriorityRulesUpdate
       action: 'priority_rules.updated',
       entityType: 'priority_rules',
       details: {
-        before: before.map(({ bookingType, priority, requiresApproval, canTriggerArbitration, allowedRoles }) => ({
+        before: before.map(({ bookingType, priority, examPeriodPriority, requiresApproval, canTriggerArbitration, allowedRoles }) => ({
           bookingType,
           priority,
+          examPeriodPriority,
           requiresApproval,
           canTriggerArbitration,
           allowedRoles,

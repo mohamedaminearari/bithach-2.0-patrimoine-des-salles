@@ -5,94 +5,84 @@ import { logger } from '../shared/utils/logger';
 import { slotLabel } from '../shared/utils/format';
 import { purgeExpiredTokens } from '../modules/auth/auth.repository';
 import { notify } from '../modules/notifications/notifications.service';
-import { existsWithKey } from '../modules/notifications/notifications.repository';
-import { findRoomManagerIds } from '../modules/users/users.repository';
+import { flushOutbox } from '../modules/notifications/email.service';
+import { runEscalations } from '../modules/maintenance/maintenance.service';
+import { getSettings } from '../modules/settings/settings.service';
+import { findRoomManagerIdsAt } from '../modules/users/users.repository';
 
+/**
+ * Scheduled task (« Horloge » in the CDC): runs every 10 minutes and immediately after the demo
+ * clock is advanced. Every check uses the application clock `app_now()`.
+ *
+ * - RG-10 / RE-05: booking requests without a manager decision after 48 h → reminder to the room
+ *   manager (once per request);
+ * - RG-13 / MA-04: ticket deadline exceeded → maintenance manager; doubled → faculty SG (+ e-mail);
+ * - N-02: pending e-mails are (re)sent;
+ * - expired refresh tokens are purged.
+ */
 const INTERVAL_MS = 10 * 60 * 1000;
 
-interface UpcomingIntervention {
+interface StaleRequest {
   id: string;
-  ticketId: string;
-  ticketNumber: string;
   title: string;
+  requesterId: string;
   roomId: string;
   roomCode: string;
-  assignedToId: string | null;
-  scheduledStart: Date;
-  scheduledEnd: Date;
+  facultyId: string | null;
+  assignedDepartmentId: string | null;
+  startsAt: Date;
+  endsAt: Date;
 }
 
-interface StaleTicket {
-  id: string;
-  ticketNumber: string;
-  title: string;
-  roomId: string;
-  roomCode: string;
-  urgency: string;
-}
-
-/** Notifies each user once per dedupe key (idempotent across runs and instances). */
-async function notifyOnce(userIds: string[], key: string, n: Parameters<typeof notify>[2]): Promise<number> {
+export async function runBookingReminders(): Promise<number> {
+  const settings = await getSettings();
+  const stale = await query<StaleRequest>(
+    pool,
+    `SELECT bk.id, bk.title, bk.requester_id AS "requesterId", r.id AS "roomId", r.code AS "roomCode", b.faculty_id AS "facultyId",
+            (SELECT ra.department_id FROM room_assignment_at(bk.room_id, bk.starts_at, bk.ends_at, $2) ra) AS "assignedDepartmentId",
+            bk.starts_at AS "startsAt", bk.ends_at AS "endsAt"
+       FROM bookings bk JOIN rooms r ON r.id = bk.room_id JOIN buildings b ON b.id = r.building_id
+      WHERE bk.status = 'requested' AND bk.reminder_sent_at IS NULL AND bk.ends_at > now()
+        AND bk.created_at <= app_now() - make_interval(hours => $1::int)`,
+    [settings.approvalReminderHours, env.APP_TIMEZONE],
+  );
   let sent = 0;
-  for (const userId of userIds) {
-    if (await existsWithKey(pool, userId, key)) continue;
-    await withTransaction((tx) => notify(tx, [userId], { ...n, data: { ...(n.data ?? {}), dedupeKey: key } }));
-    sent += 1;
+  for (const b of stale) {
+    const done = await withTransaction(async (tx) => {
+      const claimed = await tx.client.query(
+        `UPDATE bookings SET reminder_sent_at = app_now() WHERE id = $1 AND status = 'requested' AND reminder_sent_at IS NULL`,
+        [b.id],
+      );
+      if (!claimed.rowCount) return false;
+      const managers = await findRoomManagerIdsAt(tx.client, { facultyId: b.facultyId }, b.assignedDepartmentId);
+      await notify(tx, managers, {
+        type: 'booking_reminder',
+        title: `Relance : demande en attente depuis ${settings.approvalReminderHours} h — ${b.roomCode}`,
+        body: `« ${b.title} » (${slotLabel(b.startsAt, b.endsAt)}) attend toujours votre décision (RG-10).`,
+        link: `/bookings/${b.id}`,
+        data: { bookingId: b.id, dedupeKey: `booking-reminder:${b.id}` },
+      });
+      await tx.client.query(
+        `INSERT INTO booking_events (booking_id, actor_id, from_status, to_status, note) VALUES ($1, NULL, 'requested', 'requested', $2)`,
+        [b.id, `Relance automatique du gestionnaire après ${settings.approvalReminderHours} h sans réponse`],
+      );
+      return true;
+    });
+    if (done) sent += 1;
   }
   return sent;
 }
 
-/**
- * - reminds agents of interventions starting within 24 h;
- * - escalates high/critical reports not triaged after 4 h;
- * - purges expired refresh tokens.
- */
-export async function runMaintenanceReminders(): Promise<{ reminders: number; escalations: number }> {
-  let reminders = 0;
-  let escalations = 0;
-
-  const upcoming = await query<UpcomingIntervention>(
-    pool,
-    `SELECT i.id, t.id AS "ticketId", t.ticket_number AS "ticketNumber", t.title, r.id AS "roomId", r.code AS "roomCode",
-            t.assigned_to_id AS "assignedToId", i.scheduled_start AS "scheduledStart", i.scheduled_end AS "scheduledEnd"
-       FROM interventions i
-       JOIN maintenance_tickets t ON t.id = i.ticket_id
-       JOIN rooms r ON r.id = t.room_id
-      WHERE i.status = 'scheduled' AND t.status = 'planned'
-        AND i.scheduled_start BETWEEN now() AND now() + interval '24 hours'`,
-  );
-  for (const i of upcoming) {
-    const recipients = i.assignedToId ? [i.assignedToId] : await findRoomManagerIds(pool, i.roomId, ['ats']);
-    reminders += await notifyOnce(recipients, `intervention-reminder:${i.id}`, {
-      type: 'maintenance_reminder',
-      title: `Rappel : intervention ${i.ticketNumber}`,
-      body: `${i.roomCode} — ${i.title} : ${slotLabel(i.scheduledStart, i.scheduledEnd)}.`,
-      link: `/maintenance/${i.ticketId}`,
-      data: { ticketId: i.ticketId, interventionId: i.id },
-    });
-  }
-
-  const stale = await query<StaleTicket>(
-    pool,
-    `SELECT t.id, t.ticket_number AS "ticketNumber", t.title, r.id AS "roomId", r.code AS "roomCode", t.urgency
-       FROM maintenance_tickets t JOIN rooms r ON r.id = t.room_id
-      WHERE t.status = 'reported' AND t.urgency IN ('high', 'critical')
-        AND t.created_at < now() - interval '4 hours'`,
-  );
-  for (const t of stale) {
-    const managers = await findRoomManagerIds(pool, t.roomId);
-    escalations += await notifyOnce(managers, `triage-escalation:${t.id}`, {
-      type: 'maintenance_reminder',
-      title: `Signalement ${t.urgency === 'critical' ? 'critique' : 'urgent'} non traité`,
-      body: `${t.ticketNumber} (${t.roomCode}) : « ${t.title} » attend une qualification depuis plus de 4 h.`,
-      link: `/maintenance/${t.id}`,
-      data: { ticketId: t.id },
-    });
-  }
-
+export async function runScheduledJobs(): Promise<{ bookingReminders: number; escalations: number; emailsSent: number }> {
+  const bookingReminders = await runBookingReminders();
+  const escalations = await runEscalations();
+  const emailsSent = await flushOutbox();
   await purgeExpiredTokens(pool);
-  return { reminders, escalations };
+  return { bookingReminders, escalations, emailsSent };
 }
+
+/** @deprecated kept for compatibility — use runScheduledJobs. */
+export const runMaintenanceReminders = runScheduledJobs;
 
 let timer: NodeJS.Timeout | null = null;
 
@@ -100,12 +90,12 @@ export function startMaintenanceReminderJob(): void {
   if (!env.JOBS_ENABLED || timer) return;
   const tick = async () => {
     // Only one API instance runs the job per interval when Redis is available.
-    if (!(await tryLock('job:maintenance-reminders', INTERVAL_MS - 5_000))) return;
+    if (!(await tryLock('job:scheduled-tasks', INTERVAL_MS - 5_000))) return;
     try {
-      const result = await runMaintenanceReminders();
-      if (result.reminders || result.escalations) logger.info(result, 'maintenance reminders sent');
+      const result = await runScheduledJobs();
+      if (result.bookingReminders || result.escalations || result.emailsSent) logger.info(result, 'scheduled tasks');
     } catch (err) {
-      logger.error({ err }, 'maintenance reminder job failed');
+      logger.error({ err }, 'scheduled task failed');
     }
   };
   setTimeout(tick, 15_000).unref();

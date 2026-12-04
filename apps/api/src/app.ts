@@ -29,6 +29,12 @@ import { bookingConfirmationRouter, checkinRouter } from './modules/checkin/chec
 import { analyticsRouter } from './modules/analytics/analytics.routes';
 import { propertyRouter } from './modules/property/property.routes';
 import { contractsRouter } from './modules/contracts/contracts.routes';
+import { adminSettingsRouter, settingsRouter } from './modules/settings/settings.routes';
+import { adminUniversityRouter, universityRouter } from './modules/university/university.routes';
+import { assignmentsRouter } from './modules/assignments/assignments.routes';
+import { inventoryRouter } from './modules/inventory/inventory.routes';
+import { dashboardsRouter, occupancyRouter } from './modules/dashboards/dashboards.routes';
+import { exportsRouter } from './modules/exports/exports.routes';
 
 export function createApp(): Express {
   const app = express();
@@ -95,12 +101,21 @@ export function createApp(): Express {
   api.use('/notifications', notificationsRouter);
   api.use('/availability', availabilityRouter);
   api.use('/external', externalRouter);
+  api.use('/settings', settingsRouter);
+  api.use('/university', universityRouter);
+  api.use('/assignments', assignmentsRouter);
+  api.use('/inventory', inventoryRouter);
+  api.use('/dashboards', dashboardsRouter);
+  api.use('/occupancy', occupancyRouter);
+  api.use('/exports', exportsRouter);
 
   const admin = Router();
   admin.use(authenticate);
   admin.use('/', adminUsersRouter);
   admin.use('/priority-rules', adminPriorityRulesRouter);
   admin.use('/reports', reportsRouter);
+  admin.use('/', adminSettingsRouter);
+  admin.use('/', adminUniversityRouter);
   api.use('/admin', admin);
 
   app.use(API_PREFIX, api);

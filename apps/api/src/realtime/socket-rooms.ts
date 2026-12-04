@@ -8,8 +8,9 @@ import {
 } from '@r13/shared';
 import { pool, queryOne } from '../config/database';
 import { logger } from '../shared/utils/logger';
-import { canManageRoom, canWatchDepartment, canArbitrate } from '../shared/utils/access';
-import { getRoomScope } from '../modules/rooms/rooms.repository';
+import { canValidateBooking, canWatchDepartment, canArbitrate } from '../shared/utils/access';
+import { assignmentAt, getRoomScope } from '../modules/rooms/rooms.repository';
+import { env } from '../config/env';
 import { findDepartment } from '../modules/buildings/buildings.repository';
 import type { SocketData } from './socket-events';
 
@@ -94,16 +95,18 @@ export function registerSocketHandlers(socket: TypedSocket): void {
     safe(async (payload) => {
       const parsed = bookingWatchSchema.safeParse(payload);
       if (!parsed.success) return fail('VALIDATION_ERROR', 'Réservation invalide');
-      const booking = await queryOne<{ roomId: string; requesterId: string; departmentId: string | null }>(
+      const booking = await queryOne<{ roomId: string; requesterId: string; departmentId: string | null; startsAt: Date; endsAt: Date }>(
         pool,
-        'SELECT room_id AS "roomId", requester_id AS "requesterId", department_id AS "departmentId" FROM bookings WHERE id = $1',
+        `SELECT room_id AS "roomId", requester_id AS "requesterId", department_id AS "departmentId", starts_at AS "startsAt", ends_at AS "endsAt"
+           FROM bookings WHERE id = $1`,
         [parsed.data.bookingId],
       );
       if (!booking) return fail('NOT_FOUND', 'Réservation introuvable');
       const room = await getRoomScope(pool, booking.roomId);
+      const assigned = room ? (await assignmentAt(pool, room.id, booking.startsAt, booking.endsAt, env.APP_TIMEZONE)).departmentId : null;
       const allowed =
         booking.requesterId === user.id ||
-        (room && (canManageRoom(user, room) || canArbitrate(user, room, [booking.departmentId])));
+        (room && (canValidateBooking(user, room, assigned) || canArbitrate(user, room, [booking.departmentId], assigned)));
       if (!allowed) return fail('FORBIDDEN', 'Accès refusé à cette réservation');
       await socket.join(socketRooms.booking(parsed.data.bookingId));
       return { ok: true };

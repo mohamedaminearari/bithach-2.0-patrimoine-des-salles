@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { pool } from '../src/config/database';
-import { as, booking, getApp, N1_KEY, R2_KEY, R6_KEY, resetDatabase, type Fixture } from './helpers';
+import { as, booking, confirmedBooking, getApp, N1_KEY, R2_KEY, R6_KEY, resetDatabase, type Fixture } from './helpers';
 
 /**
  * R2 → R13 → N1 workflow: R2 submits a weekly series, R13 books what it can and records the
@@ -28,6 +28,9 @@ const localDate = (k: number) => week(k).startsAt.slice(0, 10);
 const SERIES_REF = 'S2-ANA2-CM';
 const seriesBody = (extra: Record<string, unknown> = {}) => ({
   seriesRef: SERIES_REF,
+  departmentCode: 'INFO',
+  sessionKind: 'td',
+  course: { code: 'ANA2', label: 'Analyse 2', group: 'L1 Info' },
   roomId: fx.rooms.td1,
   title: 'CM Analyse 2 — L1 Info',
   bookingType: 'class',
@@ -45,13 +48,15 @@ let meetingId: string;
 
 beforeAll(async () => {
   fx = await resetDatabase();
-  const teacher = await as(fx.users.teacher.email);
+  const head = await as(fx.users.headInfo.email);
   // Week 2: another class already holds A-101 (same priority ⇒ plain conflict).
-  expect((await teacher.post('/api/v1/bookings', booking(fx.rooms.td1, week(2), { title: 'TD Algo existant' }))).status).toBe(201);
+  expect((await head.post('/api/v1/bookings', booking(fx.rooms.td1, week(2), { title: 'TD Algo existant' }))).status).toBe(201);
   // Week 3: a meeting holds A-101 (lower priority ⇒ arbitration, never overwritten).
-  const meeting = await teacher.post('/api/v1/bookings', booking(fx.rooms.td1, week(3), { title: 'Réunion pédagogique', bookingType: 'meeting', headcount: 10 }));
-  expect(meeting.status).toBe(201);
-  meetingId = meeting.body.data.booking.id;
+  meetingId = await confirmedBooking(
+    fx.users.teacher.email,
+    fx.users.headInfo.email,
+    booking(fx.rooms.td1, week(3), { title: 'Réunion pédagogique', bookingType: 'meeting', headcount: 10 }),
+  );
 });
 
 /** Occurrence as returned by the API (JSON). */
@@ -81,6 +86,21 @@ describe('booking series (R2 → R13 → N1)', () => {
     expect(series.skipped).toEqual([{ localDate: localDate(5), reason: 'EXCLUDED' }]);
     expect(series.summary).toMatchObject({ total: 5, confirmed: 3, pendingArbitration: 1, unresolved: 1, notProcessed: 0 });
     expect(series.occurrences.map((o: { index: number }) => o.index)).toEqual([1, 2, 3, 4, 6]);
+    // W4: the response distinguishes booked, arbitrated, skipped and conflicting occurrences.
+    expect(series.department).toMatchObject({ code: 'INFO' });
+    expect(series.result.booked.map((o: { index: number }) => o.index)).toEqual([1, 4, 6]);
+    expect(series.result.pendingArbitration.map((o: { index: number }) => o.index)).toEqual([3]);
+    expect(series.result.skipped).toEqual([{ localDate: localDate(5), reason: 'EXCLUDED' }]);
+    expect(series.result.conflicts).toHaveLength(1);
+    expect(series.result.conflicts[0]).toMatchObject({ index: 2, localDate: localDate(2), code: 'BOOKING_CONFLICT', rule: 'RG-06' });
+    expect(series.result.conflicts[0].conflictingBookings[0]).toMatchObject({ bookingType: 'class' });
+    expect(series.result.conflicts[0].alternatives.length).toBeGreaterThanOrEqual(3);
+    expect(series.timeline.map((t: { key: string; state: string }) => `${t.key}:${t.state}`)).toEqual([
+      'sent:done',
+      'booked:done',
+      'conflicts:current',
+      'resolved:upcoming',
+    ]);
 
     const first = occurrence(series, 1);
     expect(first).toMatchObject({ status: 'confirmed', localDate: localDate(1), startsAt: week(1).startsAt, attempts: 1 });
@@ -120,7 +140,7 @@ describe('booking series (R2 → R13 → N1)', () => {
 
     const changed = await api().post('/api/v1/external/booking-series').set('X-API-Key', R2_KEY).send(seriesBody({ headcount: 30 }));
     expect(changed.status).toBe(409);
-    expect(changed.body.error.code).toBe('CONFLICT');
+    expect(changed.body.error.code).toBe('IDEMPOTENCY_CONFLICT');
   });
 
   it('restricts series to their owner, except clients holding the series:resolve scope (N1)', async () => {
@@ -228,9 +248,10 @@ describe('booking series (R2 → R13 → N1)', () => {
     expect(closed.status).toBe(422);
     expect(closed.body.error.code).toBe('OUTSIDE_OPENING_HOURS');
 
+    // The series must stay within its semester (recurrence boundaries).
     const tooLong = await post(R2_KEY, { seriesRef: 'LONG', until: new Date(base.getTime() + 400 * DAY).toISOString().slice(0, 10) });
-    expect(tooLong.status).toBe(422);
-    expect(tooLong.body.error.code).toBe('SERIES_TOO_LONG');
+    expect(tooLong.status).toBe(400);
+    expect(tooLong.body.error.details[0].path).toBe('until');
 
     const backwards = await post(R2_KEY, { seriesRef: 'BACK', until: new Date(base.getTime() - 7 * DAY).toISOString().slice(0, 10) });
     expect(backwards.status).toBe(400);
@@ -251,14 +272,14 @@ describe('booking series (R2 → R13 → N1)', () => {
   });
 
   it('skips dates already in the past', async () => {
-    const past = new Date(base.getTime() - 14 * DAY);
+    const past = new Date(base.getTime() - 14 * DAY + 3 * 3_600_000); // 12:00 UTC, away from the slots used above
     const res = await api()
       .post('/api/v1/external/booking-series')
       .set('X-API-Key', R2_KEY)
       .send(
         seriesBody({
           seriesRef: 'MID-SEMESTER',
-          roomId: fx.rooms.td5,
+          roomId: fx.rooms.td2,
           firstStartsAt: past.toISOString(),
           firstEndsAt: new Date(past.getTime() + 90 * 60_000).toISOString(),
           until: localDate(2),
@@ -272,7 +293,7 @@ describe('booking series (R2 → R13 → N1)', () => {
   });
 
   it('processes each occurrence exactly once under concurrent identical submissions', async () => {
-    const body = seriesBody({ seriesRef: 'CONCURRENT', roomId: fx.rooms.td3, excludeDates: [], until: localDate(4) });
+    const body = seriesBody({ seriesRef: 'CONCURRENT', roomId: fx.rooms.td3, departmentCode: 'MATH', excludeDates: [], until: localDate(4) });
     const results = await Promise.all(
       Array.from({ length: 4 }, () => api().post('/api/v1/external/booking-series').set('X-API-Key', R2_KEY).send(body)),
     );

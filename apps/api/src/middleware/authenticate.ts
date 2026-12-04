@@ -89,6 +89,8 @@ interface ApiClientRow {
   serviceUserId: string;
   allowedBookingTypes: string[];
   scopes: string[];
+  channel: 'edt' | 'events' | 'other';
+  allowedFacultyIds: string[];
 }
 
 /**
@@ -105,7 +107,8 @@ export function authenticateClientOrUser(options: { apiKeyOnly?: boolean } = {})
         const client = await queryOne<ApiClientRow>(
           pool,
           `SELECT id, code, name, key_hash AS "keyHash", service_user_id AS "serviceUserId",
-                  allowed_booking_types::text[] AS "allowedBookingTypes", scopes
+                  allowed_booking_types::text[] AS "allowedBookingTypes", scopes, channel,
+                  allowed_faculty_ids AS "allowedFacultyIds"
              FROM api_clients WHERE key_prefix = $1 AND is_active`,
           [prefix],
         );
@@ -125,6 +128,8 @@ export function authenticateClientOrUser(options: { apiKeyOnly?: boolean } = {})
           name: client.name,
           allowedBookingTypes: client.allowedBookingTypes,
           scopes: client.scopes,
+          channel: client.channel,
+          allowedFacultyIds: client.allowedFacultyIds,
         };
         void pool.query('UPDATE api_clients SET last_used_at = now() WHERE id = $1', [client.id]).catch(() => undefined);
         return next();

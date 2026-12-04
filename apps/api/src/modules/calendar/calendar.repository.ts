@@ -21,9 +21,17 @@ export interface CalendarRow {
   organizerName: string | null;
   organizerRole: UserRole | null;
   requesterId: string | null;
+  assignedDepartmentId?: string | null;
+  isEdt?: boolean;
+  used?: boolean | null;
 }
 
-type Filters = Omit<CalendarQuery, 'includeMaintenance'>;
+type Filters = Omit<CalendarQuery, 'includeMaintenance'> & { timezone: string };
+
+/** CA-01: rooms assigned to the department (whole room or shared slot) during the window. */
+const assignedToDept = (p: SqlParams, f: Filters, d: string) =>
+  `(${d}::uuid = ANY(room_departments_on(r.id, (${p.add(f.from)}::timestamptz AT TIME ZONE ${p.add(f.timezone)})::date))
+    OR ${d}::uuid = ANY(room_departments_on(r.id, (${p.add(f.to)}::timestamptz AT TIME ZONE ${p.add(f.timezone)})::date)))`;
 
 function roomConditions(p: SqlParams, f: Filters): string[] {
   const conds: string[] = [];
@@ -42,8 +50,9 @@ export async function listBookingEvents(db: Queryable, f: Filters): Promise<Cale
   ];
   if (f.departmentId) {
     const d = p.add(f.departmentId);
-    conds.push(`(r.department_id = ${d} OR bk.department_id = ${d})`);
+    conds.push(`((SELECT ra.department_id FROM room_assignment_at(bk.room_id, bk.starts_at, bk.ends_at, ${p.add(f.timezone)}) ra) = ${d}::uuid OR bk.department_id = ${d}::uuid)`);
   }
+  const tz = p.add(f.timezone);
   if (f.bookingType?.length) conds.push(`bk.booking_type = ANY(${p.add(f.bookingType)}::booking_type[])`);
   return query<CalendarRow>(
     db,
@@ -51,7 +60,14 @@ export async function listBookingEvents(db: Queryable, f: Filters): Promise<Cale
             bk.department_id AS "departmentId", bk.title, bk.starts_at AS "startsAt", bk.ends_at AS "endsAt",
             bk.booking_type AS "bookingType", bk.status, (bk.flagged_ticket_id IS NOT NULL) AS flagged,
             NULL::uuid AS "ticketId", NULL::text AS "ticketNumber",
-            u.first_name || ' ' || u.last_name AS "organizerName", u.role AS "organizerRole", bk.requester_id AS "requesterId"
+            u.first_name || ' ' || u.last_name AS "organizerName", u.role AS "organizerRole", bk.requester_id AS "requesterId",
+            (SELECT ra.department_id FROM room_assignment_at(bk.room_id, bk.starts_at, bk.ends_at, ${tz}) ra) AS "assignedDepartmentId",
+            bk.is_edt AS "isEdt",
+            CASE WHEN bk.status <> 'confirmed' THEN NULL
+                 WHEN bk.is_edt THEN CASE WHEN EXISTS (SELECT 1 FROM r2_call_events ce WHERE ce.booking_id = bk.id) THEN true
+                                          WHEN bk.starts_at <= now() THEN false ELSE NULL END
+                 WHEN bk.usage_status = 'used' OR EXISTS (SELECT 1 FROM booking_checkins ci WHERE ci.booking_id = bk.id) THEN true
+                 WHEN bk.usage_status = 'not_used' THEN false ELSE NULL END AS used
        FROM bookings bk
        JOIN rooms r ON r.id = bk.room_id
        JOIN users u ON u.id = bk.requester_id
@@ -70,7 +86,7 @@ export async function listMaintenanceEvents(db: Queryable, f: Filters): Promise<
     `tstzrange(rb.starts_at, ${effectiveEnd}, '[)') && tstzrange(${p.add(f.from)}::timestamptz, ${p.add(f.to)}::timestamptz, '[)')`,
     ...roomConditions(p, f),
   ];
-  if (f.departmentId) conds.push(`r.department_id = ${p.add(f.departmentId)}`);
+  if (f.departmentId) conds.push(assignedToDept(p, f, p.add(f.departmentId)));
   return query<CalendarRow>(
     db,
     `SELECT rb.id, 'maintenance' AS kind, rb.room_id AS "roomId", r.code AS "roomCode", r.building_id AS "buildingId",
@@ -91,7 +107,7 @@ export async function listMaintenanceEvents(db: Queryable, f: Filters): Promise<
 export async function listCalendarRooms(db: Queryable, f: Filters): Promise<RoomSummary[]> {
   const p = new SqlParams();
   const conds = roomConditions(p, f);
-  if (f.departmentId) conds.push(`r.department_id = ${p.add(f.departmentId)}`);
+  if (f.departmentId) conds.push(assignedToDept(p, f, p.add(f.departmentId)));
   return query<RoomSummary>(
     db,
     `SELECT ${ROOM_SUMMARY_COLUMNS} FROM rooms r JOIN buildings b ON b.id = r.building_id

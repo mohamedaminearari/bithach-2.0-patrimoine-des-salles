@@ -7,6 +7,14 @@
 // ---------------------------------------------------------------------------
 // Users & roles
 // ---------------------------------------------------------------------------
+/**
+ * CDC V2.0 profiles:
+ * - A1 `student` · A2 `teacher`
+ * - A3 `room_manager` (gestionnaire de salles de la faculté), `maintenance_manager` (responsable
+ *   maintenance), `ats` (agent de maintenance)
+ * - N1 `department_head` · N2 `faculty_head` (doyen / secrétaire général) · N3 `rectorate`
+ * - N4 `lab_director`
+ */
 export const USER_ROLES = [
   'student',
   'teacher',
@@ -15,11 +23,41 @@ export const USER_ROLES = [
   'faculty_head',
   'rectorate',
   'lab_director',
+  'room_manager',
+  'maintenance_manager',
 ] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 
-/** Roles that can hold a management scope over rooms (building, department, faculty, lab or global). */
-export const MANAGER_ROLES: readonly UserRole[] = [
+/** CDC profile code of each role (A1…N4). */
+export const ROLE_PROFILE: Record<UserRole, 'A1' | 'A2' | 'A3' | 'N1' | 'N2' | 'N3' | 'N4'> = {
+  student: 'A1',
+  teacher: 'A2',
+  room_manager: 'A3',
+  maintenance_manager: 'A3',
+  ats: 'A3',
+  department_head: 'N1',
+  faculty_head: 'N2',
+  rectorate: 'N3',
+  lab_director: 'N4',
+};
+
+/** Roles that may validate bookings (RG-03 room manager, N2 on their faculty, N3 everywhere) — matrix « Validation ». */
+export const MANAGER_ROLES: readonly UserRole[] = ['room_manager', 'department_head', 'faculty_head', 'rectorate'];
+
+/** Roles that may resolve priority arbitrations (room manager, N2 between departments, N3). */
+export const ARBITRATOR_ROLES: readonly UserRole[] = ['room_manager', 'department_head', 'faculty_head', 'rectorate'];
+
+/** Roles allowed to act on maintenance tickets (matrix « Maintenance — gestion » ✓; the agent works on assigned tickets). */
+export const MAINTENANCE_MANAGER_ROLES: readonly UserRole[] = ['maintenance_manager', 'ats', 'faculty_head', 'rectorate'];
+
+/** Roles allowed to qualify / plan / accept tickets (the agent only executes). */
+export const MAINTENANCE_SUPERVISOR_ROLES: readonly UserRole[] = ['maintenance_manager', 'faculty_head', 'rectorate'];
+
+/** Roles that may request a booking (RG-09: students never book). */
+export const BOOKING_ROLES: readonly UserRole[] = [
+  'teacher',
+  'room_manager',
+  'maintenance_manager',
   'ats',
   'department_head',
   'faculty_head',
@@ -27,16 +65,20 @@ export const MANAGER_ROLES: readonly UserRole[] = [
   'lab_director',
 ];
 
-/** Roles that may resolve priority arbitrations (each within its own scope). */
-export const ARBITRATOR_ROLES: readonly UserRole[] = ['department_head', 'faculty_head', 'rectorate'];
+/** Roles that may edit the space registry and inventory (matrix « Référentiel » ✓, within scope). */
+export const REGISTRY_EDITOR_ROLES: readonly UserRole[] = ['room_manager', 'faculty_head', 'rectorate'];
 
-/** Roles allowed to manage maintenance tickets (within their scope). */
-export const MAINTENANCE_MANAGER_ROLES: readonly UserRole[] = [
+/** Roles that may see the semester room assignment (matrix « Attribution » ✓ or ◎). */
+export const ASSIGNMENT_VIEWER_ROLES: readonly UserRole[] = ['room_manager', 'department_head', 'faculty_head', 'rectorate'];
+
+/** Roles that may see a dashboard (matrix « Tableaux de bord »: A3 ◎, N1/N2/N3 ✓). */
+export const DASHBOARD_ROLES: readonly UserRole[] = [
+  'room_manager',
+  'maintenance_manager',
   'ats',
   'department_head',
   'faculty_head',
   'rectorate',
-  'lab_director',
 ];
 
 // ---------------------------------------------------------------------------
@@ -46,6 +88,7 @@ export const ROOM_TYPES = [
   'lecture_hall',
   'tutorial_room',
   'teaching_lab',
+  'laboratory',
   'meeting_room',
   'videoconference_room',
   'sports_facility',
@@ -61,6 +104,7 @@ export const EQUIPMENT_CODES = [
   'air_conditioning',
   'network',
   'wheelchair_access',
+  'videoconference',
 ] as const;
 export type EquipmentCode = (typeof EQUIPMENT_CODES)[number];
 
@@ -76,17 +120,45 @@ export const BOOKING_STATUSES = [
 ] as const;
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
 
-/** Booking types, ordered by default priority (1 = highest). */
-export const BOOKING_TYPES = ['class', 'exam', 'event', 'meeting', 'free_use'] as const;
+/**
+ * Booking types (motifs), ordered by default priority outside exam periods (RG-08):
+ * cours > examens > manifestations > soutenances > réunions > rattrapages > utilisation libre.
+ */
+export const BOOKING_TYPES = ['class', 'exam', 'event', 'defense', 'meeting', 'makeup', 'free_use'] as const;
 export type BookingType = (typeof BOOKING_TYPES)[number];
 
 export const DEFAULT_BOOKING_PRIORITIES: Record<BookingType, number> = {
   class: 1,
   exam: 2,
   event: 3,
-  meeting: 4,
-  free_use: 5,
+  defense: 4,
+  meeting: 5,
+  makeup: 6,
+  free_use: 7,
 };
+
+/** Default ranks during exam periods (RG-08): examens > cours > le reste. */
+export const DEFAULT_EXAM_PERIOD_PRIORITIES: Record<BookingType, number> = {
+  exam: 1,
+  class: 2,
+  event: 3,
+  defense: 4,
+  meeting: 5,
+  makeup: 6,
+  free_use: 7,
+};
+
+/** RG-06: usage of a session, used for room type compatibility. */
+export const SESSION_KINDS = ['cm', 'td', 'tp', 'visio'] as const;
+export type SessionKind = (typeof SESSION_KINDS)[number];
+
+/** RG-11: declared / measured use of a booking. */
+export const BOOKING_USAGES = ['unknown', 'used', 'not_used'] as const;
+export type BookingUsage = (typeof BOOKING_USAGES)[number];
+
+/** V2 lifecycle shown to users: « déplacée » is a confirmed booking moved to another room. */
+export const BOOKING_LIFECYCLE_STATUSES = ['requested', 'confirmed', 'moved', 'refused', 'cancelled', 'pending_arbitration'] as const;
+export type BookingLifecycleStatus = (typeof BOOKING_LIFECYCLE_STATUSES)[number];
 
 /** Statuses that still represent an intention to occupy the room. */
 export const ACTIVE_BOOKING_STATUSES: readonly BookingStatus[] = [
@@ -146,8 +218,21 @@ export const OPEN_MAINTENANCE_STATUSES: readonly MaintenanceStatus[] = [
   'completed',
 ];
 
-export const MAINTENANCE_URGENCIES = ['low', 'medium', 'high', 'critical'] as const;
+/** RG-12 urgency scale: urgent 24 h, important 72 h, normal 7 days (configurable). */
+export const MAINTENANCE_URGENCIES = ['urgent', 'important', 'normal'] as const;
 export type MaintenanceUrgency = (typeof MAINTENANCE_URGENCIES)[number];
+
+/** Pre-V2 urgency values still accepted on input and mapped to the V2 scale. */
+export const LEGACY_URGENCY_MAP: Record<'low' | 'medium' | 'high' | 'critical', MaintenanceUrgency> = {
+  low: 'normal',
+  medium: 'normal',
+  high: 'important',
+  critical: 'urgent',
+};
+
+/** Risk level of a condition-assessment finding (former urgency scale). */
+export const RISK_LEVELS = ['low', 'medium', 'high', 'critical'] as const;
+export type RiskLevel = (typeof RISK_LEVELS)[number];
 
 export const MAINTENANCE_CATEGORIES = [
   'hvac',
@@ -182,9 +267,16 @@ export type InterventionStatus = (typeof INTERVENTION_STATUSES)[number];
 // ---------------------------------------------------------------------------
 // Notifications
 // ---------------------------------------------------------------------------
+/**
+ * In-app notification types. The V2.0 events (M7 table) and their recipients are listed in
+ * `NOTIFICATION_EVENTS` (packages/shared/src/v2/constants.ts). Legacy types are kept so that
+ * stored notifications remain readable.
+ */
 export const NOTIFICATION_TYPES = [
+  'assignment_published',
   'booking_confirmed',
   'booking_requested',
+  'booking_reminder',
   'booking_refused',
   'booking_cancelled',
   'booking_relocated',
@@ -193,6 +285,10 @@ export const NOTIFICATION_TYPES = [
   'arbitration_resolved',
   'booking_affected_by_maintenance',
   'maintenance_reported',
+  'maintenance_planned',
+  'maintenance_closed',
+  'maintenance_escalated',
+  'maintenance_recurrent',
   'maintenance_updated',
   'maintenance_reminder',
 ] as const;
@@ -233,6 +329,15 @@ export const ERROR_CODES = {
   BOOKING_IN_PAST: 'BOOKING_IN_PAST',
   INSUFFICIENT_NOTICE: 'INSUFFICIENT_NOTICE',
   OUTSIDE_OPENING_HOURS: 'OUTSIDE_OPENING_HOURS',
+  CALENDAR_CLOSED: 'CALENDAR_CLOSED',
+  ROOM_TYPE_INCOMPATIBLE: 'ROOM_TYPE_INCOMPATIBLE',
+  BOOKING_TOO_FAR: 'BOOKING_TOO_FAR',
+  STUDENT_CANNOT_BOOK: 'STUDENT_CANNOT_BOOK',
+  ASSIGNMENT_SCOPE: 'ASSIGNMENT_SCOPE',
+  NO_PUBLISHED_ASSIGNMENT: 'NO_PUBLISHED_ASSIGNMENT',
+  RAMADAN_TIMETABLE: 'RAMADAN_TIMETABLE',
+  IDEMPOTENCY_CONFLICT: 'IDEMPOTENCY_CONFLICT',
+  DEMO_CLOCK_DISABLED: 'DEMO_CLOCK_DISABLED',
   SERIES_TOO_LONG: 'SERIES_TOO_LONG',
   QR_TOKEN_INVALID: 'QR_TOKEN_INVALID',
   CHECKIN_REFUSED: 'CHECKIN_REFUSED',

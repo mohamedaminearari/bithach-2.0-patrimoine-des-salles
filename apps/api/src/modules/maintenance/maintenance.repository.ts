@@ -1,4 +1,7 @@
 import type {
+  BookingType,
+  SessionKind,
+  MaintenanceUrgency,
   Attachment,
   Intervention,
   MaintenanceListQuery,
@@ -21,10 +24,14 @@ const SUMMARY_COLUMNS = `
   ${userJson('ru')} AS reporter, ${userJson('au')} AS "assignedTo",
   (SELECT count(*) FROM attachments a WHERE a.ticket_id = t.id)::int AS "attachmentCount",
   (SELECT min(i.scheduled_start) FROM interventions i WHERE i.ticket_id = t.id AND i.status IN ('scheduled', 'in_progress')) AS "nextInterventionStart",
+  t.due_at AS "dueAt", (t.status IN ('reported', 'qualified', 'planned', 'in_progress') AND app_now() > t.due_at) AS overdue,
+  t.escalation_level AS "escalationLevel", t.is_recurrent AS "isRecurrent", t.is_blocking AS "isBlocking",
+  t.final_cost AS "finalCost",
   t.created_at AS "createdAt", t.updated_at AS "updatedAt"`;
 
 const DETAIL_COLUMNS = `${SUMMARY_COLUMNS},
   t.description, e.code AS "equipmentCode", t.provider_name AS "providerName", t.provider_contact AS "providerContact",
+  CASE WHEN ia.id IS NULL THEN NULL ELSE json_build_object('id', ia.id, 'inventoryNumber', ia.inventory_number, 'designation', ia.designation) END AS "inventoryAsset",
   t.quote_amount AS "quoteAmount", t.quote_reference AS "quoteReference", t.quote_approved AS "quoteApproved",
   t.resolution_notes AS "resolutionNotes", t.cancellation_reason AS "cancellationReason",
   t.qualified_at AS "qualifiedAt", t.planned_at AS "plannedAt", t.started_at AS "startedAt",
@@ -37,9 +44,11 @@ const FROM = `
   JOIN users ru ON ru.id = t.reporter_id
   LEFT JOIN users au ON au.id = t.assigned_to_id
   LEFT JOIN users acc ON acc.id = t.accepted_by_id
-  LEFT JOIN equipment e ON e.id = t.equipment_id`;
+  LEFT JOIN equipment e ON e.id = t.equipment_id
+  LEFT JOIN inventory_assets ia ON ia.id = t.inventory_asset_id`;
 
-const URGENCY_ORDER = `array_position(ARRAY['critical','high','medium','low']::text[], t.urgency::text)`;
+const URGENCY_ORDER = `array_position(ARRAY['urgent','important','normal']::text[], t.urgency::text)`;
+const OPEN = `t.status IN ('reported', 'qualified', 'planned', 'in_progress')`;
 const STATUS_ORDER = `array_position(ARRAY['reported','qualified','planned','in_progress','completed','accepted','cancelled']::text[], t.status::text)`;
 
 export async function listTickets(
@@ -54,6 +63,8 @@ export async function listTickets(
   else conds.push(`(t.reporter_id = ${me} OR t.assigned_to_id = ${me} OR ${visibility.scopeSql(p)})`);
   if (q.status?.length) conds.push(`t.status = ANY(${p.add(q.status)}::maintenance_status[])`);
   if (q.urgency?.length) conds.push(`t.urgency = ANY(${p.add(q.urgency)}::maintenance_urgency[])`);
+  if (q.overdue) conds.push(`(${OPEN} AND app_now() > t.due_at)`);
+  if (q.recurrent) conds.push('t.is_recurrent');
   if (q.roomId) conds.push(`t.room_id = ${p.add(q.roomId)}`);
   if (q.buildingId) conds.push(`r.building_id = ${p.add(q.buildingId)}`);
   if (q.q) {
@@ -68,6 +79,8 @@ export async function listTickets(
     updatedAt: `t.updated_at ${dir}`,
     urgency: `${URGENCY_ORDER} ${dir === 'DESC' ? 'ASC' : 'DESC'}, t.created_at DESC`,
     status: `${STATUS_ORDER} ${dir}, t.created_at DESC`,
+    // TB-02: overdue tickets first, then by deadline.
+    dueAt: `(${OPEN} AND app_now() > t.due_at) DESC, t.due_at ${dir === 'DESC' ? 'ASC' : 'DESC'}`,
   }[q.sort];
   const limit = p.add(q.pageSize);
   const offset = p.add((q.page - 1) * q.pageSize);
@@ -81,7 +94,7 @@ export async function listTickets(
 
 export type TicketDetailRow = Omit<
   MaintenanceTicket,
-  'interventions' | 'attachments' | 'events' | 'affectedBookings' | 'canManage'
+  'interventions' | 'attachments' | 'events' | 'affectedBookings' | 'canManage' | 'canSupervise' | 'canWork'
 >;
 
 export async function findTicket(db: Queryable, id: string): Promise<TicketDetailRow | null> {
@@ -105,10 +118,19 @@ export interface TicketCore {
   title: string;
   status: MaintenanceStatus;
   progressPercent: number;
+  urgency: MaintenanceUrgency;
+  dueAt: Date;
+  createdAt: Date;
+  escalationLevel: number;
+  isBlocking: boolean;
+  isRecurrent: boolean;
+  finalCost: number | null;
 }
 
 const CORE = `id, ticket_number AS "ticketNumber", room_id AS "roomId", reporter_id AS "reporterId",
-  assigned_to_id AS "assignedToId", title, status, progress_percent AS "progressPercent"`;
+  assigned_to_id AS "assignedToId", title, status, progress_percent AS "progressPercent", urgency, due_at AS "dueAt",
+  created_at AS "createdAt", escalation_level AS "escalationLevel", is_blocking AS "isBlocking",
+  is_recurrent AS "isRecurrent", final_cost AS "finalCost"`;
 
 export async function getTicketCore(db: Queryable, id: string, forUpdate = false): Promise<TicketCore | null> {
   return queryOne<TicketCore>(db, `SELECT ${CORE} FROM maintenance_tickets WHERE id = $1 ${forUpdate ? 'FOR UPDATE' : ''}`, [id]);
@@ -120,10 +142,10 @@ export async function insertTicket(
 ): Promise<TicketCore> {
   const row = await queryOne<TicketCore>(
     db,
-    `INSERT INTO maintenance_tickets (room_id, reporter_id, title, description, urgency, category, equipment_id)
-     VALUES ($1, $2, $3, $4, $5, $6, (SELECT id FROM equipment WHERE code = $7))
+    `INSERT INTO maintenance_tickets (room_id, reporter_id, title, description, urgency, category, equipment_id, inventory_asset_id)
+     VALUES ($1, $2, $3, $4, $5, $6, (SELECT id FROM equipment WHERE code = $7), $8)
      RETURNING ${CORE}`,
-    [input.roomId, input.reporterId, input.title, input.description, input.urgency, input.category, input.equipmentCode ?? null],
+    [input.roomId, input.reporterId, input.title, input.description, input.urgency, input.category, input.equipmentCode ?? null, input.inventoryAssetId ?? null],
   );
   return row!;
 }
@@ -142,6 +164,8 @@ const UPDATABLE: Record<string, string> = {
   progressPercent: 'progress_percent',
   resolutionNotes: 'resolution_notes',
   cancellationReason: 'cancellation_reason',
+  isBlocking: 'is_blocking',
+  finalCost: 'final_cost',
 };
 
 const STATUS_TIMESTAMP: Partial<Record<MaintenanceStatus, string>> = {
@@ -304,14 +328,18 @@ export async function releaseTicketBlocks(db: Queryable, ticketId: string): Prom
 export async function flagAffectedBookings(
   db: Queryable,
   input: { roomId: string; ticketId: string; startsAt: string; endsAt: string },
-): Promise<{ id: string; requesterId: string; title: string; startsAt: Date; endsAt: Date; headcount: number; requiredEquipment: string[] }[]> {
+): Promise<{
+  id: string; requesterId: string; title: string; startsAt: Date; endsAt: Date; headcount: number; requiredEquipment: string[];
+  departmentId: string | null; isEdt: boolean; bookingType: BookingType; sessionKind: SessionKind | null;
+}[]> {
   return query(
     db,
     `UPDATE bookings SET flagged_ticket_id = $2, flagged_at = now()
       WHERE room_id = $1 AND status IN ('requested', 'confirmed', 'pending_arbitration')
         AND period && tstzrange($3::timestamptz, $4::timestamptz, '[)')
       RETURNING id, requester_id AS "requesterId", title, starts_at AS "startsAt", ends_at AS "endsAt", headcount,
-                required_equipment AS "requiredEquipment"`,
+                required_equipment AS "requiredEquipment", department_id AS "departmentId", is_edt AS "isEdt",
+                booking_type AS "bookingType", session_kind AS "sessionKind"`,
     [input.roomId, input.ticketId, input.startsAt, input.endsAt],
   );
 }
@@ -397,4 +425,64 @@ export async function findAttachment(db: Queryable, id: string): Promise<Attachm
     `SELECT ${ATTACHMENT_COLUMNS} FROM attachments a LEFT JOIN users u ON u.id = a.uploaded_by_id WHERE a.id = $1`,
     [id],
   );
+}
+
+// ---------------------------------------------------------------------------
+// RG-13: recurrence and escalation
+// ---------------------------------------------------------------------------
+/** Breakdowns declared on a room within the window (cancelled tickets excluded), including the new one. */
+export async function countRecentBreakdowns(db: Queryable, roomId: string, windowDays: number): Promise<number> {
+  const row = await queryOne<{ n: number }>(
+    db,
+    `SELECT count(*)::int AS n FROM maintenance_tickets
+      WHERE room_id = $1 AND status <> 'cancelled' AND created_at > app_now() - make_interval(days => $2::int)`,
+    [roomId, windowDays],
+  );
+  return row?.n ?? 0;
+}
+
+export interface EscalationCandidate {
+  id: string;
+  ticketNumber: string;
+  title: string;
+  roomId: string;
+  roomCode: string;
+  facultyId: string | null;
+  urgency: MaintenanceUrgency;
+  dueAt: Date;
+  createdAt: Date;
+  escalationLevel: number;
+  /** Level the ticket must reach at the application clock (1 = deadline exceeded, 2 = doubled). */
+  targetLevel: number;
+}
+
+export async function findEscalations(db: Queryable): Promise<EscalationCandidate[]> {
+  return query<EscalationCandidate>(
+    db,
+    `SELECT * FROM (
+       SELECT t.id, t.ticket_number AS "ticketNumber", t.title, r.id AS "roomId", r.code AS "roomCode", b.faculty_id AS "facultyId",
+              t.urgency, t.due_at AS "dueAt", t.created_at AS "createdAt", t.escalation_level AS "escalationLevel",
+              CASE WHEN app_now() > t.created_at + 2 * (t.due_at - t.created_at) THEN 2
+                   WHEN app_now() > t.due_at THEN 1 ELSE 0 END AS "targetLevel"
+         FROM maintenance_tickets t JOIN rooms r ON r.id = t.room_id JOIN buildings b ON b.id = r.building_id
+        WHERE ${OPEN}
+     ) x WHERE x."targetLevel" > x."escalationLevel"
+     ORDER BY x."dueAt"`,
+  );
+}
+
+export async function setEscalationLevel(db: Queryable, id: string, level: number): Promise<void> {
+  await db.query('UPDATE maintenance_tickets SET escalation_level = $2, escalated_at = app_now() WHERE id = $1', [id, level]);
+}
+
+/** MA-07: interventions and cumulative cost of a room (final cost, else approved quote). */
+export async function roomCostSummary(db: Queryable, roomId: string): Promise<{ tickets: number; closed: number; totalCost: number }> {
+  const row = await queryOne<{ tickets: number; closed: number; totalCost: number }>(
+    db,
+    `SELECT count(*)::int AS tickets, count(*) FILTER (WHERE status = 'accepted')::int AS closed,
+            COALESCE(sum(COALESCE(final_cost, CASE WHEN quote_approved THEN quote_amount END)) FILTER (WHERE status <> 'cancelled'), 0)::float AS "totalCost"
+       FROM maintenance_tickets WHERE room_id = $1`,
+    [roomId],
+  );
+  return row ?? { tickets: 0, closed: 0, totalCost: 0 };
 }

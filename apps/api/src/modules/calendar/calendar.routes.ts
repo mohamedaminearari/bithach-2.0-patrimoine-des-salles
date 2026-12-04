@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { REPORT_VIEWER_ROLES } from '@r13/shared';
 import { calendarQuerySchema, occupancyReportQuerySchema } from '@r13/shared';
 import { authenticate } from '../../middleware/authenticate';
 import { authorize } from '../../middleware/authorize';
@@ -15,7 +16,7 @@ calendarRouter.get('/buildings/:id', validate({ params: idParam, query: calendar
 export const reportsRouter = Router();
 reportsRouter.get(
   '/occupancy',
-  authorize('rectorate', 'faculty_head', 'department_head', 'ats', 'lab_director'),
+  authorize(...REPORT_VIEWER_ROLES),
   validate({ query: occupancyReportQuerySchema }),
   controller.occupancyReport,
 );

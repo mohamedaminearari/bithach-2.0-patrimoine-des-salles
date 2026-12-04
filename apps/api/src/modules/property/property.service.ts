@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import {
   ERROR_CODES,
   MANAGER_ROLES,
+  PROPERTY_MANAGER_ROLES,
   type AssessmentCreateInput,
   type AssessmentUpdateInput,
   type BuildingAssessment,
@@ -21,6 +22,7 @@ import {
   type PropertyFloor,
   type PropertyTree,
   type PropertyTreeBuilding,
+  LEGACY_URGENCY_MAP,
 } from '@r13/shared';
 import { pool, withTransaction } from '../../config/database';
 import { CACHE_KEYS, cacheInvalidate } from '../../config/redis';
@@ -44,7 +46,8 @@ const EXTENSIONS: Record<string, string> = {
 };
 
 const iso = (d: Date | string | null) => (d ? new Date(d).toISOString() : null);
-const isManager = (user: RequestUser) => MANAGER_ROLES.includes(user.role);
+/** Staff with a property scope (registry editors, maintenance staff, department heads read-only). */
+const isManager = (user: RequestUser) => MANAGER_ROLES.includes(user.role) || PROPERTY_MANAGER_ROLES.includes(user.role);
 /** Plans may reveal building layouts: students do not see property documents. */
 const canViewDocuments = (user: RequestUser) => user.role !== 'student';
 
@@ -440,7 +443,7 @@ export async function createTicketFromFinding(
       description: [finding.description, finding.recommendedAction ? `Action recommandée : ${finding.recommendedAction}` : null, `Constat issu de l'état des lieux ${row.year} (${row.building.code}).`]
         .filter(Boolean)
         .join('\n\n'),
-      urgency: input.urgency ?? (finding.risk as MaintenanceUrgency),
+      urgency: input.urgency ?? LEGACY_URGENCY_MAP[finding.risk as keyof typeof LEGACY_URGENCY_MAP],
       category: finding.category as MaintenanceCategory,
     },
     [],

@@ -1,5 +1,7 @@
-import { Router } from 'express';
-import { ARBITRATOR_ROLES, MANAGER_ROLES } from '@r13/shared';
+import { Router, type NextFunction, type Request, type Response } from 'express';
+import { ERROR_CODES } from '@r13/shared';
+import { AppError } from '../../shared/errors';
+import { ARBITRATOR_ROLES, BOOKING_ROLES, MANAGER_ROLES, bookingUsageSchema } from '@r13/shared';
 import { authenticate } from '../../middleware/authenticate';
 import { authorize, humanOnly } from '../../middleware/authorize';
 import { idParam, validate } from '../../middleware/validate';
@@ -16,6 +18,13 @@ import {
   bookingRefuseSchema,
   bookingRelocateSchema,
 } from './bookings.validation';
+
+function rejectStudents(req: Request, _res: Response, next: NextFunction) {
+  if (req.user?.role === 'student') {
+    return next(new AppError(403, ERROR_CODES.STUDENT_CANNOT_BOOK, 'Les étudiants ne réservent pas de salle (RG-09)', { rule: 'RG-09' }));
+  }
+  next();
+}
 
 export const bookingsRouter = Router();
 bookingsRouter.use(authenticate);
@@ -36,7 +45,8 @@ bookingsRouter.get(
   validate({ params: idParam }),
   controller.getArbitration,
 );
-bookingsRouter.post('/', humanOnly, validate({ body: bookingCreateSchema }), controller.create);
+// RG-09 / RE-01: students never book (the service also enforces it for every channel).
+bookingsRouter.post('/', humanOnly, rejectStudents, authorize(...BOOKING_ROLES), validate({ body: bookingCreateSchema }), controller.create);
 
 bookingsRouter.get('/:id', validate({ params: idParam }), controller.getById);
 bookingsRouter.get('/:id/alternatives', validate({ params: idParam, query: alternativesQuerySchema }), controller.alternatives);
@@ -60,3 +70,4 @@ bookingsRouter.post(
   controller.arbitrate,
 );
 bookingsRouter.post('/:id/relocate', validate({ params: idParam, body: bookingRelocateSchema }), controller.relocate);
+bookingsRouter.post('/:id/usage', humanOnly, validate({ params: idParam, body: bookingUsageSchema }), controller.declareUsage);

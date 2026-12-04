@@ -10,15 +10,17 @@ beforeEach(async () => {
 describe('room search', () => {
   it('filters by capacity, equipment and availability window', async () => {
     const teacher = await as(fx.users.teacher.email);
+    const head = await as(fx.users.headInfo.email);
     const s = slot(3, 8);
-    await teacher.post('/api/v1/bookings', booking(fx.rooms.td1, s));
+    // Confirmed by the department head (self-validated, RG-03); a pending request does not block the slot.
+    expect((await head.post('/api/v1/bookings', booking(fx.rooms.td1, s))).status).toBe(201);
 
     const res = await teacher.get(
       `/api/v1/rooms?minCapacity=40&equipment=projector&availableFrom=${encodeURIComponent(s.startsAt)}&availableTo=${encodeURIComponent(s.endsAt)}&pageSize=50`,
     );
     expect(res.status).toBe(200);
     const byCode = Object.fromEntries(res.body.data.map((r: { code: string; isAvailable: boolean }) => [r.code, r.isAvailable]));
-    expect(Object.keys(byCode).sort()).toEqual(['A-101', 'A-102', 'A-103', 'A-AMPHI', 'B-201', 'B-202']);
+    expect(Object.keys(byCode).sort()).toEqual(['A-101', 'A-102', 'A-103', 'A-AMPHI', 'B-201', 'B-202', 'R-AUDI']);
     expect(byCode['A-101']).toBe(false);
     expect(byCode['A-102']).toBe(true);
 
@@ -30,16 +32,21 @@ describe('room search', () => {
 });
 
 describe('booking validation rules', () => {
-  it('confirms a valid class booking immediately', async () => {
-    const teacher = await as(fx.users.teacher.email);
-    const res = await teacher.post('/api/v1/bookings', booking(fx.rooms.td1, slot(2, 8), { requiredEquipment: ['projector'] }));
+  it('confirms immediately when the requester is the room manager; otherwise waits for validation (RG-09)', async () => {
+    const head = await as(fx.users.headInfo.email);
+    const res = await head.post('/api/v1/bookings', booking(fx.rooms.td1, slot(2, 8), { requiredEquipment: ['projector'] }));
     expect(res.status).toBe(201);
     expect(res.body.data.outcome).toBe('confirmed');
     expect(res.body.data.booking.status).toBe('confirmed');
+
+    const teacher = await as(fx.users.teacher.email);
+    const pending = await teacher.post('/api/v1/bookings', booking(fx.rooms.td2, slot(2, 8), { bookingType: 'meeting' }));
+    expect(pending.status).toBe(202);
+    expect(pending.body.data.outcome).toBe('requested');
   });
 
   it('rejects headcount above the maximum capacity', async () => {
-    const teacher = await as(fx.users.teacher.email);
+    const teacher = await as(fx.users.headInfo.email);
     const res = await teacher.post('/api/v1/bookings', booking(fx.rooms.td2, slot(2, 8), { headcount: 43 }));
     expect(res.status).toBe(422);
     expect(res.body.error.code).toBe('CAPACITY_EXCEEDED');
@@ -51,11 +58,12 @@ describe('booking validation rules', () => {
   });
 
   it('rejects missing equipment and proposes equipped rooms', async () => {
-    const teacher = await as(fx.users.teacher.email);
+    const teacher = await as(fx.users.headInfo.email);
     const res = await teacher.post('/api/v1/bookings', booking(fx.rooms.td2, slot(2, 8), { requiredEquipment: ['air_conditioning'] }));
     expect(res.status).toBe(422);
     expect(res.body.error.code).toBe('EQUIPMENT_MISSING');
     expect(res.body.error.details.missing).toEqual(['air_conditioning']);
+    expect(res.body.error.details.rule).toBe('RG-06');
     for (const alt of res.body.error.details.alternatives.filter((a: { kind: string }) => a.kind === 'other_room')) {
       expect(['A-101', 'B-202']).toContain(alt.room.code);
     }
@@ -65,9 +73,17 @@ describe('booking validation rules', () => {
     const student = await as(fx.users.student.email);
     const cls = await student.post('/api/v1/bookings', booking(fx.rooms.td1, slot(2, 8)));
     expect(cls.status).toBe(403);
-    expect(cls.body.error.code).toBe('BOOKING_TYPE_NOT_ALLOWED');
+    expect(cls.body.error.code).toBe('STUDENT_CANNOT_BOOK');
+    const studentMeeting = await student.post('/api/v1/bookings', booking(fx.rooms.td1, slot(2, 8), { bookingType: 'free_use', headcount: 5 }));
+    expect(studentMeeting.status).toBe(403);
 
-    const teacher = await as(fx.users.teacher.email);
+    // The maintenance agent may book a meeting but not an exam (rule allowed roles).
+    const ats = await as(fx.users.ats.email);
+    const exam = await ats.post('/api/v1/bookings', booking(fx.rooms.td1, slot(2, 8), { bookingType: 'exam' }));
+    expect(exam.status).toBe(403);
+    expect(exam.body.error.code).toBe('BOOKING_TYPE_NOT_ALLOWED');
+
+    const teacher = await as(fx.users.headInfo.email);
     const tooLong = await teacher.post('/api/v1/bookings', booking(fx.rooms.td1, slot(2, 7, 5 * 60)));
     expect(tooLong.status).toBe(422);
     expect(tooLong.body.error.code).toBe('DURATION_EXCEEDED');
@@ -92,12 +108,12 @@ describe('booking validation rules', () => {
 
 describe('conflicts and alternatives', () => {
   it('detects a conflict and suggests at least 3 compatible alternatives', async () => {
+    const head = await as(fx.users.headInfo.email);
     const teacher = await as(fx.users.teacher.email);
-    const student = await as(fx.users.student.email);
     const s = slot(4, 8);
-    expect((await teacher.post('/api/v1/bookings', booking(fx.rooms.td1, s, { headcount: 40, requiredEquipment: ['projector'] }))).status).toBe(201);
+    expect((await head.post('/api/v1/bookings', booking(fx.rooms.td1, s, { headcount: 40, requiredEquipment: ['projector'] }))).status).toBe(201);
 
-    const res = await student.post('/api/v1/bookings', booking(fx.rooms.td1, s, { bookingType: 'free_use', headcount: 10, title: 'Révisions' }));
+    const res = await teacher.post('/api/v1/bookings', booking(fx.rooms.td1, s, { bookingType: 'meeting', headcount: 10, title: 'Réunion pédagogique' }));
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe('BOOKING_CONFLICT');
     expect(res.body.error.details.conflicts).toHaveLength(1);
@@ -110,10 +126,12 @@ describe('conflicts and alternatives', () => {
       expect(a.room.id).not.toBe(fx.rooms.td1);
       expect(a.room.capacity).toBeGreaterThanOrEqual(10);
     }
+    // RE-03: rooms of the requester's department come first.
+    expect(alternatives[0].inRequesterScope).toBe(true);
   });
 
   it('allows back-to-back bookings (half-open intervals)', async () => {
-    const teacher = await as(fx.users.teacher.email);
+    const teacher = await as(fx.users.headInfo.email);
     const first = slot(5, 8);
     const second = { startsAt: first.endsAt, endsAt: new Date(new Date(first.endsAt).getTime() + 3600_000).toISOString() };
     expect((await teacher.post('/api/v1/bookings', booking(fx.rooms.td1, first))).status).toBe(201);
@@ -136,32 +154,48 @@ describe('conflicts and alternatives', () => {
 });
 
 describe('approval workflow, cancellation and history', () => {
-  it('free use by a student requires approval by a manager in scope', async () => {
-    const student = await as(fx.users.student.email);
+  it('a teacher request is validated by the room manager of RG-03 only', async () => {
+    const teacher = await as(fx.users.teacher.email);
     const s = slot(3, 13);
-    const created = await student.post('/api/v1/bookings', booking(fx.rooms.td1, s, { bookingType: 'free_use', headcount: 8 }));
+    const created = await teacher.post('/api/v1/bookings', booking(fx.rooms.td1, s, { bookingType: 'defense', headcount: 8, title: 'Soutenance M2' }));
     expect(created.status).toBe(202);
     expect(created.body.data.outcome).toBe('requested');
     const id = created.body.data.booking.id;
+    // RG-03: A-101 is assigned to INFO → only its department head (or N2 / N3) validates.
+    const notified = await pool.query(`SELECT user_id FROM notifications WHERE type = 'booking_requested' AND data->>'bookingId' = $1`, [id]);
+    expect(notified.rows.map((r) => r.user_id)).toEqual([fx.users.headInfo.id]);
 
-    // ATS of building B cannot approve a room of building A.
-    const atsB = await as(fx.users.atsB.email);
-    expect((await atsB.post(`/api/v1/bookings/${id}/approve`, {})).status).toBe(403);
-    const ats = await as(fx.users.ats.email);
-    const approved = await ats.post(`/api/v1/bookings/${id}/approve`, { note: 'OK' });
+    for (const email of [fx.users.ats.email, fx.users.labDirector.email, fx.users.headMath.email, fx.users.roomManager.email]) {
+      expect((await (await as(email)).post(`/api/v1/bookings/${id}/approve`, {})).status).toBe(403);
+    }
+    const head = await as(fx.users.headInfo.email);
+    const approved = await head.post(`/api/v1/bookings/${id}/approve`, { note: 'OK' });
     expect(approved.status).toBe(200);
     expect(approved.body.data.status).toBe('confirmed');
 
-    const notifications = await pool.query(`SELECT type FROM notifications WHERE user_id = $1`, [fx.users.student.id]);
+    const notifications = await pool.query(`SELECT type FROM notifications WHERE user_id = $1`, [fx.users.teacher.id]);
     expect(notifications.rows.map((r) => r.type)).toContain('booking_confirmed');
+    const audit = await pool.query(`SELECT actor_id, reason, before_state, after_state FROM audit_logs WHERE action = 'booking.approved' AND entity_id = $1`, [id]);
+    expect(audit.rows[0]).toMatchObject({ actor_id: fx.users.headInfo.id, reason: 'OK', before_state: { status: 'requested' }, after_state: { status: 'confirmed' } });
 
-    const detail = await student.get(`/api/v1/bookings/${id}`);
+    const detail = await teacher.get(`/api/v1/bookings/${id}`);
     expect(detail.body.data.history.map((h: { toStatus: string }) => h.toStatus)).toEqual(['requested', 'confirmed']);
   });
 
+  it('an unassigned faculty room is validated by the faculty room manager (RG-03)', async () => {
+    const teacher = await as(fx.users.teacher.email);
+    const created = await teacher.post('/api/v1/bookings', booking(fx.rooms.td5, slot(3, 13), { bookingType: 'meeting', headcount: 8 }));
+    expect(created.status).toBe(202);
+    const id = created.body.data.booking.id;
+    expect((await (await as(fx.users.headInfo.email)).post(`/api/v1/bookings/${id}/approve`, {})).status).toBe(403);
+    expect((await (await as(fx.users.otherRoomManager.email)).post(`/api/v1/bookings/${id}/approve`, {})).status).toBe(403);
+    const approved = await (await as(fx.users.roomManager.email)).post(`/api/v1/bookings/${id}/approve`, {});
+    expect(approved.status).toBe(200);
+  });
+
   it('refusal requires a reason and notifies the requester', async () => {
-    const student = await as(fx.users.student.email);
-    const created = await student.post('/api/v1/bookings', booking(fx.rooms.td1, slot(3, 14), { bookingType: 'free_use', headcount: 8 }));
+    const student = await as(fx.users.teacher.email);
+    const created = await student.post('/api/v1/bookings', booking(fx.rooms.td1, slot(3, 14), { bookingType: 'meeting', headcount: 8 }));
     const id = created.body.data.booking.id;
     const headInfo = await as(fx.users.headInfo.email);
     expect((await headInfo.post(`/api/v1/bookings/${id}/refuse`, {})).status).toBe(400);
@@ -179,12 +213,12 @@ describe('approval workflow, cancellation and history', () => {
     const cancelled = await teacher.patch(`/api/v1/bookings/${id}/cancel`, { reason: 'Cours déplacé' });
     expect(cancelled.status).toBe(200);
     expect(cancelled.body.data.status).toBe('cancelled');
-    // The slot is free again.
-    expect((await other.post('/api/v1/bookings', booking(fx.rooms.td1, slot(3, 9)))).status).toBe(201);
+    // RE-06: the slot is free again immediately.
+    expect((await (await as(fx.users.headInfo.email)).post('/api/v1/bookings', booking(fx.rooms.td1, slot(3, 9)))).status).toBe(201);
   });
 
-  it('relocates a booking to a compatible free room', async () => {
-    const teacher = await as(fx.users.teacher.email);
+  it('relocates a booking to a compatible free room (status « déplacée »)', async () => {
+    const teacher = await as(fx.users.headInfo.email);
     const s = slot(3, 10);
     const created = await teacher.post('/api/v1/bookings', booking(fx.rooms.td1, s, { requiredEquipment: ['projector'] }));
     const id = created.body.data.booking.id;
@@ -193,5 +227,7 @@ describe('approval workflow, cancellation and history', () => {
     const moved = await teacher.post(`/api/v1/bookings/${id}/relocate`, { roomId: fx.rooms.td2 });
     expect(moved.status).toBe(200);
     expect(moved.body.data.room.code).toBe('A-102');
+    expect(moved.body.data.lifecycleStatus).toBe('moved');
+    expect(moved.body.data.movedFromRoomCode).toBe('A-101');
   });
 });

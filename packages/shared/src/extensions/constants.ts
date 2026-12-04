@@ -38,7 +38,8 @@ export type CheckinRefusalReason = (typeof CHECKIN_REFUSAL_REASONS)[number];
 // M7 — Monthly occupancy analytics
 // ---------------------------------------------------------------------------
 /** Roles allowed to read occupancy analytics (each within its own room scope). */
-export const REPORT_VIEWER_ROLES: readonly UserRole[] = ['rectorate', 'faculty_head', 'department_head', 'ats', 'lab_director'];
+/** Occupancy reports and exports (matrix « Tableaux de bord »: A3 ◎, N1/N2/N3 ✓; N4 ✗). */
+export const REPORT_VIEWER_ROLES: readonly UserRole[] = ['rectorate', 'faculty_head', 'department_head', 'room_manager'];
 /** A room below this monthly booked occupancy rate is reported as under-utilized. */
 export const UNDERUTILIZED_THRESHOLD = 0.2;
 
@@ -46,7 +47,7 @@ export const UNDERUTILIZED_THRESHOLD = 0.2;
 // M8 — Property registry and condition assessments
 // ---------------------------------------------------------------------------
 /** Roles with a building-level scope (registry metadata, documents, assessments, contracts). */
-export const PROPERTY_MANAGER_ROLES: readonly UserRole[] = ['ats', 'faculty_head', 'rectorate'];
+export const PROPERTY_MANAGER_ROLES: readonly UserRole[] = ['ats', 'maintenance_manager', 'room_manager', 'faculty_head', 'rectorate'];
 
 export const PROPERTY_DOCUMENT_KINDS = ['building_plan', 'floor_plan', 'technical', 'report', 'other'] as const;
 export type PropertyDocumentKind = (typeof PROPERTY_DOCUMENT_KINDS)[number];

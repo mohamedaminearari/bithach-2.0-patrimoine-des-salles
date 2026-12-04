@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { pool } from '../src/config/database';
-import { as, booking, resetDatabase, slot, type Fixture } from './helpers';
+import { as, booking, confirmedBooking, resetDatabase, slot, type Fixture } from './helpers';
 
 let fx: Fixture;
 beforeEach(async () => {
@@ -8,13 +8,12 @@ beforeEach(async () => {
 });
 
 async function meetingThenExam(examRequester = fx.users.teacher2.email) {
-  const meetingOwner = await as(fx.users.teacher.email);
   const s = slot(5, 13);
-  const meeting = await meetingOwner.post('/api/v1/bookings', booking(fx.rooms.td1, s, { bookingType: 'meeting', headcount: 15, title: 'Réunion pédagogique' }));
-  expect(meeting.status).toBe(201);
+  // Meeting of an INFO teacher, validated by the INFO department head (RG-03).
+  const meetingId = await confirmedBooking(fx.users.teacher.email, fx.users.headInfo.email, booking(fx.rooms.td1, s, { bookingType: 'meeting', headcount: 15, title: 'Réunion pédagogique' }));
   const examClient = await as(examRequester);
-  const exam = await examClient.post('/api/v1/bookings', booking(fx.rooms.td1, s, { bookingType: 'exam', headcount: 38, title: 'Examen Analyse' }));
-  return { meetingId: meeting.body.data.booking.id as string, exam };
+  const exam = await examClient.post('/api/v1/bookings', booking(fx.rooms.td1, s, { bookingType: 'exam', headcount: 20, title: 'Examen Analyse' }));
+  return { meetingId, exam };
 }
 
 describe('priority arbitration', () => {
@@ -27,21 +26,19 @@ describe('priority arbitration', () => {
     const meeting = await pool.query(`SELECT status FROM bookings WHERE id = $1`, [meetingId]);
     expect(meeting.rows[0].status).toBe('confirmed');
 
-    const notified = await pool.query(`SELECT user_id, type FROM notifications`);
-    const types = (id: string) => notified.rows.filter((r) => r.user_id === id).map((r) => r.type);
-    expect(types(fx.users.teacher.id)).toContain('arbitration_opened'); // owner of the challenged booking
-    expect(types(fx.users.dean.id)).toContain('arbitration_required');
-    expect(types(fx.users.rector.id)).toContain('arbitration_required');
+    const notified = await pool.query(`SELECT user_id, type FROM notifications WHERE type = 'arbitration_required'`);
+    // M7 « Arbitrage entre deux départements » → both department heads and the faculty (N2), nobody else.
+    expect(notified.rows.map((r) => r.user_id).sort()).toEqual([fx.users.headInfo.id, fx.users.headMath.id, fx.users.dean.id].sort());
   });
 
   it('lower or equal priority requests are rejected with alternatives instead', async () => {
-    const teacher = await as(fx.users.teacher.email);
     const s = slot(5, 8);
-    await teacher.post('/api/v1/bookings', booking(fx.rooms.td1, s, { bookingType: 'exam', headcount: 30 }));
+    await confirmedBooking(fx.users.teacher.email, fx.users.headInfo.email, booking(fx.rooms.td1, s, { bookingType: 'exam', headcount: 20 }));
     const other = await as(fx.users.teacher2.email);
     const meeting = await other.post('/api/v1/bookings', booking(fx.rooms.td1, s, { bookingType: 'meeting', headcount: 10 }));
     expect(meeting.status).toBe(409);
-    expect(meeting.body.error.details.alternatives.length).toBeGreaterThan(0);
+    expect(meeting.body.error.code).toBe('BOOKING_CONFLICT');
+    expect(meeting.body.error.details.alternatives.length).toBeGreaterThanOrEqual(3);
   });
 
   it('inter-department conflicts are reserved to the faculty head / rectorate', async () => {

@@ -1,4 +1,4 @@
-import type { BookingStatus, BookingType, EquipmentCode, MaintenanceCategory, MaintenanceStatus, MaintenanceUrgency, RoomStatus, RoomType } from '../constants';
+import type { BookingStatus, BookingType, EquipmentCode, MaintenanceCategory, MaintenanceStatus, MaintenanceUrgency, RiskLevel, RoomStatus, RoomType } from '../constants';
 import type {
   Booking,
   BookingConflictSummary,
@@ -335,7 +335,7 @@ export interface AssessmentFinding {
   floorLevel: number | null;
   category: MaintenanceCategory;
   rating: ConditionRating;
-  risk: MaintenanceUrgency;
+  risk: RiskLevel;
   description: string;
   recommendedAction: string | null;
   estimatedCost: number | null;

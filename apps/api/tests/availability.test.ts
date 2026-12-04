@@ -8,8 +8,8 @@ const s = slot(9, 8);
 
 beforeAll(async () => {
   fx = await resetDatabase();
-  const teacher = await as(fx.users.teacher.email);
-  await teacher.post('/api/v1/bookings', booking(fx.rooms.td1, s));
+  const head = await as(fx.users.headInfo.email);
+  await head.post('/api/v1/bookings', booking(fx.rooms.td1, s));
   await pool.query(`UPDATE rooms SET status = 'maintenance' WHERE id = $1`, [fx.rooms.td4]);
 });
 
@@ -35,9 +35,9 @@ describe('availability API for external modules (R2, R6)', () => {
     expect(res.body.data.total).toBe(6);
     const find = (roomId: string, startsAt: string) =>
       res.body.data.results.find((r: { roomId: string; startsAt: string }) => r.roomId === roomId && r.startsAt === startsAt);
-    expect(find(fx.rooms.td1, s.startsAt)).toMatchObject({ available: false, reasons: ['BOOKED'] });
+    expect(find(fx.rooms.td1, s.startsAt)).toMatchObject({ available: false, reasons: ['BOOKED'], status: 'booked', rule: 'RG-06' });
     expect(find(fx.rooms.td1, s.startsAt).conflicts[0]).toMatchObject({ kind: 'booking', bookingType: 'class' });
-    expect(find(fx.rooms.td1, other.startsAt)).toMatchObject({ available: true, reasons: [] });
+    expect(find(fx.rooms.td1, other.startsAt)).toMatchObject({ available: true, reasons: [], status: 'free', rule: null });
     expect(find(fx.rooms.td2, s.startsAt).available).toBe(true);
     expect(find(fx.rooms.td4, s.startsAt).reasons).toContain('ROOM_UNDER_MAINTENANCE');
   });
@@ -57,11 +57,17 @@ describe('availability API for external modules (R2, R6)', () => {
 
   it('creates bookings with the same business rules, idempotently', async () => {
     const free = slot(10, 8);
-    const payload = booking(fx.rooms.td2, free, { title: 'CM importé de R2', externalRef: 'EDT-42' });
+    // RG-02: the EDT books for a department — without it the request is rejected.
+    const noDept = await api().post('/api/v1/external/bookings').set('X-API-Key', R2_KEY).send(booking(fx.rooms.td2, free, { externalRef: 'EDT-41' }));
+    expect(noDept.status).toBe(400);
+    expect(noDept.body.error.details.rule).toBe('RG-02');
+    const payload = booking(fx.rooms.td2, free, { title: 'CM importé de R2', externalRef: 'EDT-42', departmentCode: 'INFO' });
     const created = await api().post('/api/v1/external/bookings').set('X-API-Key', R2_KEY).send(payload);
     expect(created.status).toBe(201);
     expect(created.body.data.booking.source).toBe('api');
     expect(created.body.data.booking.requester.firstName).toBe('svcR2');
+    expect(created.body.data.booking.isEdt).toBe(true);
+    expect(created.body.data.booking.departmentId).toBe(fx.departments.info);
 
     const replay = await api().post('/api/v1/external/bookings').set('X-API-Key', R2_KEY).send(payload);
     expect(replay.status).toBe(200);
@@ -71,7 +77,7 @@ describe('availability API for external modules (R2, R6)', () => {
     const conflict = await api()
       .post('/api/v1/external/bookings')
       .set('X-API-Key', R2_KEY)
-      .send(booking(fx.rooms.td1, s, { title: 'Conflit R2', bookingType: 'class', externalRef: 'EDT-43' }));
+      .send(booking(fx.rooms.td1, s, { title: 'Conflit R2', bookingType: 'class', externalRef: 'EDT-43', departmentCode: 'INFO' }));
     expect(conflict.status).toBe(409);
     expect(conflict.body.error.code).toBe('BOOKING_CONFLICT');
     expect(conflict.body.error.details.alternatives.length).toBeGreaterThanOrEqual(3);
@@ -79,7 +85,7 @@ describe('availability API for external modules (R2, R6)', () => {
     const capacity = await api()
       .post('/api/v1/external/bookings')
       .set('X-API-Key', R2_KEY)
-      .send(booking(fx.rooms.small, slot(10, 12), { headcount: 80, externalRef: 'EDT-44' }));
+      .send(booking(fx.rooms.small, slot(10, 12), { headcount: 80, externalRef: 'EDT-44', departmentCode: 'MATH' }));
     expect(capacity.status).toBe(422);
   });
 

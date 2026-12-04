@@ -1,5 +1,9 @@
 import { Router } from 'express';
 import {
+  externalCancelSchema,
+  externalRoomsQuerySchema,
+  occupancyQuerySchema,
+  r2CallEventsSchema,
   availabilityCheckSchema,
   availabilityQuerySchema,
   bookingSeriesCreateSchema,
@@ -24,6 +28,14 @@ availabilityRouter.post('/check', validate({ body: availabilityCheckSchema }), c
 export const externalRouter = Router();
 externalRouter.use(externalRateLimit, authenticateClientOrUser({ apiKeyOnly: true }));
 externalRouter.post('/bookings', validate({ body: externalBookingCreateSchema }), controller.createExternalBooking);
+/** AP-03: cancellation by the owning module (by request key or id), idempotent. */
+externalRouter.post('/bookings/:ref/cancel', validate({ body: externalCancelSchema }), controller.cancelExternal);
+/** AP-01: rooms accessible to a department / faculty / the rectorate for a semester. */
+externalRouter.get('/rooms', validate({ query: externalRoomsQuerySchema }), controller.accessibleRooms);
+/** RG-11: R2 call-open events (actual occupancy). */
+externalRouter.post('/attendance', validate({ body: r2CallEventsSchema }), controller.recordCalls);
+/** Common occupancy rate (D-02/D-04 shared with R2). */
+externalRouter.get('/occupancy', validate({ query: occupancyQuerySchema }), controller.occupancy);
 
 /**
  * Weekly booking series: R2 submits (partial success), R13 records unresolved occurrences,

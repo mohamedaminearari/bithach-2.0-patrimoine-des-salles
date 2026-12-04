@@ -1,9 +1,13 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import type { Client } from 'pg';
 
 /** Identifiers produced by earlier seed steps and consumed by later ones. */
 export interface SeedContext {
   tz: string;
+  /** Demo faculty (FSEI) — the kit details one faculty out of the eight. */
   facultyId: string;
+  faculties: Record<string, string>; // code -> id
   departments: Record<string, string>; // code -> id
   buildings: Record<string, string>; // code -> id
   users: Record<string, string>; // key -> id
@@ -11,6 +15,8 @@ export interface SeedContext {
   /** Periods during which a room must not receive new demo bookings (maintenance). */
   roomUnavailable: Record<string, { from: Date; to: Date; ticketId: string | null }[]>;
   rng: () => number;
+  /** Kit check: R2 sessions in the past with / without an opened call. */
+  r2Stats?: { pastSessions: number; withCall: number; withoutCall: number };
 }
 
 export interface SeedRoom {
@@ -23,9 +29,48 @@ export interface SeedRoom {
   departmentCode: string | null;
   equipment: string[];
   status: 'available' | 'maintenance' | 'inactive';
+  examCapacity: number;
 }
 
 export type SeedFn = (client: Client, ctx: SeedContext) => Promise<void>;
+
+/** Hackathon kit files (`database/kit`). */
+export const KIT_DIR = path.resolve(__dirname, '../kit');
+export const readKit = <T>(file: string): T => JSON.parse(readFileSync(path.join(KIT_DIR, file), 'utf8')) as T;
+export const readKitText = (file: string): string => readFileSync(path.join(KIT_DIR, file), 'utf8');
+
+export interface KitReferentiel {
+  university: string;
+  faculties: { code: string; name: string }[];
+  departments: { code: string; faculty: string; name: string }[];
+  buildings: {
+    code: string;
+    faculty: string | null;
+    name: string;
+    address: string;
+    floors: number;
+    constructionYear?: number;
+    grossAreaM2?: number;
+    description?: string;
+    openingHours?: { weekday: number; open: string; close: string }[];
+  }[];
+  rooms: {
+    code: string;
+    name: string;
+    building: string;
+    type: string;
+    floor: number;
+    capacity: number;
+    maxCapacity: number;
+    examCapacity?: number;
+    homeDepartment: string | null;
+    responsible?: string;
+    equipment: string[];
+    areaM2?: number;
+    description?: string;
+  }[];
+  timetableGrids: { normal: [string, string][]; ramadan: [string, string][] };
+}
 
 /** Deterministic PRNG (mulberry32) so that every seed run produces the same dataset. */
 export function createRng(seed: number): () => number {

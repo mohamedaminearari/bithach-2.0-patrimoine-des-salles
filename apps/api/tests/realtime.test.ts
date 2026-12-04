@@ -68,7 +68,7 @@ describe('Socket.IO real-time updates', () => {
     expect(await emitAck(viewerSocket, 'calendar:subscribe', { scope: 'room', id: fx.rooms.td2 } as never)).toEqual({ ok: true });
 
     const received = new Promise<BookingSocketPayload>((resolve) => viewerSocket.once('booking:created', resolve));
-    const teacher = await as(fx.users.teacher.email);
+    const teacher = await as(fx.users.headInfo.email);
     const res = await teacher.post('/api/v1/bookings', booking(fx.rooms.td2, slot(3, 8), { reason: 'Motif confidentiel' }));
     expect(res.status).toBe(201);
 
@@ -78,21 +78,21 @@ describe('Socket.IO real-time updates', () => {
     // Sanitized: no reason, no requester identity, no e-mail.
     const raw = JSON.stringify(payload);
     expect(raw).not.toContain('Motif confidentiel');
-    expect(raw).not.toContain(fx.users.teacher.email);
+    expect(raw).not.toContain(fx.users.headInfo.email);
     expect(payload.event.organizerName).toBeNull();
   });
 
   it('pushes in-app notifications to the concerned user only', async () => {
-    const student = await as(fx.users.student.email);
+    const student = await as(fx.users.teacher.email);
     const studentSocket = await open(student.token);
     const outsider = await open((await as(fx.users.teacher2.email)).token);
     let outsiderGotIt = false;
     outsider.on('notification:new', () => (outsiderGotIt = true));
 
-    const created = await student.post('/api/v1/bookings', booking(fx.rooms.td1, slot(4, 13), { bookingType: 'free_use', headcount: 6 }));
+    const created = await student.post('/api/v1/bookings', booking(fx.rooms.td1, slot(4, 13), { bookingType: 'meeting', headcount: 6 }));
     const notification = new Promise<{ type: string }>((resolve) => studentSocket.once('notification:new', resolve));
-    const ats = await as(fx.users.ats.email);
-    await ats.post(`/api/v1/bookings/${created.body.data.booking.id}/approve`, {});
+    const head = await as(fx.users.headInfo.email);
+    await head.post(`/api/v1/bookings/${created.body.data.booking.id}/approve`, {});
     expect((await notification).type).toBe('booking_confirmed');
     await new Promise((r) => setTimeout(r, 100));
     expect(outsiderGotIt).toBe(false);

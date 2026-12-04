@@ -11,7 +11,11 @@ import { pool } from '../../config/database';
 import { env } from '../../config/env';
 import { AppError } from '../../shared/errors';
 import type { RequestUser } from '../../shared/types';
-import { canManageRoom, roomScopeSql } from '../../shared/utils/access';
+import { roomScopeSql } from '../../shared/utils/access';
+import { SqlParams } from '../../shared/utils/sql';
+import { toMinute } from '../../shared/utils/time';
+import { getSettings } from '../settings/settings.service';
+import { dayInfo, loadPeriods } from '../university/university.service';
 import { getRoomScope } from '../rooms/rooms.repository';
 import * as repo from './analytics.repository';
 
@@ -50,13 +54,31 @@ function calendarDays(month: string) {
   });
 }
 
-function filters(user: RequestUser, month: string, extra: Partial<repo.OccupancyFilters> = {}): repo.OccupancyFilters {
+/** Default opening hours (RG-05) and closed calendar days (RG-04) of the month. */
+async function schedule(month: string) {
+  const settings = await getSettings();
+  const openMinute = toMinute(settings.openingHoursDefault.open);
+  const closeMinute = toMinute(settings.openingHoursDefault.close);
+  const closedWeekdays = [0, 1, 2, 3, 4, 5, 6].filter((w) => !settings.openingHoursDefault.weekdays.includes(w));
+  const days = calendarDays(month);
+  const periods = await loadPeriods(pool, days[0].date, days[days.length - 1].date);
+  const closedDates = days.map((d) => d.date).filter((d) => {
+    const info = dayInfo(periods, d);
+    return !!info.holiday || !!info.vacation;
+  });
+  const hours = Array.from({ length: Math.ceil(closeMinute / 60) - Math.floor(openMinute / 60) }, (_, i) => Math.floor(openMinute / 60) + i);
+  return { openMinute, closeMinute, closedWeekdays, closedDates, hours };
+}
+
+async function filters(user: RequestUser, month: string, extra: Partial<repo.OccupancyFilters> = {}): Promise<repo.OccupancyFilters> {
+  const s = await schedule(month);
   return {
     monthStart: monthStart(month),
     timezone: env.APP_TIMEZONE,
-    openingHour: env.OPENING_HOUR,
-    closingHour: env.CLOSING_HOUR,
-    closedWeekdays: env.CLOSED_WEEKDAYS,
+    openMinute: s.openMinute,
+    closeMinute: s.closeMinute,
+    closedWeekdays: s.closedWeekdays,
+    closedDates: s.closedDates,
     scopeSql: (p) => roomScopeSql(user, p, 'r'),
     ...extra,
   };
@@ -75,12 +97,14 @@ const checkinRate = (checked: number, past: number) => (past > 0 ? round(checked
  * past confirmed bookings with a QR/manual check-in.
  */
 export async function monthlyOccupancy(user: RequestUser, q: MonthlyOccupancyQuery): Promise<MonthlyOccupancyReport> {
-  const f = filters(user, q.month, { buildingId: q.buildingId, campusId: q.campusId });
+  const f = await filters(user, q.month, { buildingId: q.buildingId, campusId: q.campusId });
+  const sched = await schedule(q.month);
+  const prevFilters = await filters(user, previousMonth(q.month), { buildingId: q.buildingId, campusId: q.campusId });
   const [cells, rooms, byType, previous] = await Promise.all([
     repo.aggregateCells(f, ['room', 'day', 'heatmap', 'hour', 'weekday', 'total']),
     repo.roomMeta(pool, f),
     repo.byBookingType(pool, f),
-    repo.aggregateCells({ ...f, monthStart: monthStart(previousMonth(q.month)) }, ['total']),
+    repo.aggregateCells(prevFilters, ['total']),
   ]);
 
   const byRoomCell = new Map(cells.filter((c) => c.g === 7).map((c) => [c.roomId, c]));
@@ -132,14 +156,14 @@ export async function monthlyOccupancy(user: RequestUser, q: MonthlyOccupancyQue
   const dayCells = new Map(cells.filter((c) => c.g === 9).map((c) => [c.day, c]));
   const byDay = calendarDays(q.month).map((d) => ({
     ...d,
-    open: !env.CLOSED_WEEKDAYS.includes(d.weekday),
+    open: !sched.closedWeekdays.includes(d.weekday) && !sched.closedDates.includes(d.date),
     ...measures(dayCells.get(d.date)),
   }));
-  const hours = Array.from({ length: env.CLOSING_HOUR - env.OPENING_HOUR }, (_, i) => env.OPENING_HOUR + i);
+  const hours = sched.hours;
   const hourCells = new Map(cells.filter((c) => c.g === 14).map((c) => [c.hour, c]));
   const weekdayCells = new Map(cells.filter((c) => c.g === 13).map((c) => [c.dow, c]));
   const heatCells = new Map(cells.filter((c) => c.g === 12).map((c) => [`${c.dow}:${c.hour}`, c]));
-  const openWeekdays = [0, 1, 2, 3, 4, 5, 6].filter((w) => !env.CLOSED_WEEKDAYS.includes(w));
+  const openWeekdays = [0, 1, 2, 3, 4, 5, 6].filter((w) => !sched.closedWeekdays.includes(w));
 
   const totalCell = cells.find((c) => c.g === 15);
   const totals = measures(totalCell);
@@ -153,9 +177,9 @@ export async function monthlyOccupancy(user: RequestUser, q: MonthlyOccupancyQue
     from: monthStart(q.month),
     to: monthStart(nextMonth(q.month)),
     timezone: env.APP_TIMEZONE,
-    openingHour: env.OPENING_HOUR,
-    closingHour: env.CLOSING_HOUR,
-    closedWeekdays: env.CLOSED_WEEKDAYS,
+    openingHour: Math.floor(sched.openMinute / 60),
+    closingHour: Math.ceil(sched.closeMinute / 60),
+    closedWeekdays: sched.closedWeekdays,
     openDays: byDay.filter((d) => d.open).length,
     underutilizedThreshold: UNDERUTILIZED_THRESHOLD,
     totals: {
@@ -186,22 +210,26 @@ export async function monthlyOccupancy(user: RequestUser, q: MonthlyOccupancyQue
 export async function roomMonthlyOccupancy(user: RequestUser, roomId: string, month: string): Promise<RoomMonthlyOccupancy> {
   const room = await getRoomScope(pool, roomId);
   if (!room) throw AppError.notFound('Salle');
-  if (!canManageRoom(user, room)) throw AppError.forbidden('Cette salle est hors de votre périmètre');
+  const p = new SqlParams();
+  const idPh = p.add(roomId);
+  const inScope = await pool.query(`SELECT 1 FROM rooms r WHERE r.id = ${idPh} AND ${roomScopeSql(user, p, 'r')}`, p.values);
+  if (!inScope.rowCount) throw AppError.forbidden('Cette salle est hors de votre périmètre');
   const report = await monthlyOccupancy(user, { month, buildingId: room.buildingId });
   const row = report.byRoom.find((r) => r.roomId === roomId);
   if (!row) throw AppError.notFound('Salle');
-  const f = filters(user, month, { roomId });
+  const f = await filters(user, month, { roomId });
   const [cells, bookings] = await Promise.all([
     repo.aggregateCells(f, ['day', 'hour']),
     repo.roomBookings(pool, roomId, monthStart(month), env.APP_TIMEZONE),
   ]);
   const dayCells = new Map(cells.filter((c) => c.g === 9).map((c) => [c.day, c]));
   const hourCells = new Map(cells.filter((c) => c.g === 14).map((c) => [c.hour, c]));
-  const hours = Array.from({ length: env.CLOSING_HOUR - env.OPENING_HOUR }, (_, i) => env.OPENING_HOUR + i);
+  const sched = await schedule(month);
+  const hours = sched.hours;
   return {
     month,
     room: row,
-    byDay: calendarDays(month).map((d) => ({ ...d, open: !env.CLOSED_WEEKDAYS.includes(d.weekday), ...measures(dayCells.get(d.date)) })),
+    byDay: calendarDays(month).map((d) => ({ ...d, open: !sched.closedWeekdays.includes(d.weekday) && !sched.closedDates.includes(d.date), ...measures(dayCells.get(d.date)) })),
     byHour: hours.map((hour) => ({ hour, ...measures(hourCells.get(hour)) })),
     bookings: bookings.map((b) => ({ ...b, startsAt: b.startsAt.toISOString(), endsAt: b.endsAt.toISOString() })),
   };

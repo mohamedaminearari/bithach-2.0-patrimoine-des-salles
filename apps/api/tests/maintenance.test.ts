@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { pool } from '../src/config/database';
-import { as, booking, getApp, PNG_BYTES, resetDatabase, slot, type Fixture } from './helpers';
+import { as, booking, confirmedBooking, getApp, PNG_BYTES, resetDatabase, slot, type Fixture } from './helpers';
 
 let fx: Fixture;
 let ticketId: string;
@@ -10,9 +10,11 @@ const block = slot(6, 7, 8 * 60); // 07:00–15:00 UTC, six days ahead
 
 beforeAll(async () => {
   fx = await resetDatabase();
-  const teacher = await as(fx.users.teacher.email);
-  const res = await teacher.post('/api/v1/bookings', booking(fx.rooms.td1, slot(6, 9), { headcount: 35, requiredEquipment: ['projector'] }));
-  impactedBookingId = res.body.data.booking.id;
+  impactedBookingId = await confirmedBooking(
+    fx.users.teacher.email,
+    fx.users.headInfo.email,
+    booking(fx.rooms.td1, slot(6, 9), { bookingType: 'makeup', headcount: 35, requiredEquipment: ['projector'] }),
+  );
 });
 
 describe('maintenance workflow', () => {
@@ -33,10 +35,15 @@ describe('maintenance workflow', () => {
     expect(res.body.data.status).toBe('reported');
     expect(res.body.data.attachments).toHaveLength(1);
     expect(res.body.data.attachments[0]).not.toHaveProperty('objectKey');
+    // Legacy urgency « high » is mapped to the V2 scale; RG-12 deadline = 72 h.
+    expect(res.body.data.urgency).toBe('important');
+    const due = new Date(res.body.data.dueAt).getTime() - new Date(res.body.data.createdAt).getTime();
+    expect(Math.round(due / 3600_000)).toBe(72);
     ticketId = res.body.data.id;
 
+    // M7 « Panne déclarée » → room manager (INFO head, RG-03) + maintenance manager.
     const managers = await pool.query(`SELECT user_id FROM notifications WHERE type = 'maintenance_reported'`);
-    expect(managers.rows.map((r) => r.user_id)).toContain(fx.users.ats.id);
+    expect(managers.rows.map((r) => r.user_id).sort()).toEqual([fx.users.headInfo.id, fx.users.maintManager.id].sort());
   });
 
   it('rejects files whose content does not match their declared type', async () => {
@@ -72,10 +79,12 @@ describe('maintenance workflow', () => {
   it('only managers in scope can plan; planning blocks the room and flags impacted bookings', async () => {
     const student = await as(fx.users.student.email);
     expect((await student.post(`/api/v1/maintenance/tickets/${ticketId}/plan`, { scheduledStart: block.startsAt, scheduledEnd: block.endsAt })).status).toBe(403);
-    const atsB = await as(fx.users.atsB.email);
-    expect((await atsB.post(`/api/v1/maintenance/tickets/${ticketId}/plan`, { scheduledStart: block.startsAt, scheduledEnd: block.endsAt })).status).toBe(403);
+    // MA-02: the maintenance manager plans — agents execute, department heads only read.
+    for (const email of [fx.users.atsB.email, fx.users.ats.email, fx.users.headInfo.email]) {
+      expect((await (await as(email)).post(`/api/v1/maintenance/tickets/${ticketId}/plan`, { scheduledStart: block.startsAt, scheduledEnd: block.endsAt })).status).toBe(403);
+    }
 
-    const ats = await as(fx.users.ats.email);
+    const ats = await as(fx.users.maintManager.email);
     const res = await ats.post(`/api/v1/maintenance/tickets/${ticketId}/plan`, {
       scheduledStart: block.startsAt,
       scheduledEnd: block.endsAt,
@@ -87,8 +96,11 @@ describe('maintenance workflow', () => {
     expect(res.body.data.affectedBookings.map((a: { booking: { id: string } }) => a.booking.id)).toEqual([impactedBookingId]);
     expect(res.body.data.affectedBookings[0].alternatives.length).toBeGreaterThan(0);
 
-    const notified = await pool.query(`SELECT type FROM notifications WHERE user_id = $1`, [fx.users.teacher.id]);
-    expect(notified.rows.map((r) => r.type)).toContain('booking_affected_by_maintenance');
+    expect(res.body.data.isBlocking).toBe(true);
+    // RG-14: holder and department head notified, with alternatives.
+    const notified = await pool.query(`SELECT user_id, data FROM notifications WHERE type = 'booking_affected_by_maintenance'`);
+    expect(notified.rows.map((r) => r.user_id).sort()).toEqual([fx.users.teacher.id, fx.users.headInfo.id].sort());
+    expect(notified.rows[0].data.alternatives.length).toBeGreaterThan(0);
   });
 
   it('the room cannot be booked during the intervention', async () => {
@@ -97,8 +109,9 @@ describe('maintenance workflow', () => {
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe('ROOM_BLOCKED');
     expect(res.body.error.details.alternatives.length).toBeGreaterThan(0);
-    // Outside the blocked period it is still bookable.
-    expect((await teacher.post('/api/v1/bookings', booking(fx.rooms.td1, slot(6, 16, 60)))).status).toBe(201);
+    expect(res.body.error.details.rule).toBe('RG-14');
+    // Outside the blocked period it is still bookable (request awaiting validation).
+    expect((await teacher.post('/api/v1/bookings', booking(fx.rooms.td1, slot(6, 16, 60), { bookingType: 'meeting' }))).status).toBe(202);
   });
 
   it('impacted bookings can be relocated to a proposed alternative', async () => {
@@ -118,15 +131,18 @@ describe('maintenance workflow', () => {
 
     const progress = await ats.patch(`/api/v1/maintenance/tickets/${ticketId}`, { progressPercent: 60, progressNote: 'Compresseur remplacé' });
     expect(progress.body.data.progressPercent).toBe(60);
-    // Cannot accept before completion.
-    expect((await ats.post(`/api/v1/maintenance/tickets/${ticketId}/accept`, {})).status).toBe(409);
+    // The agent does not accept the works; the manager cannot accept before completion.
+    expect((await ats.post(`/api/v1/maintenance/tickets/${ticketId}/accept`, {})).status).toBe(403);
+    const manager = await as(fx.users.maintManager.email);
+    expect((await manager.post(`/api/v1/maintenance/tickets/${ticketId}/accept`, {})).status).toBe(409);
 
     const completed = await ats.post(`/api/v1/maintenance/tickets/${ticketId}/complete`, { resolutionNotes: 'Recharge de gaz et compresseur neuf' });
     expect(completed.body.data.status).toBe('completed');
     expect(completed.body.data.progressPercent).toBe(100);
 
-    const accepted = await ats.post(`/api/v1/maintenance/tickets/${ticketId}/accept`, { note: 'Contrôle OK' });
+    const accepted = await manager.post(`/api/v1/maintenance/tickets/${ticketId}/accept`, { note: 'Contrôle OK', finalCost: 1250 });
     expect(accepted.body.data.status).toBe('accepted');
+    expect(accepted.body.data.finalCost).toBe(1250);
     expect((await pool.query(`SELECT status FROM rooms WHERE id = $1`, [fx.rooms.td1])).rows[0].status).toBe('available');
     expect((await pool.query(`SELECT count(*)::int AS n FROM room_blocks WHERE released_at IS NULL`)).rows[0].n).toBe(0);
 

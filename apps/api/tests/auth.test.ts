@@ -99,22 +99,29 @@ describe('role-based access control', () => {
     expect((await student.get('/api/v1/bookings/arbitrations')).status).toBe(403);
   });
 
-  it('ATS agents manage rooms of their buildings only', async () => {
-    const atsB = await as(fx.users.atsB.email);
-    const payload = { code: 'B-NEW', name: 'Nouvelle salle', type: 'tutorial_room', floor: 1, capacity: 20, maxCapacity: 22 };
-    expect((await atsB.post('/api/v1/rooms', { ...payload, buildingId: fx.buildings.b })).status).toBe(201);
-    expect((await atsB.post('/api/v1/rooms', { ...payload, code: 'A-NEW', buildingId: fx.buildings.a })).status).toBe(403);
-    expect((await atsB.patch(`/api/v1/rooms/${fx.rooms.td1}`, { name: 'Renommée' })).status).toBe(403);
-    expect((await atsB.patch(`/api/v1/rooms/${fx.rooms.td4}`, { name: 'B-201 rénovée' })).status).toBe(200);
+  it('the faculty room manager (A3) edits the registry of their faculty only (SA-02)', async () => {
+    const manager = await as(fx.users.roomManager.email);
+    const payload = { code: 'B-NEW', name: 'Nouvelle salle', type: 'tutorial_room', floor: 1, capacity: 20, maxCapacity: 22, examCapacity: 12 };
+    const created = await manager.post('/api/v1/rooms', { ...payload, buildingId: fx.buildings.b });
+    expect(created.status).toBe(201);
+    expect(created.body.data.examCapacity).toBe(12);
+    expect(created.body.data.owner).toMatchObject({ kind: 'faculty', facultyId: fx.facultyId });
+    // Central rooms belong to the rectorate (RG-01).
+    expect((await manager.post('/api/v1/rooms', { ...payload, code: 'R-NEW', buildingId: fx.buildings.central })).status).toBe(403);
+    expect((await manager.patch(`/api/v1/rooms/${fx.rooms.td4}`, { name: 'B-201 rénovée' })).status).toBe(200);
+    const other = await as(fx.users.otherRoomManager.email);
+    expect((await other.patch(`/api/v1/rooms/${fx.rooms.td1}`, { name: 'Renommée' })).status).toBe(403);
+    const rector = await as(fx.users.rector.email);
+    expect((await rector.patch(`/api/v1/rooms/${fx.rooms.auditorium}`, { description: 'Salle centrale' })).status).toBe(200);
   });
 
-  it('department heads manage their department rooms; lab directors their labs', async () => {
-    const headInfo = await as(fx.users.headInfo.email);
-    expect((await headInfo.patch(`/api/v1/rooms/${fx.rooms.td1}`, { description: 'ok' })).status).toBe(200);
-    expect((await headInfo.patch(`/api/v1/rooms/${fx.rooms.td3}`, { description: 'non' })).status).toBe(403);
-    const lab = await as(fx.users.labDirector.email);
-    expect((await lab.put(`/api/v1/rooms/${fx.rooms.lab}/equipment`, { equipment: [{ code: 'network', quantity: 24 }] })).status).toBe(200);
-    expect((await lab.patch(`/api/v1/rooms/${fx.rooms.td1}`, { description: 'non' })).status).toBe(403);
+  it('maintenance staff, department heads and lab directors only read the registry (matrix ◎)', async () => {
+    for (const email of [fx.users.ats.email, fx.users.maintManager.email, fx.users.headInfo.email, fx.users.labDirector.email, fx.users.teacher.email]) {
+      const client = await as(email);
+      expect((await client.get(`/api/v1/rooms/${fx.rooms.td1}`)).status).toBe(200);
+      expect((await client.patch(`/api/v1/rooms/${fx.rooms.td1}`, { description: 'non' })).status).toBe(403);
+      expect((await client.put(`/api/v1/rooms/${fx.rooms.lab}/equipment`, { equipment: [{ code: 'network', quantity: 24 }] })).status).toBe(403);
+    }
   });
 
   it('only the rectorate edits priority rules and changes roles, with an audit trail', async () => {
@@ -132,6 +139,7 @@ describe('role-based access control', () => {
         allowedRoles: r.allowedRoles,
         maxDurationMinutes: r.maxDurationMinutes,
         minNoticeMinutes: r.minNoticeMinutes,
+        examPeriodPriority: r.examPeriodPriority,
       })),
     };
     expect((await dean.put('/api/v1/admin/priority-rules', payload)).status).toBe(403);

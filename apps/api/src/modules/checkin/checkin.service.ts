@@ -10,10 +10,11 @@ import {
 import { pool, withTransaction, type Queryable } from '../../config/database';
 import { AppError } from '../../shared/errors';
 import type { RequestUser } from '../../shared/types';
-import { canManageRoom } from '../../shared/utils/access';
+import { canValidateBooking } from '../../shared/utils/access';
 import { writeAudit } from '../../shared/utils/audit';
 import { getBooking } from '../bookings/bookings.service';
-import { getRoomScope } from '../rooms/rooms.repository';
+import { assignmentAt, getRoomScope } from '../rooms/rooms.repository';
+import { env } from '../../config/env';
 import * as repo from './checkin.repository';
 import { decodeToken, encodeToken } from './qr-token';
 
@@ -35,10 +36,13 @@ function toQr(token: repo.TokenRow): QrConfirmation {
   return { tokenId: token.id, token: value, issuedAt: iso(token.issuedAt), checkInPath: `/check-in/${encodeURIComponent(value)}` };
 }
 
-async function roomRights(user: RequestUser, roomId: string) {
+/** Manual check-in / QR management by the validator of the room (RG-03, at the time of the booking when known). */
+async function roomRights(user: RequestUser, roomId: string, at?: { startsAt: Date | string; endsAt: Date | string }) {
   const room = await getRoomScope(pool, roomId);
   if (!room) throw AppError.notFound('Salle');
-  return canManageRoom(user, room);
+  const now = new Date();
+  const assigned = await assignmentAt(pool, room.id, at?.startsAt ?? now, at?.endsAt ?? new Date(now.getTime() + 60_000), env.APP_TIMEZONE);
+  return canValidateBooking(user, room, assigned.departmentId);
 }
 
 /** Booking window check shared by verification and check-in. */

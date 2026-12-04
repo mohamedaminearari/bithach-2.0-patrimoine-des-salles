@@ -1,4 +1,6 @@
-import { Router, type Request, type Response } from 'express';
+import { Router, type NextFunction, type Request, type Response } from 'express';
+import { ERROR_CODES } from '@r13/shared';
+import { AppError } from '../../shared/errors';
 import {
   MANAGER_ROLES,
   occurrenceRebookSchema,
@@ -24,6 +26,14 @@ import { getSeriesQr, revokeSeriesQr } from '../checkin/checkin.service';
 import * as service from './series.service';
 
 /** Semester series created from the web UI (`/api/v1/booking-series`). */
+/** RG-09: students never book (also enforced by the booking engine for each occurrence). */
+function rejectStudents(req: Request, _res: Response, next: NextFunction) {
+  if (req.user?.role === 'student') {
+    return next(new AppError(403, ERROR_CODES.STUDENT_CANNOT_BOOK, 'Les étudiants ne réservent pas de salle (RG-09)', { rule: 'RG-09' }));
+  }
+  next();
+}
+
 export const semesterSeriesRouter = Router();
 semesterSeriesRouter.use(authenticate, humanOnly);
 
@@ -33,7 +43,7 @@ semesterSeriesRouter.post('/preview', validate({ body: semesterSeriesSchema }), 
   ok(res, await service.previewSeries(currentUser(req), validatedBody<SemesterSeriesInput>(req)));
 });
 
-semesterSeriesRouter.post('/', validate({ body: semesterSeriesSchema }), async (req: Request, res: Response) => {
+semesterSeriesRouter.post('/', rejectStudents, validate({ body: semesterSeriesSchema }), async (req: Request, res: Response) => {
   created(res, await service.createSemesterSeries(currentUser(req), validatedBody<SemesterSeriesInput>(req), clientIp(req)));
 });
 

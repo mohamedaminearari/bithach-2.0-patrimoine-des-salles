@@ -24,11 +24,11 @@ export async function roomCounters(db: Queryable) {
   );
 }
 
-export async function bookingCounters(db: Queryable, userId: string, scope: ScopeFn, tz: string) {
+export async function bookingCounters(db: Queryable, userId: string, scope: ScopeFn, tz: string, bookingScope: ScopeFn = scope) {
   const p = new SqlParams();
   const { start, end } = todayRange(p, tz);
   const me = p.add(userId);
-  const visible = scope ? `(bk.requester_id = ${me} OR ${scope(p)})` : `bk.requester_id = ${me}`;
+  const visible = bookingScope ? `(bk.requester_id = ${me} OR ${bookingScope(p)})` : `bk.requester_id = ${me}`;
   return queryOne<{ today: number; pendingRequests: number; pendingArbitrations: number }>(
     db,
     `SELECT
@@ -45,9 +45,10 @@ export async function maintenanceCounters(db: Queryable, userId: string, scope: 
   const p = new SqlParams();
   const me = p.add(userId);
   const visible = scope ? `(t.reporter_id = ${me} OR t.assigned_to_id = ${me} OR ${scope(p)})` : `t.reporter_id = ${me}`;
-  return queryOne<{ open: number; critical: number }>(
+  return queryOne<{ open: number; critical: number; overdue: number }>(
     db,
-    `SELECT count(*)::int AS open, count(*) FILTER (WHERE t.urgency = 'critical')::int AS critical
+    `SELECT count(*)::int AS open, count(*) FILTER (WHERE t.urgency = 'urgent')::int AS critical,
+            count(*) FILTER (WHERE t.status IN ('reported', 'qualified', 'planned', 'in_progress') AND app_now() > t.due_at)::int AS overdue
        FROM maintenance_tickets t JOIN rooms r ON r.id = t.room_id
       WHERE t.status NOT IN ('accepted', 'cancelled') AND ${visible}`,
     p.values,

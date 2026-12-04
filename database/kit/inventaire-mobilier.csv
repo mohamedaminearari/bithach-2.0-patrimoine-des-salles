@@ -1,0 +1,301 @@
+numero_inventaire;designation;categorie;etat;date_entree;local;valeur_unitaire
+MGX-FSEI-2020-00001;Vidéoprojecteur Epson EB-L530U;audiovisuel;good;2020-05-04;A-AMPHI1;210000
+MGX-FSEI-2025-00002;Vidéoprojecteur Epson EB-L530U;audiovisuel;good;2025-02-15;A-AMPHI1;210000
+MGX-FSEI-2014-00003;Vidéoprojecteur Epson EB-L530U;audiovisuel;poor;2014-04-12;A-AMPHI1;210000
+MGX-FSEI-2018-00004;Pupitre de conférencier;mobilier;fair;2018-01-23;A-AMPHI1;38000
+MGX-FSEI-2025-00005;Console de sonorisation;audiovisuel;good;2025-07-18;A-AMPHI1;120000
+MGX-FSEI-2025-00006;Vidéoprojecteur Epson EB-L530U;audiovisuel;good;2025-04-09;A-AMPHI1;210000
+MGX-FSEI-2022-00007;Vidéoprojecteur Epson EB-L530U;audiovisuel;poor;2022-06-17;A-AMPHI1;210000
+MGX-FSEI-2015-00008;Console de sonorisation;audiovisuel;new;2015-10-25;A-AMPHI1;120000
+MGX-FSEI-2015-00009;Console de sonorisation;audiovisuel;fair;2015-02-24;A-AMPHI1;120000
+MGX-FSEI-2022-00010;Pupitre de conférencier;mobilier;poor;2022-06-22;A-AMPHI1;38000
+MGX-FSEI-2020-00011;Pupitre de conférencier;mobilier;good;2020-09-06;A-AMPHI1;38000
+MGX-FSEI-2022-00012;Console de sonorisation;audiovisuel;poor;2022-04-04;A-AMPHI1;120000
+MGX-FSEI-2024-00013;Pupitre de conférencier;mobilier;new;2024-10-21;A-AMPHI1;38000
+MGX-FSEI-2012-00014;Écran de projection motorisé 300 cm;audiovisuel;poor;2012-09-19;A-AMPHI1;95000
+MGX-FSEI-2013-00015;Pupitre de conférencier;mobilier;poor;2013-11-05;A-AMPHI1;38000
+MGX-FSEI-2023-00016;Vidéoprojecteur Epson EB-L530U;audiovisuel;fair;2023-05-09;A-AMPHI1;210000
+MGX-FSEI-2012-00017;Vidéoprojecteur Epson EB-L530U;audiovisuel;good;2012-12-05;A-AMPHI1;210000
+MGX-FSEI-2022-00018;Fauteuil d’amphithéâtre rabattable;mobilier;new;2022-09-06;A-AMPHI1;4500
+MGX-FSEI-2021-00019;Écran de projection motorisé 300 cm;audiovisuel;fair;2021-09-28;A-AMPHI2;95000
+MGX-FSEI-2020-00020;Vidéoprojecteur Epson EB-L530U;audiovisuel;poor;2020-06-25;A-AMPHI2;210000
+MGX-FSEI-2012-00021;Console de sonorisation;audiovisuel;good;2012-10-16;A-AMPHI2;120000
+MGX-FSEI-2017-00022;Console de sonorisation;audiovisuel;good;2017-11-20;A-AMPHI2;120000
+MGX-FSEI-2024-00023;Fauteuil d’amphithéâtre rabattable;mobilier;out_of_service;2024-07-09;A-AMPHI2;4500
+MGX-FSEI-2024-00024;Fauteuil d’amphithéâtre rabattable;mobilier;fair;2024-11-14;A-AMPHI2;4500
+MGX-FSEI-2018-00025;Fauteuil d’amphithéâtre rabattable;mobilier;poor;2018-01-15;A-AMPHI2;4500
+MGX-FSEI-2014-00026;Console de sonorisation;audiovisuel;out_of_service;2014-10-04;A-AMPHI2;120000
+MGX-FSEI-2018-00027;Écran de projection motorisé 300 cm;audiovisuel;out_of_service;2018-06-16;A-AMPHI2;95000
+MGX-FSEI-2018-00028;Écran de projection motorisé 300 cm;audiovisuel;poor;2018-12-16;A-AMPHI2;95000
+MGX-FSEI-2021-00029;Fauteuil d’amphithéâtre rabattable;mobilier;poor;2021-10-07;A-AMPHI2;4500
+MGX-FSEI-2022-00030;Vidéoprojecteur Epson EB-L530U;audiovisuel;poor;2022-09-12;A-AMPHI2;210000
+MGX-FSEI-2018-00031;Écran de projection motorisé 300 cm;audiovisuel;good;2018-05-23;A-AMPHI2;95000
+MGX-FSEI-2017-00032;Fauteuil d’amphithéâtre rabattable;mobilier;new;2017-09-19;A-AMPHI2;4500
+MGX-FSEI-2021-00033;Écran de projection motorisé 300 cm;audiovisuel;good;2021-04-06;A-AMPHI2;95000
+MGX-FSEI-2012-00034;Pupitre de conférencier;mobilier;out_of_service;2012-06-23;A-AMPHI2;38000
+MGX-FSEI-2014-00035;Pupitre de conférencier;mobilier;fair;2014-06-18;A-AMPHI2;38000
+MGX-FSEI-2021-00036;Vidéoprojecteur Epson EB-L530U;audiovisuel;out_of_service;2021-02-08;A-AMPHI3;210000
+MGX-FSEI-2019-00037;Pupitre de conférencier;mobilier;out_of_service;2019-02-16;A-AMPHI3;38000
+MGX-FSEI-2020-00038;Pupitre de conférencier;mobilier;out_of_service;2020-08-01;A-AMPHI3;38000
+MGX-FSEI-2017-00039;Fauteuil d’amphithéâtre rabattable;mobilier;out_of_service;2017-05-13;A-AMPHI3;4500
+MGX-FSEI-2012-00040;Vidéoprojecteur Epson EB-L530U;audiovisuel;new;2012-11-13;A-AMPHI3;210000
+MGX-FSEI-2013-00041;Pupitre de conférencier;mobilier;good;2013-02-16;A-AMPHI3;38000
+MGX-FSEI-2017-00042;Écran de projection motorisé 300 cm;audiovisuel;out_of_service;2017-11-26;A-AMPHI3;95000
+MGX-FSEI-2017-00043;Pupitre de conférencier;mobilier;fair;2017-02-26;A-AMPHI3;38000
+MGX-FSEI-2012-00044;Vidéoprojecteur Epson EB-L530U;audiovisuel;fair;2012-03-26;A-AMPHI3;210000
+MGX-FSEI-2023-00045;Vidéoprojecteur Epson EB-L530U;audiovisuel;new;2023-02-13;A-AMPHI3;210000
+MGX-FSEI-2017-00046;Écran de projection motorisé 300 cm;audiovisuel;new;2017-02-03;A-AMPHI3;95000
+MGX-FSEI-2018-00047;Fauteuil d’amphithéâtre rabattable;mobilier;poor;2018-09-23;A-AMPHI3;4500
+MGX-FSEI-2017-00048;Console de sonorisation;audiovisuel;new;2017-01-26;A-AMPHI3;120000
+MGX-FSEI-2020-00049;Fauteuil d’amphithéâtre rabattable;mobilier;fair;2020-07-26;A-AMPHI4;4500
+MGX-FSEI-2012-00050;Console de sonorisation;audiovisuel;good;2012-07-14;A-AMPHI4;120000
+MGX-FSEI-2018-00051;Pupitre de conférencier;mobilier;fair;2018-05-18;A-AMPHI4;38000
+MGX-FSEI-2014-00052;Fauteuil d’amphithéâtre rabattable;mobilier;fair;2014-04-06;A-AMPHI4;4500
+MGX-FSEI-2016-00053;Écran de projection motorisé 300 cm;audiovisuel;fair;2016-04-25;A-AMPHI4;95000
+MGX-FSEI-2022-00054;Console de sonorisation;audiovisuel;good;2022-06-28;A-AMPHI4;120000
+MGX-FSEI-2019-00055;Pupitre de conférencier;mobilier;good;2019-01-09;A-AMPHI4;38000
+MGX-FSEI-2012-00056;Écran de projection motorisé 300 cm;audiovisuel;new;2012-11-20;A-AMPHI4;95000
+MGX-FSEI-2023-00057;Pupitre de conférencier;mobilier;new;2023-05-03;A-AMPHI4;38000
+MGX-FSEI-2014-00058;Écran de projection motorisé 300 cm;audiovisuel;good;2014-03-13;A-AMPHI4;95000
+MGX-FSEI-2012-00059;Pupitre de conférencier;mobilier;good;2012-06-09;A-AMPHI4;38000
+MGX-FSEI-2024-00060;Console de sonorisation;audiovisuel;new;2024-12-25;A-AMPHI4;120000
+MGX-FSEI-2022-00061;Écran de projection motorisé 300 cm;audiovisuel;fair;2022-02-26;A-AMPHI5;95000
+MGX-FSEI-2017-00062;Console de sonorisation;audiovisuel;poor;2017-02-06;A-AMPHI5;120000
+MGX-FSEI-2014-00063;Fauteuil d’amphithéâtre rabattable;mobilier;out_of_service;2014-04-24;A-AMPHI5;4500
+MGX-FSEI-2018-00064;Vidéoprojecteur Epson EB-L530U;audiovisuel;out_of_service;2018-03-06;A-AMPHI5;210000
+MGX-FSEI-2013-00065;Console de sonorisation;audiovisuel;fair;2013-07-24;A-AMPHI5;120000
+MGX-FSEI-2012-00066;Écran de projection motorisé 300 cm;audiovisuel;new;2012-07-11;A-AMPHI5;95000
+MGX-FSEI-2022-00067;Fauteuil d’amphithéâtre rabattable;mobilier;poor;2022-10-02;A-AMPHI5;4500
+MGX-FSEI-2015-00068;Pupitre de conférencier;mobilier;fair;2015-10-08;A-AMPHI5;38000
+MGX-FSEI-2019-00069;Vidéoprojecteur Epson EB-L530U;audiovisuel;fair;2019-07-27;A-AMPHI5;210000
+MGX-FSEI-2013-00070;Console de sonorisation;audiovisuel;poor;2013-04-11;A-AMPHI5;120000
+MGX-FSEI-2022-00071;Vidéoprojecteur Epson EB-L530U;audiovisuel;out_of_service;2022-05-02;A-AMPHI5;210000
+MGX-FSEI-2022-00072;Vidéoprojecteur Epson EB-L530U;audiovisuel;good;2022-03-05;A-AMPHI6;210000
+MGX-FSEI-2021-00073;Écran de projection motorisé 300 cm;audiovisuel;fair;2021-04-26;A-AMPHI6;95000
+MGX-FSEI-2013-00074;Console de sonorisation;audiovisuel;good;2013-11-05;A-AMPHI6;120000
+MGX-FSEI-2021-00075;Pupitre de conférencier;mobilier;fair;2021-06-14;A-AMPHI6;38000
+MGX-FSEI-2024-00076;Fauteuil d’amphithéâtre rabattable;mobilier;good;2024-08-01;A-AMPHI6;4500
+MGX-FSEI-2019-00077;Fauteuil d’amphithéâtre rabattable;mobilier;good;2019-05-22;A-AMPHI6;4500
+MGX-FSEI-2024-00078;Vidéoprojecteur Epson EB-L530U;audiovisuel;out_of_service;2024-06-13;A-AMPHI6;210000
+MGX-FSEI-2024-00079;Écran de projection motorisé 300 cm;audiovisuel;good;2024-12-06;A-AMPHI6;95000
+MGX-FSEI-2023-00080;Pupitre de conférencier;mobilier;new;2023-12-27;A-AMPHI6;38000
+MGX-FSEI-2019-00081;Table étudiant biplace;mobilier;poor;2019-10-17;A-001;12000
+MGX-FSEI-2014-00082;Table étudiant biplace;mobilier;good;2014-12-22;A-001;12000
+MGX-FSEI-2022-00083;Table étudiant biplace;mobilier;out_of_service;2022-07-25;A-001;12000
+MGX-FSEI-2016-00084;Tableau blanc émaillé 200×120;mobilier;fair;2016-07-25;A-001;24000
+MGX-FSEI-2016-00085;Armoire métallique;mobilier;new;2016-09-26;A-001;32000
+MGX-FSEI-2013-00086;Chaise empilable;mobilier;poor;2013-08-02;A-001;3500
+MGX-FSEI-2024-00087;Table étudiant biplace;mobilier;good;2024-02-20;A-002;12000
+MGX-FSEI-2018-00088;Chaise empilable;mobilier;fair;2018-08-10;A-002;3500
+MGX-FSEI-2025-00089;Chaise empilable;mobilier;good;2025-05-23;A-002;3500
+MGX-FSEI-2021-00090;Bureau enseignant;mobilier;good;2021-07-21;A-002;28000
+MGX-FSEI-2015-00091;Armoire métallique;mobilier;fair;2015-09-20;A-002;32000
+MGX-FSEI-2012-00092;Bureau enseignant;mobilier;out_of_service;2012-01-07;A-002;28000
+MGX-FSEI-2019-00093;Table étudiant biplace;mobilier;poor;2019-12-24;A-011;12000
+MGX-FSEI-2017-00094;Armoire métallique;mobilier;good;2017-05-16;A-011;32000
+MGX-FSEI-2019-00095;Armoire métallique;mobilier;out_of_service;2019-05-17;A-011;32000
+MGX-FSEI-2016-00096;Armoire métallique;mobilier;new;2016-12-03;A-011;32000
+MGX-FSEI-2019-00097;Bureau enseignant;mobilier;poor;2019-10-16;A-011;28000
+MGX-FSEI-2023-00098;Armoire métallique;mobilier;good;2023-01-05;A-011;32000
+MGX-FSEI-2015-00099;Table étudiant biplace;mobilier;poor;2015-01-07;A-012;12000
+MGX-FSEI-2024-00100;Bureau enseignant;mobilier;fair;2024-02-14;A-012;28000
+MGX-FSEI-2020-00101;Tableau blanc émaillé 200×120;mobilier;good;2020-07-25;A-012;24000
+MGX-FSEI-2014-00102;Table étudiant biplace;mobilier;good;2014-02-27;A-012;12000
+MGX-FSEI-2014-00103;Table étudiant biplace;mobilier;new;2014-11-08;A-012;12000
+MGX-FSEI-2021-00104;Fauteuil de réunion;mobilier;good;2021-10-19;A-CONSEIL;14000
+MGX-FSEI-2020-00105;Fauteuil de réunion;mobilier;good;2020-05-06;A-CONSEIL;14000
+MGX-FSEI-2014-00106;Fauteuil de réunion;mobilier;good;2014-01-09;A-CONSEIL;14000
+MGX-FSEI-2025-00107;Fauteuil de réunion;mobilier;fair;2025-04-27;A-CONSEIL;14000
+MGX-FSEI-2025-00108;Table de réunion modulaire;mobilier;fair;2025-03-28;A-CONSEIL;65000
+MGX-FSEI-2016-00109;Table de réunion modulaire;mobilier;fair;2016-07-06;A-VISIO;65000
+MGX-FSEI-2018-00110;Fauteuil de réunion;mobilier;good;2018-07-25;A-VISIO;14000
+MGX-FSEI-2022-00111;Système de visioconférence Poly Studio;audiovisuel;good;2022-02-02;A-VISIO;420000
+MGX-FSEI-2017-00112;Fauteuil de réunion;mobilier;good;2017-11-05;A-VISIO;14000
+MGX-FSEI-2022-00113;Banc de vestiaire;mobilier;fair;2022-04-24;A-SPORT;15000
+MGX-FSEI-2025-00114;Filet de volley-ball;sport;out_of_service;2025-09-14;A-SPORT;18000
+MGX-FSEI-2014-00115;Banc de vestiaire;mobilier;good;2014-04-14;A-SPORT;15000
+MGX-FSEI-2021-00116;Panier de basket mobile;sport;fair;2021-04-22;A-SPORT;160000
+MGX-FSEI-2023-00117;Banc de vestiaire;mobilier;good;2023-04-28;A-SPORT;15000
+MGX-FSEI-2014-00118;Panier de basket mobile;sport;good;2014-10-23;A-SPORT;160000
+MGX-FSEI-2017-00119;Filet de volley-ball;sport;poor;2017-07-28;A-SPORT;18000
+MGX-FSEI-2019-00120;Filet de volley-ball;sport;good;2019-10-01;A-SPORT;18000
+MGX-FSEI-2013-00121;Table étudiant biplace;mobilier;good;2013-04-18;B-101;12000
+MGX-FSEI-2019-00122;Chaise empilable;mobilier;poor;2019-04-12;B-101;3500
+MGX-FSEI-2012-00123;Chaise empilable;mobilier;new;2012-01-18;B-101;3500
+MGX-FSEI-2022-00124;Table étudiant biplace;mobilier;poor;2022-01-05;B-101;12000
+MGX-FSEI-2017-00125;Tableau blanc émaillé 200×120;mobilier;out_of_service;2017-06-20;B-101;24000
+MGX-FSEI-2013-00126;Table étudiant biplace;mobilier;poor;2013-12-23;B-101;12000
+MGX-FSEI-2024-00127;Table étudiant biplace;mobilier;good;2024-12-21;B-102;12000
+MGX-FSEI-2014-00128;Chaise empilable;mobilier;fair;2014-07-07;B-102;3500
+MGX-FSEI-2022-00129;Tableau blanc émaillé 200×120;mobilier;good;2022-11-26;B-102;24000
+MGX-FSEI-2018-00130;Tableau blanc émaillé 200×120;mobilier;good;2018-04-10;B-102;24000
+MGX-FSEI-2024-00131;Bureau enseignant;mobilier;good;2024-03-08;B-102;28000
+MGX-FSEI-2022-00132;Bureau enseignant;mobilier;poor;2022-01-11;B-102;28000
+MGX-FSEI-2020-00133;Table étudiant biplace;mobilier;fair;2020-07-05;B-103;12000
+MGX-FSEI-2021-00134;Tableau blanc émaillé 200×120;mobilier;good;2021-04-20;B-103;24000
+MGX-FSEI-2019-00135;Tableau blanc émaillé 200×120;mobilier;good;2019-12-24;B-103;24000
+MGX-FSEI-2016-00136;Bureau enseignant;mobilier;good;2016-08-06;B-103;28000
+MGX-FSEI-2012-00137;Tableau blanc émaillé 200×120;mobilier;fair;2012-10-06;B-103;24000
+MGX-FSEI-2018-00138;Armoire métallique;mobilier;good;2018-10-02;B-103;32000
+MGX-FSEI-2023-00139;Tableau blanc émaillé 200×120;mobilier;fair;2023-12-14;B-104;24000
+MGX-FSEI-2017-00140;Tableau blanc émaillé 200×120;mobilier;out_of_service;2017-10-23;B-104;24000
+MGX-FSEI-2016-00141;Chaise empilable;mobilier;poor;2016-08-10;B-104;3500
+MGX-FSEI-2018-00142;Bureau enseignant;mobilier;fair;2018-08-08;B-104;28000
+MGX-FSEI-2022-00143;Tableau blanc émaillé 200×120;mobilier;good;2022-01-05;B-104;24000
+MGX-FSEI-2023-00144;Bureau enseignant;mobilier;poor;2023-06-27;B-104;28000
+MGX-FSEI-2016-00145;Chaise empilable;mobilier;new;2016-06-23;B-201;3500
+MGX-FSEI-2014-00146;Tableau blanc émaillé 200×120;mobilier;good;2014-07-26;B-201;24000
+MGX-FSEI-2017-00147;Tableau blanc émaillé 200×120;mobilier;poor;2017-12-18;B-201;24000
+MGX-FSEI-2013-00148;Chaise empilable;mobilier;good;2013-05-19;B-201;3500
+MGX-FSEI-2016-00149;Chaise empilable;mobilier;good;2016-08-19;B-201;3500
+MGX-FSEI-2013-00150;Table étudiant biplace;mobilier;good;2013-01-12;B-201;12000
+MGX-FSEI-2021-00151;Table étudiant biplace;mobilier;good;2021-01-20;B-201;12000
+MGX-FSEI-2014-00152;Bureau enseignant;mobilier;fair;2014-10-10;B-202;28000
+MGX-FSEI-2025-00153;Tableau blanc émaillé 200×120;mobilier;fair;2025-07-16;B-202;24000
+MGX-FSEI-2014-00154;Chaise empilable;mobilier;new;2014-03-01;B-202;3500
+MGX-FSEI-2016-00155;Table étudiant biplace;mobilier;fair;2016-12-17;B-202;12000
+MGX-FSEI-2024-00156;Tableau blanc émaillé 200×120;mobilier;new;2024-06-24;B-202;24000
+MGX-FSEI-2023-00157;Chaise empilable;mobilier;out_of_service;2023-09-14;B-202;3500
+MGX-FSEI-2016-00158;Tableau blanc émaillé 200×120;mobilier;fair;2016-10-05;B-203;24000
+MGX-FSEI-2025-00159;Table étudiant biplace;mobilier;out_of_service;2025-02-22;B-203;12000
+MGX-FSEI-2024-00160;Chaise empilable;mobilier;good;2024-05-14;B-203;3500
+MGX-FSEI-2013-00161;Tableau blanc émaillé 200×120;mobilier;good;2013-01-28;B-203;24000
+MGX-FSEI-2019-00162;Tableau blanc émaillé 200×120;mobilier;fair;2019-01-20;B-203;24000
+MGX-FSEI-2013-00163;Table étudiant biplace;mobilier;fair;2013-02-20;B-203;12000
+MGX-FSEI-2025-00164;Table étudiant biplace;mobilier;poor;2025-10-07;B-204;12000
+MGX-FSEI-2024-00165;Chaise empilable;mobilier;new;2024-07-16;B-204;3500
+MGX-FSEI-2021-00166;Tableau blanc émaillé 200×120;mobilier;good;2021-05-05;B-204;24000
+MGX-FSEI-2020-00167;Chaise empilable;mobilier;fair;2020-05-18;B-204;3500
+MGX-FSEI-2023-00168;Chaise empilable;mobilier;fair;2023-06-06;B-204;3500
+MGX-FSEI-2021-00169;Chaise empilable;mobilier;poor;2021-06-21;B-301;3500
+MGX-FSEI-2025-00170;Tableau blanc émaillé 200×120;mobilier;fair;2025-12-28;B-301;24000
+MGX-FSEI-2017-00171;Tableau blanc émaillé 200×120;mobilier;good;2017-01-06;B-301;24000
+MGX-FSEI-2017-00172;Chaise empilable;mobilier;out_of_service;2017-08-13;B-301;3500
+MGX-FSEI-2012-00173;Chaise empilable;mobilier;out_of_service;2012-11-19;B-301;3500
+MGX-FSEI-2022-00174;Chaise empilable;mobilier;poor;2022-02-23;B-301;3500
+MGX-FSEI-2019-00175;Bureau enseignant;mobilier;fair;2019-05-09;B-302;28000
+MGX-FSEI-2017-00176;Bureau enseignant;mobilier;fair;2017-03-11;B-302;28000
+MGX-FSEI-2020-00177;Armoire métallique;mobilier;poor;2020-08-25;B-302;32000
+MGX-FSEI-2014-00178;Table étudiant biplace;mobilier;fair;2014-03-05;B-302;12000
+MGX-FSEI-2014-00179;Tableau blanc émaillé 200×120;mobilier;fair;2014-12-14;B-302;24000
+MGX-FSEI-2016-00180;Bureau enseignant;mobilier;good;2016-11-16;B-302;28000
+MGX-FSEI-2022-00181;Chaise empilable;mobilier;good;2022-09-10;B-303;3500
+MGX-FSEI-2021-00182;Chaise empilable;mobilier;poor;2021-02-25;B-303;3500
+MGX-FSEI-2013-00183;Table étudiant biplace;mobilier;fair;2013-12-23;B-303;12000
+MGX-FSEI-2025-00184;Tableau blanc émaillé 200×120;mobilier;out_of_service;2025-02-25;B-303;24000
+MGX-FSEI-2022-00185;Armoire métallique;mobilier;poor;2022-03-23;B-303;32000
+MGX-FSEI-2013-00186;Armoire métallique;mobilier;good;2013-03-04;B-304;32000
+MGX-FSEI-2019-00187;Tableau blanc émaillé 200×120;mobilier;out_of_service;2019-02-06;B-304;24000
+MGX-FSEI-2021-00188;Chaise empilable;mobilier;fair;2021-08-24;B-304;3500
+MGX-FSEI-2014-00189;Armoire métallique;mobilier;new;2014-08-21;B-304;32000
+MGX-FSEI-2014-00190;Tableau blanc émaillé 200×120;mobilier;poor;2014-12-13;B-304;24000
+MGX-FSEI-2024-00191;Bureau enseignant;mobilier;out_of_service;2024-02-12;B-305;28000
+MGX-FSEI-2022-00192;Chaise empilable;mobilier;poor;2022-03-08;B-305;3500
+MGX-FSEI-2017-00193;Bureau enseignant;mobilier;good;2017-09-18;B-305;28000
+MGX-FSEI-2024-00194;Tableau blanc émaillé 200×120;mobilier;new;2024-11-23;B-305;24000
+MGX-FSEI-2017-00195;Chaise empilable;mobilier;good;2017-07-26;B-305;3500
+MGX-FSEI-2014-00196;Table étudiant biplace;mobilier;good;2014-11-21;B-305;12000
+MGX-FSEI-2021-00197;Table étudiant biplace;mobilier;out_of_service;2021-06-08;B-305;12000
+MGX-FSEI-2019-00198;Chaise empilable;mobilier;good;2019-04-01;B-306;3500
+MGX-FSEI-2016-00199;Bureau enseignant;mobilier;poor;2016-02-03;B-306;28000
+MGX-FSEI-2019-00200;Armoire métallique;mobilier;out_of_service;2019-01-06;B-306;32000
+MGX-FSEI-2014-00201;Table étudiant biplace;mobilier;fair;2014-03-10;B-306;12000
+MGX-FSEI-2023-00202;Armoire métallique;mobilier;good;2023-07-06;B-306;32000
+MGX-FSEI-2012-00203;Tableau blanc émaillé 200×120;mobilier;out_of_service;2012-11-20;B-306;24000
+MGX-FSEI-2016-00204;Écran interactif 75 pouces;audiovisuel;new;2016-12-16;B-010;380000
+MGX-FSEI-2016-00205;Fauteuil de réunion;mobilier;fair;2016-05-21;B-010;14000
+MGX-FSEI-2012-00206;Fauteuil de réunion;mobilier;good;2012-11-02;B-010;14000
+MGX-FSEI-2025-00207;Écran interactif 75 pouces;audiovisuel;fair;2025-09-07;B-010;380000
+MGX-FSEI-2023-00208;Paillasse technique;mobilier;poor;2023-06-16;C-INFO1;85000
+MGX-FSEI-2014-00209;Tabouret de laboratoire;mobilier;fair;2014-08-10;C-INFO1;6000
+MGX-FSEI-2025-00210;Armoire de sécurité;mobilier;new;2025-01-04;C-INFO1;95000
+MGX-FSEI-2023-00211;Armoire de sécurité;mobilier;good;2023-12-22;C-INFO1;95000
+MGX-FSEI-2023-00212;Écran 24 pouces;informatique;new;2023-01-15;C-INFO1;32000
+MGX-FSEI-2017-00213;Écran 24 pouces;informatique;good;2017-05-03;C-INFO2;32000
+MGX-FSEI-2023-00214;Tabouret de laboratoire;mobilier;fair;2023-03-05;C-INFO2;6000
+MGX-FSEI-2025-00215;Armoire de sécurité;mobilier;fair;2025-07-20;C-INFO2;95000
+MGX-FSEI-2018-00216;Poste de travail Dell OptiPlex;informatique;good;2018-03-22;C-INFO2;115000
+MGX-FSEI-2013-00217;Écran 24 pouces;informatique;fair;2013-11-28;C-INFO2;32000
+MGX-FSEI-2016-00218;Tabouret de laboratoire;mobilier;fair;2016-07-04;C-INFO3;6000
+MGX-FSEI-2012-00219;Armoire de sécurité;mobilier;poor;2012-04-20;C-INFO3;95000
+MGX-FSEI-2017-00220;Armoire de sécurité;mobilier;good;2017-08-24;C-INFO3;95000
+MGX-FSEI-2012-00221;Tabouret de laboratoire;mobilier;good;2012-09-06;C-INFO3;6000
+MGX-FSEI-2025-00222;Écran 24 pouces;informatique;good;2025-06-11;C-INFO3;32000
+MGX-FSEI-2019-00223;Baie de brassage 42U;informatique;good;2019-01-20;C-RESEAUX;160000
+MGX-FSEI-2015-00224;Serveur de virtualisation;informatique;good;2015-04-11;C-RESEAUX;450000
+MGX-FSEI-2019-00225;Serveur de virtualisation;informatique;good;2019-09-19;C-RESEAUX;450000
+MGX-FSEI-2025-00226;Routeur Cisco ISR;informatique;good;2025-01-01;C-RESEAUX;140000
+MGX-FSEI-2019-00227;Armoire de sécurité;mobilier;out_of_service;2019-10-15;C-PHY1;95000
+MGX-FSEI-2023-00228;Tabouret de laboratoire;mobilier;poor;2023-06-03;C-PHY1;6000
+MGX-FSEI-2012-00229;Paillasse technique;mobilier;good;2012-11-01;C-PHY1;85000
+MGX-FSEI-2018-00230;Armoire de sécurité;mobilier;out_of_service;2018-07-23;C-PHY1;95000
+MGX-FSEI-2021-00231;Tabouret de laboratoire;mobilier;good;2021-06-11;C-PHY1;6000
+MGX-FSEI-2014-00232;Armoire de sécurité;mobilier;good;2014-12-18;C-ELEC;95000
+MGX-FSEI-2016-00233;Poste de travail Dell OptiPlex;informatique;good;2016-07-14;C-ELEC;115000
+MGX-FSEI-2013-00234;Tabouret de laboratoire;mobilier;poor;2013-09-14;C-ELEC;6000
+MGX-FSEI-2019-00235;Tabouret de laboratoire;mobilier;fair;2019-06-19;C-ELEC;6000
+MGX-FSEI-2012-00236;Armoire de sécurité;mobilier;good;2012-05-27;C-CHIM1;95000
+MGX-FSEI-2018-00237;Tabouret de laboratoire;mobilier;good;2018-02-12;C-CHIM1;6000
+MGX-FSEI-2013-00238;Armoire de sécurité;mobilier;good;2013-04-14;C-CHIM1;95000
+MGX-FSEI-2023-00239;Poste de travail Dell OptiPlex;informatique;poor;2023-02-06;C-CHIM1;115000
+MGX-FSEI-2022-00240;Armoire de sécurité;mobilier;good;2022-07-28;C-CHIM2;95000
+MGX-FSEI-2015-00241;Écran 24 pouces;informatique;fair;2015-12-18;C-CHIM2;32000
+MGX-FSEI-2015-00242;Tabouret de laboratoire;mobilier;good;2015-02-19;C-CHIM2;6000
+MGX-FSEI-2016-00243;Poste de travail Dell OptiPlex;informatique;good;2016-10-23;C-CHIM2;115000
+MGX-FSEI-2024-00244;Chaise empilable;mobilier;out_of_service;2024-10-07;C-011;3500
+MGX-FSEI-2016-00245;Chaise empilable;mobilier;out_of_service;2016-03-22;C-011;3500
+MGX-FSEI-2018-00246;Bureau enseignant;mobilier;poor;2018-07-16;C-011;28000
+MGX-FSEI-2019-00247;Tableau blanc émaillé 200×120;mobilier;fair;2019-07-24;C-011;24000
+MGX-FSEI-2024-00248;Bureau enseignant;mobilier;new;2024-11-08;C-011;28000
+MGX-FSEI-2015-00249;Bureau enseignant;mobilier;out_of_service;2015-08-04;C-011;28000
+MGX-FSEI-2012-00250;Tableau blanc émaillé 200×120;mobilier;good;2012-04-03;C-012;24000
+MGX-FSEI-2021-00251;Tableau blanc émaillé 200×120;mobilier;good;2021-05-04;C-012;24000
+MGX-FSEI-2014-00252;Chaise empilable;mobilier;fair;2014-01-08;C-012;3500
+MGX-FSEI-2016-00253;Bureau enseignant;mobilier;good;2016-08-24;C-012;28000
+MGX-FSEI-2019-00254;Table étudiant biplace;mobilier;new;2019-10-28;C-012;12000
+MGX-FSEI-2015-00255;Chaise empilable;mobilier;fair;2015-03-14;C-012;3500
+MGX-FSEI-2019-00256;Système de visioconférence Poly Studio;audiovisuel;good;2019-05-16;C-VISIO;420000
+MGX-FSEI-2021-00257;Système de visioconférence Poly Studio;audiovisuel;good;2021-04-25;C-VISIO;420000
+MGX-FSEI-2025-00258;Système de visioconférence Poly Studio;audiovisuel;good;2025-12-20;C-VISIO;420000
+MGX-FSEI-2014-00259;Système de visioconférence Poly Studio;audiovisuel;fair;2014-12-11;C-VISIO;420000
+MGX-FSEI-2025-00260;Table de réunion modulaire;mobilier;poor;2025-05-12;C-REUNION;65000
+MGX-FSEI-2019-00261;Table de réunion modulaire;mobilier;good;2019-12-23;C-REUNION;65000
+MGX-FSEI-2015-00262;Fauteuil de réunion;mobilier;fair;2015-09-02;C-REUNION;14000
+MGX-REC-2013-00263;Vidéoprojecteur Epson EB-L530U;audiovisuel;good;2013-04-28;R-AUDITORIUM;210000
+MGX-REC-2025-00264;Fauteuil d’amphithéâtre rabattable;mobilier;out_of_service;2025-04-07;R-AUDITORIUM;4500
+MGX-REC-2023-00265;Pupitre de conférencier;mobilier;poor;2023-07-09;R-AUDITORIUM;38000
+MGX-REC-2022-00266;Vidéoprojecteur Epson EB-L530U;audiovisuel;good;2022-05-24;R-AUDITORIUM;210000
+MGX-REC-2014-00267;Console de sonorisation;audiovisuel;fair;2014-01-03;R-AUDITORIUM;120000
+MGX-REC-2025-00268;Console de sonorisation;audiovisuel;good;2025-10-24;R-AUDITORIUM;120000
+MGX-REC-2023-00269;Console de sonorisation;audiovisuel;out_of_service;2023-08-10;R-AUDITORIUM;120000
+MGX-REC-2017-00270;Console de sonorisation;audiovisuel;new;2017-04-19;R-AUDITORIUM;120000
+MGX-REC-2025-00271;Console de sonorisation;audiovisuel;out_of_service;2025-11-11;R-AUDITORIUM;120000
+MGX-REC-2023-00272;Vidéoprojecteur Epson EB-L530U;audiovisuel;good;2023-07-10;R-AUDITORIUM;210000
+MGX-REC-2012-00273;Vidéoprojecteur Epson EB-L530U;audiovisuel;out_of_service;2012-03-09;R-AUDITORIUM;210000
+MGX-REC-2014-00274;Écran de projection motorisé 300 cm;audiovisuel;fair;2014-03-11;R-AUDITORIUM;95000
+MGX-REC-2018-00275;Vidéoprojecteur Epson EB-L530U;audiovisuel;fair;2018-09-13;R-AUDITORIUM;210000
+MGX-REC-2022-00276;Console de sonorisation;audiovisuel;good;2022-08-17;R-AUDITORIUM;120000
+MGX-REC-2022-00277;Fauteuil d’amphithéâtre rabattable;mobilier;new;2022-03-25;R-AUDITORIUM;4500
+MGX-REC-2015-00278;Console de sonorisation;audiovisuel;good;2015-03-12;R-AUDITORIUM;120000
+MGX-REC-2022-00279;Console de sonorisation;audiovisuel;poor;2022-08-11;R-AUDITORIUM;120000
+MGX-REC-2012-00280;Console de sonorisation;audiovisuel;poor;2012-05-19;R-AUDITORIUM;120000
+MGX-REC-2015-00281;Pupitre de conférencier;mobilier;good;2015-03-26;R-AUDITORIUM;38000
+MGX-REC-2017-00282;Console de sonorisation;audiovisuel;out_of_service;2017-08-11;R-AUDITORIUM;120000
+MGX-REC-2016-00283;Vidéoprojecteur Epson EB-L530U;audiovisuel;out_of_service;2016-10-02;R-AUDITORIUM;210000
+MGX-REC-2024-00284;Fauteuil de réunion;mobilier;fair;2024-03-23;R-CONFERENCES;14000
+MGX-REC-2018-00285;Écran interactif 75 pouces;audiovisuel;poor;2018-08-14;R-CONFERENCES;380000
+MGX-REC-2022-00286;Fauteuil de réunion;mobilier;fair;2022-02-24;R-CONFERENCES;14000
+MGX-REC-2017-00287;Fauteuil de réunion;mobilier;fair;2017-04-27;R-CONFERENCES;14000
+MGX-REC-2012-00288;Écran interactif 75 pouces;audiovisuel;fair;2012-03-03;R-CONFERENCES;380000
+MGX-REC-2023-00289;Fauteuil de réunion;mobilier;good;2023-12-23;R-CONFERENCES;14000
+MGX-REC-2019-00290;Écran interactif 75 pouces;audiovisuel;good;2019-04-27;R-CONFERENCES;380000
+MGX-REC-2014-00291;Table de réunion modulaire;mobilier;poor;2014-08-10;R-CONFERENCES;65000
+MGX-REC-2012-00292;Écran interactif 75 pouces;audiovisuel;fair;2012-02-14;R-CONFERENCES;380000
+MGX-REC-2020-00293;Table de réunion modulaire;mobilier;good;2020-05-02;R-CONFERENCES;65000
+MGX-REC-2022-00294;Écran interactif 75 pouces;audiovisuel;fair;2022-10-27;R-CONFERENCES;380000
+MGX-REC-2019-00295;Fauteuil de réunion;mobilier;fair;2019-07-01;R-CONFERENCES;14000
+MGX-REC-2017-00296;Écran interactif 75 pouces;audiovisuel;fair;2017-10-27;R-CONFERENCES;380000
+MGX-REC-2017-00297;Table de réunion modulaire;mobilier;fair;2017-07-11;R-CONFERENCES;65000
+MGX-REC-2017-00298;Fauteuil de réunion;mobilier;poor;2017-02-06;R-CONFERENCES;14000
+MGX-REC-2014-00299;Fauteuil de réunion;mobilier;fair;2014-06-08;R-CONFERENCES;14000
+MGX-REC-2014-00300;Table de réunion modulaire;mobilier;new;2014-10-26;R-CONFERENCES;65000

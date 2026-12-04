@@ -193,3 +193,27 @@ packages/shared Contrats partagés : constantes, types DTO, schémas Zod, évén
 database        Migrations SQL, runner, seeds de démonstration, schéma consolidé
 docs            Architecture, API, base de données, événements temps réel, scénario de démo
 ```
+
+## Extensions BitHack 2.0 (M6 – M9)
+
+Migration additive `database/migrations/004_semester_series_property_contracts.sql` (aucune table existante
+supprimée ni dupliquée). Sur une base déjà initialisée : `npm run db:migrate` puis, pour les données de démo
+de ces modules, `npm run db:seed:extras` (idempotent).
+
+| Module | Écrans | API |
+|---|---|---|
+| **M6** Séries semestrielles + QR | `/bookings/series`, `/bookings/series/new`, `/bookings/series/[id]`, `/bookings/[id]/confirmation`, `/check-in`, `/check-in/[token]` | `/api/v1/booking-series` (preview, création, validation, refus, annulation, déplacement, re-réservation d’une séance, QR de série), `/api/v1/bookings/:id/confirmation`, `/api/v1/check-in` |
+| **M7** Analyse mensuelle | `/analytics/occupancy`, `/analytics/occupancy/rooms/[id]` | `/api/v1/analytics/occupancy/monthly` |
+| **M8** Registre patrimonial + états des lieux | `/property`, `/property/buildings/[id]`, `/property/assessments`, `/property/assessments/[id]` | `/api/v1/property/*` |
+| **M9** Contrats préventifs + coûts | `/maintenance/contracts`, `/maintenance/contracts/[id]`, `/maintenance/costs` | `/api/v1/maintenance-contracts/*` |
+
+- **Séries** : chaque séance est une réservation ordinaire créée par le moteur existant (règles, conflits,
+  priorités/arbitrage, validation, blocages de maintenance, verrou de salle). La prévisualisation est en lecture seule.
+- **QR** : le code contient `<id de jeton>.<HMAC serveur>` — aucune donnée personnelle, aucun secret stocké,
+  révocable ; il n’est délivré que pour une réservation confirmée. La présence s’enregistre une seule fois,
+  de 30 min avant le début jusqu’à la fin de la séance.
+- **Taux d’occupation** = heures réservées (confirmées, dans les heures d’ouverture) ÷ heures disponibles
+  (heures d’ouverture des jours ouvrés − blocages de maintenance). L’usage constaté est un indicateur séparé,
+  calculé à partir des enregistrements de présence.
+- **Coûts** = dépenses enregistrées + devis approuvés des tickets réalisés sans dépense saisie (un ticket n’est
+  jamais compté deux fois).

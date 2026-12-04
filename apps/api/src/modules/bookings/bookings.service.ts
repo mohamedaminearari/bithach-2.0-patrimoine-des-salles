@@ -258,7 +258,7 @@ export async function createBooking(user: RequestUser, input: CreateBookingInput
         toStatus: status,
         note: status === 'requested' ? 'Demande soumise à validation' : ctx.apiClient ? `Créée via l'API (${ctx.apiClient.code})` : null,
       });
-      if (status === 'requested') {
+      if (status === 'requested' && !ctx.suppressRequestNotification) {
         let managers = await usersRepo.findRoomManagerIds(tx.client, room.id, ['ats', 'department_head', 'lab_director']);
         if (!managers.length) managers = await usersRepo.findRoomManagerIds(tx.client, room.id);
         await notify(

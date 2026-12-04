@@ -11,6 +11,11 @@ export interface BookingContext {
    * Throwing rolls the booking back (used to link series occurrences atomically).
    */
   beforeCommit?: (tx: Tx, created: { id: string; outcome: BookingOutcome }) => Promise<void>;
+  /**
+   * Skips the per-booking "approval requested" notification to room managers
+   * (semester series send one grouped notification instead).
+   */
+  suppressRequestNotification?: boolean;
 }
 
 export type CreateBookingInput = BookingCreateInput & { externalRef?: string };

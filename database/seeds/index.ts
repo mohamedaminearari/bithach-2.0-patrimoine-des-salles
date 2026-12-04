@@ -17,8 +17,20 @@ import { seedUsers, DEMO_API_KEYS } from './users.seed';
 import { seedRooms } from './rooms.seed';
 import { seedMaintenance } from './maintenance.seed';
 import { seedBookings } from './bookings.seed';
+import { seedPropertyExtras } from './property.seed';
 
 const BUSINESS_TABLES = [
+  'booking_checkins',
+  'booking_qr_tokens',
+  'building_assessment_findings',
+  'building_assessments',
+  'property_documents',
+  'building_floors',
+  'maintenance_expenses',
+  'preventive_tasks',
+  'maintenance_contract_buildings',
+  'maintenance_contracts',
+  'campuses',
   'audit_logs',
   'booking_series_occurrences',
   'booking_series',
@@ -87,6 +99,7 @@ export async function seedDatabase(
     await seedRooms(client, ctx);
     await seedMaintenance(client, ctx);
     await seedBookings(client, ctx);
+    await seedPropertyExtras(client, log);
     await client.query('COMMIT');
 
     const counts = await client.query<{ t: string; n: string }>(`
@@ -108,6 +121,28 @@ export async function seedDatabase(
   }
 }
 
+/**
+ * Adds the property / contract demo data to an already seeded database (idempotent).
+ * Used after upgrading an existing installation: `npm run db:seed:extras`.
+ */
+export async function seedExtras(databaseUrl: string, log: (m: string) => void = (m) => console.log(m)): Promise<boolean> {
+  if (process.env.NODE_ENV === 'production') throw new Error('Refusing to seed demo data in production (NODE_ENV=production).');
+  await runMigrations(databaseUrl, log);
+  const client = new Client({ connectionString: databaseUrl });
+  await client.connect();
+  try {
+    await client.query('BEGIN');
+    const done = await seedPropertyExtras(client, log);
+    await client.query('COMMIT');
+    return done;
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => undefined);
+    throw err;
+  } finally {
+    await client.end();
+  }
+}
+
 if (require.main === module) {
   loadRootEnv();
   const url = process.env.DATABASE_URL;
@@ -116,7 +151,10 @@ if (require.main === module) {
     process.exit(1);
   }
   const args = process.argv.slice(2);
-  seedDatabase(url, { reset: args.includes('--reset'), force: args.includes('--force') })
+  const run = args.includes('--extras')
+    ? seedExtras(url)
+    : seedDatabase(url, { reset: args.includes('--reset'), force: args.includes('--force') });
+  run
     .then(() => process.exit(0))
     .catch((err) => {
       console.error(err instanceof Error ? err.message : err);

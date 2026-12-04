@@ -11,6 +11,7 @@ const TABS = [
   { href: '/administration/priority-rules', label: 'Règles de priorité', visible: can.administrate },
   { href: '/administration/audit', label: 'Journal d’audit', visible: can.administrate },
   { href: '/administration/reports', label: 'Rapport d’occupation', visible: can.viewReports },
+  { href: '/analytics/occupancy', label: 'Analyse mensuelle', visible: can.viewReports },
 ];
 
 export function AdminTabs() {

@@ -125,3 +125,40 @@ export function canWatchDepartment(user: RequestUser, departmentId: string, depa
   if (user.role === 'ats') return true; // facility agents follow occupancy across departments
   return false;
 }
+
+/**
+ * Building-level management (property registry metadata, plans, condition assessments,
+ * maintenance contracts): rectorate everywhere, faculty heads on their faculty's buildings,
+ * ATS agents on their assigned buildings.
+ */
+export function canManageBuilding(user: RequestUser, building: { id: string; facultyId: string | null }): boolean {
+  switch (user.role) {
+    case 'rectorate':
+      return true;
+    case 'faculty_head':
+      return !!user.facultyId && building.facultyId === user.facultyId;
+    case 'ats':
+      return user.buildingIds.includes(building.id);
+    default:
+      return false;
+  }
+}
+
+/** SQL predicate restricting buildings (alias `buildingAlias`) to the user's building-level scope. */
+export function buildingScopeSql(user: RequestUser, p: SqlParams, buildingAlias = 'b'): string {
+  switch (user.role) {
+    case 'rectorate':
+      return 'TRUE';
+    case 'faculty_head':
+      return user.facultyId ? `${buildingAlias}.faculty_id = ${p.add(user.facultyId)}` : 'FALSE';
+    case 'ats':
+      return user.buildingIds.length ? `${buildingAlias}.id = ANY(${p.add(user.buildingIds)}::uuid[])` : 'FALSE';
+    default:
+      return 'FALSE';
+  }
+}
+
+/** Buildings a manager may consult: building-level scope, or at least one room in their room scope. */
+export function buildingVisibleSql(user: RequestUser, p: SqlParams, buildingAlias = 'b'): string {
+  return `(${buildingScopeSql(user, p, buildingAlias)} OR EXISTS (SELECT 1 FROM rooms vr WHERE vr.building_id = ${buildingAlias}.id AND ${roomScopeSql(user, p, 'vr')}))`;
+}

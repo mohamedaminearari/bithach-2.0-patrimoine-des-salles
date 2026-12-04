@@ -144,4 +144,5 @@ export const api = {
   patch: <T>(path: string, body?: unknown) => apiRequest<T>(path, { method: 'PATCH', body: body ?? {} }).then((r) => r.data),
   put: <T>(path: string, body?: unknown) => apiRequest<T>(path, { method: 'PUT', body }).then((r) => r.data),
   upload: <T>(path: string, formData: FormData) => apiRequest<T>(path, { method: 'POST', formData }).then((r) => r.data),
+  delete: <T>(path: string) => apiRequest<T>(path, { method: 'DELETE' }).then((r) => r.data),
 };

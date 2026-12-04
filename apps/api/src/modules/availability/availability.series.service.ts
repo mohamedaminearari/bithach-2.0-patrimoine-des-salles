@@ -51,7 +51,7 @@ function assertCanAccess(client: RequestApiClient, series: repo.SeriesRow) {
 }
 
 /** Errors raised while booking one occurrence are recorded on the occurrence instead of failing the batch. */
-function toOccurrenceError(err: unknown): SeriesOccurrenceError {
+export function toOccurrenceError(err: unknown): SeriesOccurrenceError {
   const appError = err instanceof AppError ? err : fromPg(err as Error);
   if (appError) return { code: appError.code, message: appError.message, ...(appError.details ? { details: appError.details } : {}) };
   logger.error({ err }, 'unexpected error while booking a series occurrence');
@@ -61,7 +61,7 @@ function toOccurrenceError(err: unknown): SeriesOccurrenceError {
 // ---------------------------------------------------------------------------
 // Projections
 // ---------------------------------------------------------------------------
-function toOccurrence(row: repo.OccurrenceRow, seriesRoomId: string): SeriesOccurrence {
+export function toOccurrence(row: repo.OccurrenceRow, seriesRoomId: string): SeriesOccurrence {
   const booking =
     row.bookingId && row.bookingStatus && row.bookingRoom && row.bookingStartsAt && row.bookingEndsAt
       ? {

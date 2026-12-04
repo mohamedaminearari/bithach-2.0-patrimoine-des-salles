@@ -30,6 +30,8 @@ export interface Fixture {
 }
 
 const TABLES = [
+  'booking_checkins', 'booking_qr_tokens', 'building_assessment_findings', 'building_assessments', 'property_documents',
+  'building_floors', 'maintenance_expenses', 'preventive_tasks', 'maintenance_contract_buildings', 'maintenance_contracts', 'campuses',
   'booking_series_occurrences', 'booking_series', 'audit_logs', 'notifications', 'attachments', 'arbitration_conflicts', 'arbitrations', 'booking_events', 'bookings',
   'room_blocks', 'interventions', 'maintenance_ticket_events', 'maintenance_tickets', 'api_clients', 'refresh_tokens',
   'room_equipment', 'rooms', 'user_buildings', 'users', 'buildings', 'departments', 'faculties',

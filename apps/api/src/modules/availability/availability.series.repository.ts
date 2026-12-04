@@ -17,14 +17,14 @@ import { roomSummaryJson } from '../rooms/rooms.repository';
  * attempted or being booked right now) so it stays correct after arbitration,
  * refusal, cancellation or relocation (expects aliases `o` = occurrence, `bk` = booking).
  */
-const STATUS_SQL = `(CASE
+export const STATUS_SQL = `(CASE
   WHEN o.booking_id IS NULL AND o.last_error IS NULL THEN 'not_processed'
   WHEN bk.status IN ('confirmed', 'requested', 'pending_arbitration') THEN bk.status::text
   WHEN o.ends_at <= now() THEN 'expired'
   ELSE 'unresolved'
 END)`;
 
-const SUMMARY_SQL = `(SELECT json_build_object(
+export const SUMMARY_SQL = `(SELECT json_build_object(
     'total', count(*),
     'notProcessed', count(*) FILTER (WHERE x.st = 'not_processed'),
     'confirmed', count(*) FILTER (WHERE x.st = 'confirmed'),
@@ -201,7 +201,8 @@ export async function listSeries(
   filters: { apiClientId: string | null; seriesRef?: string; hasUnresolved?: boolean; page: number; pageSize: number },
 ): Promise<{ rows: SeriesRow[]; total: number }> {
   const p = new SqlParams();
-  const conds: string[] = [];
+  // Series created from the web UI (no API client) are not part of the R2/N1 integration.
+  const conds: string[] = ['s.api_client_id IS NOT NULL'];
   if (filters.apiClientId) conds.push(`s.api_client_id = ${p.add(filters.apiClientId)}`);
   if (filters.seriesRef) conds.push(`s.series_ref = ${p.add(filters.seriesRef)}`);
   if (filters.hasUnresolved) {
@@ -241,7 +242,7 @@ export interface OccurrenceRow {
   arbitrationId: string | null;
 }
 
-const OCCURRENCE_SELECT = `
+export const OCCURRENCE_SELECT = `
   SELECT o.id, o.occurrence_index AS "index", to_char(o.local_date, 'YYYY-MM-DD') AS "localDate",
          o.starts_at AS "startsAt", o.ends_at AS "endsAt", o.attempts, o.last_error AS "lastError",
          o.resolved_at AS "resolvedAt", rc.code AS "resolvedByCode", ${STATUS_SQL} AS status,

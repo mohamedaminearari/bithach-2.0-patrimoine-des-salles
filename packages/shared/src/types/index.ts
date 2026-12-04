@@ -469,7 +469,8 @@ export interface SeriesSummary {
 
 export interface SeriesSkippedDate {
   localDate: string;
-  reason: 'EXCLUDED' | 'PAST';
+  /** CLOSED = closed weekday (semester series created from the web). */
+  reason: 'EXCLUDED' | 'PAST' | 'CLOSED';
 }
 
 export interface BookingSeriesListItem {

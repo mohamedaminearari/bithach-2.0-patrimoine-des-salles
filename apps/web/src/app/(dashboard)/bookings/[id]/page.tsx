@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { ArrowRightLeft, Ban, Check, Scale, TriangleAlert, X } from 'lucide-react';
+import { ArrowRightLeft, Ban, Check, QrCode, Scale, TriangleAlert, X } from 'lucide-react';
 import type { BookingAlternative } from '@r13/shared';
 import { useAlternatives, useBooking, useBookingAction } from '@/features/bookings/api';
 import { useSocket } from '@/providers/socket-provider';
@@ -120,6 +120,11 @@ export default function BookingDetailsPage() {
             {p?.canArbitrate && (
               <ButtonLink href={`/bookings/arbitration?focus=${b.arbitrationId}`} variant="primary" icon={<Scale className="size-4" />}>
                 Arbitrer
+              </ButtonLink>
+            )}
+            {b.status === 'confirmed' && (
+              <ButtonLink href={`/bookings/${b.id}/confirmation`} icon={<QrCode className="size-4" />}>
+                Confirmation & QR
               </ButtonLink>
             )}
             {p?.canCancel && (

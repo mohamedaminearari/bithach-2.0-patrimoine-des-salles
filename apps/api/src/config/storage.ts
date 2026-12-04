@@ -33,6 +33,8 @@ export interface StoredObjectRef {
   originalName: string;
   mimeType: string;
   storageDriver: 's3' | 'local';
+  /** API path serving the object with the local driver (defaults to the maintenance attachment route). */
+  localDownloadPath?: string;
 }
 
 export interface StorageDriver {
@@ -150,7 +152,8 @@ class LocalStorage implements StorageDriver {
   async signedDownloadUrl(ref: StoredObjectRef) {
     const expires = Math.floor(Date.now() / 1000) + env.SIGNED_URL_TTL_SECONDS;
     const sig = signLocal(ref.id, expires);
-    const url = `${env.PUBLIC_API_URL.replace(/\/$/, '')}/api/v1/maintenance/attachments/${ref.id}/download?expires=${expires}&sig=${sig}`;
+    const downloadPath = ref.localDownloadPath ?? `/api/v1/maintenance/attachments/${ref.id}/download`;
+    const url = `${env.PUBLIC_API_URL.replace(/\/$/, '')}${downloadPath}?expires=${expires}&sig=${sig}`;
     return { url, expiresAt: new Date(expires * 1000) };
   }
 }

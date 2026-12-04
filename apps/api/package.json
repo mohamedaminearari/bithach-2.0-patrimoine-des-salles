@@ -16,6 +16,7 @@
     "db:migrate": "tsx ../../database/migrate.ts",
     "db:seed": "tsx ../../database/seeds/index.ts",
     "db:reset": "tsx ../../database/seeds/index.ts --reset",
+    "db:seed:extras": "tsx ../../database/seeds/index.ts --extras",
     "db:schema": "tsx ../../database/build-schema.ts",
     "demo:r2": "tsx tests/simulations/r2-client.ts",
     "demo:series": "tsx tests/simulations/series-workflow.ts"

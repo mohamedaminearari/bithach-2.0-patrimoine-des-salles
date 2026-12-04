@@ -24,6 +24,11 @@ import { maintenanceRouter } from './modules/maintenance/maintenance.routes';
 import { notificationsRouter } from './modules/notifications/notifications.routes';
 import { priorityRulesRouter, adminPriorityRulesRouter } from './modules/priorities/priorities.routes';
 import { availabilityRouter, externalRouter } from './modules/availability/availability.routes';
+import { semesterSeriesRouter } from './modules/series/series.routes';
+import { bookingConfirmationRouter, checkinRouter } from './modules/checkin/checkin.routes';
+import { analyticsRouter } from './modules/analytics/analytics.routes';
+import { propertyRouter } from './modules/property/property.routes';
+import { contractsRouter } from './modules/contracts/contracts.routes';
 
 export function createApp(): Express {
   const app = express();
@@ -78,7 +83,13 @@ export function createApp(): Express {
   api.use('/rooms', roomsRouter);
   api.use('/equipment', equipmentRouter);
   api.use('/priority-rules', priorityRulesRouter);
+  api.use('/bookings', bookingConfirmationRouter);
   api.use('/bookings', bookingsRouter);
+  api.use('/booking-series', semesterSeriesRouter);
+  api.use('/check-in', checkinRouter);
+  api.use('/analytics', analyticsRouter);
+  api.use('/property', propertyRouter);
+  api.use('/maintenance-contracts', contractsRouter);
   api.use('/calendar', calendarRouter);
   api.use('/maintenance', maintenanceRouter);
   api.use('/notifications', notificationsRouter);

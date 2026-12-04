@@ -104,5 +104,16 @@ describe('availability API for external modules (R2, R6)', () => {
     expect(res.body.openapi).toBe('3.1.0');
     expect(Object.keys(res.body.paths)).toEqual(expect.arrayContaining(['/availability', '/availability/check', '/external/bookings']));
     expect(res.body.paths['/external/bookings'].post.requestBody.content['application/json'].schema.properties).toHaveProperty('externalRef');
+    // CDC V2.0 endpoints (AP-01..AP-03, W1, M8, M9, RG-04/11/15).
+    expect(Object.keys(res.body.paths)).toEqual(
+      expect.arrayContaining([
+        '/external/rooms', '/external/bookings/{ref}/cancel', '/external/attendance', '/external/occupancy',
+        '/assignments/plans', '/assignments/plans/{id}/publish', '/inventory/assets', '/dashboards/rectorate',
+        '/exports/occupancy/monthly', '/university/derogations', '/admin/clock/advance', '/bookings/{id}/usage',
+      ]),
+    );
+    expect(res.body.paths['/assignments/plans/{id}/rooms/{roomId}'].put.requestBody.content['application/json'].schema.properties).toHaveProperty('slots');
+    expect(res.body.paths['/external/bookings'].post.parameters.map((p: { name: string }) => p.name)).toContain('Idempotency-Key');
+    expect(res.body.paths['/exports/inventory'].get.responses['200'].content).toHaveProperty('text/csv');
   });
 });

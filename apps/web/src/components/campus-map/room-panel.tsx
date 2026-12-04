@@ -7,6 +7,8 @@ import { CalendarPlus, ChevronLeft, ExternalLink, Wrench } from 'lucide-react';
 import type { CalendarEvent } from '@r13/shared';
 import { useCalendar } from '@/features/calendar/api';
 import { useRoom, useRoomHistory } from '@/features/rooms/api';
+import { can } from '@/features/auth/permissions';
+import { useCurrentUser } from '@/providers/auth-provider';
 import { bookingHref, ROOM_STATE_META, roomState, type Slot } from '@/features/campus-map/utils';
 import { EQUIPMENT_ICONS } from '@/components/rooms/equipment';
 import { Badge, BookingStatusBadge, BookingTypeTag, MaintenanceStatusBadge, RoomStatusBadge } from '@/components/ui/badge';
@@ -69,8 +71,9 @@ export function RoomPanel({
   onBack: () => void;
   backLabel: string;
 }) {
+  const user = useCurrentUser();
   const room = useRoom(roomId);
-  const history = useRoomHistory(roomId, !!room.data?.canManage);
+  const history = useRoomHistory(roomId, !!room.data);
   const dayKey = slot?.date ?? format(new Date(), 'yyyy-MM-dd');
   const day = new Date(`${dayKey}T00:00`);
   const range = useMemo(() => {
@@ -114,6 +117,7 @@ export function RoomPanel({
   const state = roomState({ status: r.status, isAvailable: slotAvailable });
   const openTickets = (history.data ?? []).filter((t) => OPEN_TICKET_STATUSES.has(t.status));
   const bookable = r.status === 'available';
+  const mayBook = can.book(user);
 
   return (
     <div className="animate-fade-in">
@@ -212,10 +216,12 @@ export function RoomPanel({
       </div>
 
       <div className="mt-5 flex flex-col gap-2 border-t border-line pt-4">
-        {bookable ? (
+        {bookable && mayBook ? (
           <ButtonLink href={bookingHref(r.id, slot)} variant="primary" icon={<CalendarPlus className="size-4" />}>
             Réserver cette salle
           </ButtonLink>
+        ) : !mayBook ? (
+          <p className="rounded-md bg-subtle px-3 py-2 text-center text-xs text-muted">Consultation seule : les étudiants ne réservent pas (RG-09)</p>
         ) : (
           <p className="rounded-md bg-subtle px-3 py-2 text-center text-xs text-muted">Réservation indisponible ({m.roomStatus[r.status].toLowerCase()})</p>
         )}

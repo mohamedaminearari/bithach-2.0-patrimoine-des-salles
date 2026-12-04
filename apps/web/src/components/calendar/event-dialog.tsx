@@ -55,6 +55,10 @@ export function EventDialog({
                 { label: 'Type', value: event.bookingType ? <BookingTypeTag type={event.bookingType} /> : '—' },
                 { label: 'Statut', value: event.status ? <BookingStatusBadge status={event.status} /> : '—' },
                 { label: 'Organisateur', value: event.organizerName ?? (event.isMine ? 'Vous' : 'Non communiqué') },
+                ...(event.isEdt ? [{ label: 'Origine', value: 'Emploi du temps (R2)' }] : []),
+                ...(event.used !== null && event.used !== undefined && new Date(event.endsAt) < new Date()
+                  ? [{ label: 'Utilisation (RG-11)', value: event.used ? 'Utilisée' : 'Non utilisée' }]
+                  : []),
               ]),
         ]}
       />
@@ -75,7 +79,9 @@ export function CalendarLegend() {
     { label: 'Cours', className: '', style: { background: 'var(--color-type-class)' } },
     { label: 'Examen', className: '', style: { background: 'var(--color-type-exam)' } },
     { label: 'Événement', className: '', style: { background: 'var(--color-type-event)' } },
+    { label: 'Soutenance', className: '', style: { background: 'var(--color-type-defense)' } },
     { label: 'Réunion', className: '', style: { background: 'var(--color-type-meeting)' } },
+    { label: 'Rattrapage', className: '', style: { background: 'var(--color-type-makeup)' } },
     { label: 'Utilisation libre', className: '', style: { background: 'var(--color-type-free)' } },
   ];
   return (

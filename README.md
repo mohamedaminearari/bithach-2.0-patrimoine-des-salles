@@ -13,6 +13,17 @@ maintenance (signalement → intervention → réception) et API de disponibilit
 - **Maintenance** : photos stockées dans RustFS (S3), salle bloquée pendant l’intervention,
   réservations impactées détectées et salles de remplacement proposées.
 
+**Version CDC V2.0** (mise à niveau incrémentale, sans réécriture) : propriété des salles par faculté
+ou par le rectorat (RG-01), **attribution semestrielle** des salles aux départements avec amphis partagés
+par créneaux (M2 / W1), gestionnaire de salle déduit de l’attribution (RG-03), **calendrier universitaire**
+(fériés, vacances, examens, Ramadan, dérogations N2 — RG-04), horaires par bâtiment (RG-05), compatibilité
+type de salle / usage et capacité d’examen (RG-06 / RG-07), priorités inversées en période d’examens (RG-08),
+validation de toute demande hors EDT (RG-09), délais 24 h / 90 j (RG-10), **occupation réelle** (appel R2
+ou déclaration — RG-11), délais d’intervention et **escalade** par l’horloge de l’application (RG-12 / RG-13),
+**inventaire du mobilier** R7 MGx (RG-15), journal d’audit avant / après avec motif (RG-16), e-mails SMTP
+(N-02), tableaux de bord par rôle (M9), éditions PDF / CSV D-01…D-05 (M8) et API AP-01…AP-03 pour R2 / R6.
+Matrice de traçabilité : [docs/v2-traceability.md](docs/v2-traceability.md).
+
 ## Sommaire
 
 1. [Pile technique](#pile-technique)
@@ -28,7 +39,7 @@ maintenance (signalement → intervention → réception) et API de disponibilit
 
 Documentation détaillée : [architecture](docs/architecture.md) · [API](docs/api.md) ·
 [base de données](docs/database.md) · [événements Socket.IO](docs/socket-events.md) ·
-[scénario de démonstration](docs/demo-scenario.md).
+[scénario de démonstration (12 min)](docs/demo-scenario.md) · [traçabilité CDC V2.0](docs/v2-traceability.md).
 
 ## Pile technique
 
@@ -59,6 +70,7 @@ docker compose up --build
 | Application web | http://localhost:3000 |
 | API REST + Swagger | http://localhost:4000/api/v1/docs (aussi via http://localhost:3000/api/v1/docs) |
 | Console RustFS | http://localhost:9001 (identifiants `S3_ACCESS_KEY` / `S3_SECRET_KEY`) |
+| Mailpit (e-mails d’escalade, N-02) | http://localhost:8025 |
 
 Au premier démarrage, le conteneur `api` :
 
@@ -77,7 +89,7 @@ Aucune commande d’initialisation supplémentaire n’est nécessaire. Pour rep
 ```bash
 npm install
 cp .env.example .env            # puis adapter les mots de passe / JWT_ACCESS_SECRET
-docker compose up -d postgres redis rustfs
+docker compose up -d postgres redis rustfs mailpit
 npm run db:migrate
 npm run db:seed
 npm run dev                     # shared (watch) + API :4000 + web :3000
@@ -99,6 +111,7 @@ Scripts utiles (racine) :
 | `npm run db:seed` | Données de démo (uniquement si la base est vide) |
 | `npm run db:reset` | Vide les tables métier et recharge les données de démo |
 | `npm run db:schema` | Régénère `database/schema.sql` à partir des migrations |
+| `npm run kit:import` | Importe les fichiers du kit (`database/kit/`, ou `-- --dir <dossier>` pour le kit officiel) : calendrier, inventaire, attribution, appels R2 |
 | `npm run demo:r2` | Client R2 simulé interrogeant l’API de disponibilité |
 | `npm run demo:series` | Scénario R2 → R13 → N1 : série hebdomadaire semestrielle, conflits, résolution par N1 |
 
@@ -115,7 +128,10 @@ Toutes les variables sont documentées dans [`.env.example`](.env.example). Les 
 | `JWT_ACCESS_SECRET` | — | Secret HS256 (≥ 32 caractères) |
 | `JWT_ACCESS_TTL_SECONDS`, `REFRESH_TOKEN_TTL_DAYS` | `900`, `7` | Durées de vie des jetons |
 | `COOKIE_SECURE` | `false` | À `true` derrière HTTPS |
-| `APP_TIMEZONE`, `OPENING_HOUR`, `CLOSING_HOUR`, `CLOSED_WEEKDAYS` | `Africa/Algiers`, `8`, `19`, `5` | Heures d’ouverture utilisées pour les créneaux alternatifs et les taux d’occupation |
+| `APP_TIMEZONE` | `Africa/Algiers` | Fuseau de toutes les règles horaires (dimanche → jeudi) |
+| `OPENING_HOUR`, `CLOSING_HOUR`, `CLOSED_WEEKDAYS` | `8`, `19`, `5` | Valeurs historiques ; en V2 les horaires (RG-05) sont réglés par bâtiment dans l’application (défaut dimanche–jeudi 07:30–18:30) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | `''`, `1025`, `false` | Envoi des e-mails N-02 (Mailpit en Docker Compose). Hôte vide : les e-mails restent dans `email_outbox` |
+| `DEMO_CLOCK_ENABLED` | actif hors production | Horloge de démonstration (doyen / rectorat) pour les relances 48 h et les escalades |
 | `STORAGE_DRIVER` | `s3` | `s3` (RustFS) ou `local` |
 | `S3_ENDPOINT` / `S3_PUBLIC_ENDPOINT` | `http://localhost:9000` | Endpoint interne / endpoint utilisé pour signer les URL de téléchargement |
 | `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET` | — | Identifiants RustFS (jamais exposés au navigateur) |
@@ -131,10 +147,14 @@ Toutes les variables sont documentées dans [`.env.example`](.env.example). Les 
 - [`database/schema.sql`](database/schema.sql) est un instantané consolidé (`npm run db:schema`).
 - Les données de référence (catalogue d’équipements, règles de priorité par défaut) font partie des
   migrations : elles existent aussi en production.
-- Les données de démonstration ([`database/seeds`](database/seeds)) sont déterministes :
-  1 faculté, 4 départements, 3 bâtiments, **40 salles** (dont **2 en maintenance**), 31 comptes (dont 3 comptes de service R2, R6, N1),
-  **150 réservations** sur deux semaines (cours, examens, réunions, événements, utilisation libre, dont
-  une partie créée via l’API R2), **10 tickets de maintenance** couvrant les 7 statuts, un arbitrage en attente.
+- Les données de démonstration ([`database/seeds`](database/seeds)) sont déterministes et lues dans les
+  fichiers au format du kit ([`database/kit`](database/kit) : référentiel, calendrier universitaire, attribution
+  du semestre précédent, inventaire de 300 biens) : **8 facultés**, 2 départements (INFO, MATH) dans la FSEI,
+  4 bâtiments dont le rectorat, **42 salles** (dont **2 salles centrales** du rectorat et 2 en maintenance),
+  34 comptes (dont 3 comptes de service R2, R6, N1), **150 réservations** dont 68 séances EDT envoyées par R2
+  (20 séances passées sans appel ouvert, RG-11), **10 tickets** couvrant les statuts dont 1 en retard escaladé
+  et 2 pannes sur A-AMPHI1 (la 3ᵉ déclenche l’alerte « panne récurrente »), un arbitrage inter-départements en attente.
+- Le kit officiel peut remplacer ces fichiers : `npm run kit:import -- --dir <dossier du kit>`.
 
 Détails : [docs/database.md](docs/database.md).
 
@@ -142,22 +162,26 @@ Détails : [docs/database.md](docs/database.md).
 
 Mot de passe commun : **`Demo-2026!`** (données de démonstration uniquement, jamais en production).
 
-| Profil | E-mail | Périmètre |
+| Profil CDC | E-mail | Périmètre |
 |---|---|---|
-| Étudiante | `etudiant@univ-r13.test` | Amina Benali — Informatique |
-| Enseignant | `enseignant@univ-r13.test` | Karim Haddad — Informatique |
-| Agent ATS (maintenance) | `ats@univ-r13.test` | Samir Boudiaf — blocs A, B, C |
-| Cheffe de département | `chef.departement@univ-r13.test` | Nadia Mansouri — Informatique |
-| Doyen | `doyen@univ-r13.test` | Rachid Belkacem — faculté FSEI |
-| Rectorat | `rectorat@univ-r13.test` | Farida Zerrouki — université |
-| Directeur de laboratoire | `directeur.labo@univ-r13.test` | Mourad Cherif — labos Informatique |
+| A1 Étudiante | `etudiant@univ-r13.test` | Amina Benali — consultation seule (ne réserve pas, RG-09) |
+| A2 Enseignant | `enseignant@univ-r13.test` | Karim Haddad — Informatique |
+| A2 Enseignante | `enseignant2@univ-r13.test` | Leïla Aït Ahmed — Mathématiques |
+| A3 Gestionnaire de salles | `gestionnaire.salles@univ-r13.test` | Hocine Saidi — registre, inventaire, brouillon d’attribution (FSEI) |
+| A3 Responsable maintenance | `resp.maintenance@univ-r13.test` | Malika Hamdi — qualification, planification, réception (FSEI) |
+| A3 Agent de maintenance | `ats@univ-r13.test` | Samir Boudiaf — interventions, blocs A, B, C |
+| N1 Cheffe de département | `chef.departement@univ-r13.test` | Nadia Mansouri — Informatique |
+| N1 Chef de département | `chef.math@univ-r13.test` | Abdelkader Ferhat — Mathématiques |
+| N2 Doyen / SG | `doyen@univ-r13.test` | Rachid Belkacem — faculté FSEI (publie l’attribution, arbitre entre départements) |
+| N3 Rectorat | `rectorat@univ-r13.test` | Farida Zerrouki — université, salles centrales |
+| N4 Directeur de laboratoire | `directeur.labo@univ-r13.test` | Mourad Cherif — laboratoires Informatique |
 
 Clés API de démonstration (modules externes) :
 
 | Client | En-tête `X-API-Key` | Types autorisés |
 |---|---|---|
-| R2 — Emploi du temps | `r13_R2demo01_kD8f3Lq9ZtX2mW7pV4sN` | cours, examens |
-| R6 — Événements scientifiques | `r13_R6demo01_hY5cJ1rB8nQ6vT3eG0aU` | événements, réunions |
+| R2 — Emploi du temps (canal EDT) | `r13_R2demo01_kD8f3Lq9ZtX2mW7pV4sN` | cours, examens — salles du département (RG-02), sans validation |
+| R6 — Événements scientifiques | `r13_R6demo01_hY5cJ1rB8nQ6vT3eG0aU` | événements, réunions, soutenances (validées par le gestionnaire) |
 | N1 — Résolution des conflits | `r13_N1demo01_pW4xK9mR2tB7vL5nQ8jZ` | cours, examens + droit `series:resolve` (lit et résout les séries de tous les modules) |
 
 ## Documentation de l’API
@@ -169,7 +193,7 @@ Clés API de démonstration (modules externes) :
 ## Tests et qualité
 
 ```bash
-npm test          # 53 tests d'intégration (Vitest + Supertest) sur PostgreSQL réel
+npm test          # 393 tests (Vitest + Supertest) sur PostgreSQL réel, 21 fichiers
 npm run typecheck
 npm run lint
 npm run build
@@ -183,14 +207,27 @@ résolution automatique), la maintenance (photos, URL signées, blocage de salle
 impactées, réception), l’API de disponibilité (clé API, idempotence) et Socket.IO (authentification,
 autorisations d’abonnement, diffusion d’une réservation vers une autre session, données assainies).
 
+Tests propres au CDC V2.0 :
+
+| Fichier | Couverture |
+|---|---|
+| `v2-rules.test.ts`, `unit-rules.test.ts` | RG-01 à RG-11 (propriété, gestionnaire selon l’attribution, calendrier et dérogations, horaires, type / capacité d’examen, priorités en période d’examens, délais, relance 48 h par l’horloge, occupation réelle) |
+| `assignments.test.ts` | W1 : copie du semestre précédent, amphi partagé (chevauchement refusé), publication par N2 seulement, notification des chefs de département, motif obligatoire après publication, AP-01 |
+| `w4-series.test.ts`, `series.test.ts` | W4 : fériés / vacances sautés avec libellé, grille Ramadan, salle hors attribution, EMD, idempotence (`Idempotency-Key`), annulation AP-03, statuts AP-02, occupation externe = interne |
+| `maintenance-v2.test.ts` | RG-12 / RG-13 : escalade niveau 1 puis 2 avec l’horloge, e-mails reçus par un serveur SMTP de test, panne récurrente, agent vs responsable, coût final, inventaire RG-15 |
+| `dashboards-exports.test.ts` | TB-01…TB-04 et périmètres, totaux du rectorat = facultés + salles centrales, D-01…D-05 (PDF `%PDF`, CSV BOM `;`) |
+| `rbac-matrix.test.ts` | Matrice d’accès du CDC (22 opérations × 9 profils) et tentatives hors périmètre par changement d’identifiant |
+| `seed-kit.test.ts` | Données du kit (comptes, salles centrales, 300 biens, 20 séances sans appel, retard, arbitrage) et N-01 : recherche et disponibilité < 300 ms |
+
 ## Structure du dépôt
 
 ```text
 apps/web        Next.js (pages App Router, composants, hooks TanStack Query, client Socket.IO)
 apps/api        Express (modules auth, users, rooms, buildings, bookings, calendar, maintenance,
-                notifications, priorities, availability), temps réel, middlewares, job de rappels
+                notifications, priorities, availability, settings, university, assignments,
+                inventory, occupancy, dashboards, exports, kit), temps réel, middlewares, jobs
 packages/shared Contrats partagés : constantes, types DTO, schémas Zod, événements Socket.IO typés
-database        Migrations SQL, runner, seeds de démonstration, schéma consolidé
+database        Migrations SQL, runner, seeds de démonstration, fichiers du kit, import du kit, schéma consolidé
 docs            Architecture, API, base de données, événements temps réel, scénario de démo
 ```
 

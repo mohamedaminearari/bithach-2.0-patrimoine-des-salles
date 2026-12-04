@@ -1,7 +1,11 @@
 import type { LucideIcon } from 'lucide-react';
 import {
   Bell,
+  Boxes,
+  CalendarClock,
   CalendarDays,
+  Gauge,
+  Split,
   CalendarPlus,
   ChartColumn,
   ClipboardCheck,
@@ -43,13 +47,14 @@ export const NAV: NavSection[] = [
     label: m.nav.sectionWorkspace,
     items: [
       { href: '/dashboard', label: m.nav.dashboard, icon: LayoutDashboard },
-      { href: '/bookings/new', label: m.nav.newBooking, icon: CalendarPlus },
+      { href: '/bookings/new', label: m.nav.newBooking, icon: CalendarPlus, visible: can.book },
       { href: '/rooms', label: m.nav.rooms, icon: DoorOpen },
       { href: '/campus', label: m.nav.campusMap, icon: MapIcon },
       { href: '/property', label: m.nav.property, icon: Landmark, visible: can.viewProperty },
       { href: '/calendar', label: m.nav.calendar, icon: CalendarDays },
       { href: '/bookings', label: m.nav.myBookings, icon: ClipboardList },
-      { href: '/bookings/series', label: m.nav.series, icon: Repeat },
+      { href: '/bookings/series', label: m.nav.series, icon: Repeat, visible: can.book },
+      { href: '/inventory', label: m.nav.inventory, icon: Boxes },
       { href: '/check-in', label: m.nav.checkIn, icon: ScanLine },
       { href: '/maintenance', label: m.nav.maintenance, icon: Wrench },
       { href: '/notifications', label: m.nav.notifications, icon: Bell, badgeKey: 'notifications' },
@@ -58,6 +63,8 @@ export const NAV: NavSection[] = [
   {
     label: m.nav.sectionManagement,
     items: [
+      { href: '/dashboards', label: m.nav.roleDashboards, icon: Gauge, visible: can.viewDashboards },
+      { href: '/assignments', label: m.nav.assignments, icon: Split, visible: can.viewAssignments },
       { href: '/bookings/manage', label: m.nav.manageBookings, icon: ClipboardCheck, visible: can.manageBookings },
       { href: '/bookings/arbitration', label: m.nav.arbitration, icon: Scale, visible: can.arbitrate },
       { href: '/administration/reports', label: m.nav.reports, icon: ChartColumn, visible: can.viewReports },
@@ -72,6 +79,7 @@ export const NAV: NavSection[] = [
       { href: '/administration', label: 'Utilisateurs & rôles', icon: Users, visible: can.administrate },
       { href: '/administration/priority-rules', label: m.nav.priorityRules, icon: SlidersHorizontal, visible: can.administrate },
       { href: '/administration/audit', label: m.nav.audit, icon: History, visible: can.administrate },
+      { href: '/administration/clock', label: m.nav.demoClock, icon: CalendarClock },
     ],
   },
 ];

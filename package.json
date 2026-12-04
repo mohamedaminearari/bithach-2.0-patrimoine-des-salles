@@ -24,7 +24,9 @@
     "db:reset": "npm run db:reset -w @r13/api",
     "db:seed:extras": "npm run db:seed:extras -w @r13/api",
     "db:schema": "npm run db:schema -w @r13/api",
+    "kit:import": "npm run kit:import -w @r13/api --",
     "demo:r2": "npm run demo:r2 -w @r13/api",
+    "demo:r6": "npm run demo:r6 -w @r13/api",
     "demo:series": "npm run demo:series -w @r13/api"
   },
   "devDependencies": {

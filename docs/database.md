@@ -110,3 +110,37 @@ référence et recharge). Le seed refuse de s’exécuter si `NODE_ENV=productio
 Le générateur est déterministe (graine fixe) et place les créneaux selon les plages horaires de la
 faculté (08:00–09:30, 09:40–11:10, …) dans le fuseau `APP_TIMEZONE`, sans jamais créer de
 chevauchement confirmé.
+
+## CDC V2.0 (migrations 005 à 007)
+
+Migrations additives : aucune table supprimée. `005_v2_enum_values.sql` ajoute les valeurs d’énumération
+(rôles `room_manager`, `maintenance_manager` ; type de salle `laboratory` ; types de réservation
+`defense`, `makeup`). `006_v2_core.sql` crée les tables et fonctions ci-dessous ; `007_v2_reference_data.sql`
+(idempotente) installe les valeurs chiffrées par défaut et les priorités V2.
+
+| Table / fonction | Rôle |
+|---|---|
+| `rule_settings` | Valeurs chiffrées réglables par le rectorat (délais RG-10, ratio d’examen RG-07, horaires par défaut RG-05, délais d’intervention RG-12, récurrence RG-13) |
+| `app_clock`, `app_now()` | Horloge de l’application (avance de démonstration) — utilisée par les relances et les escalades uniquement |
+| `building_opening_hours` | RG-05 : horaires par bâtiment et par jour |
+| `calendar_periods`, `calendar_derogations` | RG-04 : fériés, vacances, examens, Ramadan ; dérogations N2 par date (faculté ou salle) |
+| `department_timetable_slots` | Grilles horaires normale et Ramadan par département |
+| `semesters` | Semestres (contrainte d’exclusion `semesters_no_overlap`) |
+| `room_assignment_plans`, `room_assignments`, `room_assignment_slots` | M2 : attribution par faculté et semestre (brouillon / publié, version) ; créneaux partagés d’un amphi, **contrainte d’exclusion** `room_assignment_slots_no_overlap` (un créneau n’appartient qu’à un département) |
+| `room_assignment_at(room, start, end, tz)` | RG-03 : département gestionnaire d’une salle au moment de la réservation (attribution publiée) |
+| `room_departments_on(room, day)` | Départements attributaires d’une salle à une date (périmètres de lecture) |
+| `inventory_assets`, `inventory_movements` | RG-15 : biens (numéro R7 MGx unique), historique des déplacements |
+| `r2_call_events` | RG-11 : ouverture de l’appel des séances R2 (une par séance) |
+| `email_outbox` | N-02 : e-mails écrits dans la transaction métier, envoyés après COMMIT ; `dedupe_key` unique par destinataire |
+| `effective_exam_capacity(exam, capacity)` | RG-07 : capacité d’examen explicite ou ratio par défaut |
+
+Colonnes ajoutées : `rooms.exam_capacity` ; `api_clients.channel` (`edt`, `events`, `other`) et
+`allowed_faculty_ids` ; `bookings.session_kind`, `is_edt`, `usage_status`, `usage_declared_*`, `moved_at`,
+`moved_from_room_id`, `reminder_sent_at`, `calendar_derogation_id` ; `maintenance_tickets.due_at` (déclencheur
+selon l’urgence), `escalation_level`, `escalated_at`, `is_recurrent`, `is_blocking`, `final_cost`,
+`inventory_asset_id` ; `audit_logs.reason`, `before_state`, `after_state` ; `booking_series.department_id`,
+`semester_id`, `session_kind`, `course` ; `priority_rules.exam_period_priority` (RG-08).
+
+L’ancienne échelle d’urgence est renommée `risk_level` (constats des états des lieux) ; les tickets utilisent
+`urgent` / `important` / `normal` (24 h / 72 h / 7 j). Les fichiers du kit sont importés par
+`npm run kit:import` ([`database/kit-import.ts`](../database/kit-import.ts)).

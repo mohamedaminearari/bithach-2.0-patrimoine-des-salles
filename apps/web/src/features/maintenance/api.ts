@@ -19,8 +19,10 @@ export interface TicketFilters {
   roomId?: string;
   buildingId?: string;
   mine?: boolean;
+  overdue?: boolean;
+  recurrent?: boolean;
   q?: string;
-  sort?: 'createdAt' | 'urgency' | 'status' | 'updatedAt';
+  sort?: 'createdAt' | 'urgency' | 'status' | 'updatedAt' | 'dueAt';
   order?: 'asc' | 'desc';
   page?: number;
   pageSize?: number;
@@ -87,7 +89,10 @@ export function useTicketActions(id: string) {
       mutationFn: (resolutionNotes: string) => api.post<MaintenanceTicket>(`/maintenance/tickets/${id}/complete`, { resolutionNotes }),
       ...opts,
     }),
-    accept: useMutation({ mutationFn: (note?: string) => api.post<MaintenanceTicket>(`/maintenance/tickets/${id}/accept`, { note }), ...opts }),
+    accept: useMutation({
+      mutationFn: (input: { note?: string; finalCost?: number | null }) => api.post<MaintenanceTicket>(`/maintenance/tickets/${id}/accept`, input),
+      ...opts,
+    }),
     upload: useMutation({ mutationFn: (form: FormData) => api.upload<MaintenanceTicket>(`/maintenance/tickets/${id}/attachments`, form), ...opts }),
   };
 }

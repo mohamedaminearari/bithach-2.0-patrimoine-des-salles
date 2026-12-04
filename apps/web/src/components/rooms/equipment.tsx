@@ -1,4 +1,4 @@
-import { Accessibility, Presentation, Projector, Snowflake, Wifi, type LucideIcon } from 'lucide-react';
+import { Accessibility, Presentation, Projector, Snowflake, Video, Wifi, type LucideIcon } from 'lucide-react';
 import type { EquipmentCode } from '@r13/shared';
 import { EQUIPMENT_CODES } from '@r13/shared';
 import { m } from '@/lib/i18n';
@@ -10,6 +10,7 @@ export const EQUIPMENT_ICONS: Record<EquipmentCode, LucideIcon> = {
   air_conditioning: Snowflake,
   network: Wifi,
   wheelchair_access: Accessibility,
+  videoconference: Video,
 };
 
 /** Equipment shown as icons in a stable order; missing ones are omitted (or dimmed with `showMissing`). */

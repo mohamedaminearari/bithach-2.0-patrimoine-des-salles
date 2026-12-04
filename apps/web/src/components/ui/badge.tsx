@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { BookingStatus, BookingType, MaintenanceStatus, MaintenanceUrgency, RoomStatus } from '@r13/shared';
+import type { BookingStatus, BookingType, MaintenanceStatus, MaintenanceUrgency, RoomStatus, RiskLevel, BookingLifecycleStatus } from '@r13/shared';
 import { m } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
@@ -84,17 +84,42 @@ export function MaintenanceStatusBadge({ status }: { status: MaintenanceStatus }
   );
 }
 
-const urgencyTone: Record<MaintenanceUrgency, Tone> = { low: 'neutral', medium: 'brand', high: 'warning', critical: 'danger' };
+const urgencyTone: Record<MaintenanceUrgency, Tone> = { normal: 'neutral', important: 'warning', urgent: 'danger' };
+const riskTone: Record<RiskLevel, Tone> = { low: 'neutral', medium: 'brand', high: 'warning', critical: 'danger' };
 
 export function UrgencyBadge({ urgency }: { urgency: MaintenanceUrgency }) {
   return <Badge tone={urgencyTone[urgency]}>{m.urgency[urgency]}</Badge>;
+}
+
+/** Risk level of a condition-assessment finding. */
+export function RiskBadge({ risk }: { risk: RiskLevel }) {
+  return <Badge tone={riskTone[risk]}>{m.risk[risk]}</Badge>;
+}
+
+/** V2 lifecycle status (« déplacée » is a confirmed booking moved to another room). */
+const lifecycleTone: Record<BookingLifecycleStatus, Tone> = {
+  requested: 'warning',
+  confirmed: 'success',
+  moved: 'brand',
+  refused: 'danger',
+  cancelled: 'neutral',
+  pending_arbitration: 'warning',
+};
+export function LifecycleBadge({ status }: { status: BookingLifecycleStatus }) {
+  return (
+    <Badge tone={lifecycleTone[status]} dot>
+      {m.lifecycle[status]}
+    </Badge>
+  );
 }
 
 export const BOOKING_TYPE_COLORS: Record<BookingType, string> = {
   class: 'var(--color-type-class)',
   exam: 'var(--color-type-exam)',
   event: 'var(--color-type-event)',
+  defense: 'var(--color-type-defense)',
   meeting: 'var(--color-type-meeting)',
+  makeup: 'var(--color-type-makeup)',
   free_use: 'var(--color-type-free)',
 };
 

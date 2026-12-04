@@ -5,10 +5,12 @@ import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { addMinutes, format } from 'date-fns';
 import { CircleCheck, Hourglass, Scale, Search, TriangleAlert, Users } from 'lucide-react';
-import type { BookingAlternative, BookingConflictSummary, BookingCreateResult, BookingType, EquipmentCode, Room } from '@r13/shared';
+import { SESSION_KINDS, type BookingAlternative, type BookingConflictSummary, type BookingCreateResult, type BookingType, type EquipmentCode, type Room, type SessionKind } from '@r13/shared';
 import { useCreateBooking, usePriorityRules } from '@/features/bookings/api';
 import { useRoom, useRooms } from '@/features/rooms/api';
 import { useCurrentUser } from '@/providers/auth-provider';
+import { can } from '@/features/auth/permissions';
+import { RequireRole } from '@/components/layout/require-role';
 import { alternativeKey, AlternativesList } from '@/components/bookings/alternatives-list';
 import { EquipmentIcons, EquipmentToggleList } from '@/components/rooms/equipment';
 import { Badge, BookingTypeTag } from '@/components/ui/badge';
@@ -52,6 +54,7 @@ function NewBookingForm() {
   const [title, setTitle] = useState('');
   const [reason, setReason] = useState('');
   const [equipment, setEquipment] = useState<EquipmentCode[]>([]);
+  const [sessionKind, setSessionKind] = useState<SessionKind | ''>('');
   const [roomId, setRoomId] = useState(params.get('roomId') ?? '');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [result, setResult] = useState<BookingCreateResult | null>(null);
@@ -118,6 +121,7 @@ function NewBookingForm() {
         startsAt: override?.startsAt ?? startsAt.toISOString(),
         endsAt: override?.endsAt ?? endsAt.toISOString(),
         requiredEquipment: equipment,
+        sessionKind: sessionKind || undefined,
       });
       setResult(res);
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -180,6 +184,18 @@ function NewBookingForm() {
                     <option key={r.bookingType} value={r.bookingType}>
                       {r.label} — priorité {r.priority}
                       {r.requiresApproval ? ' (validation requise)' : ''}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+            <Field label="Usage de la séance" hint="RG-06 : contrôle du type de salle" className="sm:col-span-2">
+              {(p) => (
+                <Select {...p} value={sessionKind} onChange={(e) => setSessionKind(e.target.value as SessionKind | '')}>
+                  <option value="">Non précisé</option>
+                  {SESSION_KINDS.map((k) => (
+                    <option key={k} value={k}>
+                      {m.sessionKind[k]}
                     </option>
                   ))}
                 </Select>
@@ -456,9 +472,11 @@ export default function NewBookingPage() {
         breadcrumbs={[{ label: 'Mes réservations', href: '/bookings' }, { label: 'Nouvelle réservation' }]}
         description="Décrivez votre besoin : les salles compatibles et libres s’affichent instantanément."
       />
-      <Suspense fallback={<LoadingBlock />}>
-        <NewBookingForm />
-      </Suspense>
+      <RequireRole allow={can.book}>
+        <Suspense fallback={<LoadingBlock />}>
+          <NewBookingForm />
+        </Suspense>
+      </RequireRole>
     </>
   );
 }

@@ -8,6 +8,9 @@ import {
   CONDITION_RATINGS,
   MAINTENANCE_CATEGORIES,
   MAINTENANCE_URGENCIES,
+  LEGACY_URGENCY_MAP,
+  RISK_LEVELS,
+  type RiskLevel,
   type AssessmentFinding,
   type ConditionRating,
   type MaintenanceCategory,
@@ -15,7 +18,7 @@ import {
 } from '@r13/shared';
 import { useAssessment, useAssessmentActions, usePropertyBuilding } from '@/features/property/api';
 import { ConditionBadge, money } from '@/components/property/property-ui';
-import { MaintenanceStatusBadge, UrgencyBadge } from '@/components/ui/badge';
+import { MaintenanceStatusBadge, RiskBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Input, Select, Textarea } from '@/components/ui/input';
@@ -41,7 +44,7 @@ export default function AssessmentPage() {
   const [findingForm, setFindingForm] = useState<typeof emptyFinding | null>(null);
   const [ticketFor, setTicketFor] = useState<AssessmentFinding | null>(null);
   const [ticketRoom, setTicketRoom] = useState('');
-  const [ticketUrgency, setTicketUrgency] = useState<MaintenanceUrgency>('medium');
+  const [ticketUrgency, setTicketUrgency] = useState<MaintenanceUrgency>('normal');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const rooms = building.data?.floors.flatMap((f) => f.rooms.map((r) => ({ ...r, level: f.level }))) ?? [];
 
@@ -63,7 +66,7 @@ export default function AssessmentPage() {
         f.floorLevel === null ? '' : floorLabel(f.floorLevel),
         m.category[f.category],
         m.conditionRating[f.rating],
-        m.urgency[f.risk],
+        m.risk[f.risk],
         f.description,
         f.recommendedAction ?? '',
         f.estimatedCost,
@@ -125,7 +128,7 @@ export default function AssessmentPage() {
               {a.findings.map((f) => (
                 <li key={f.id} className="px-4 py-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    <UrgencyBadge urgency={f.risk} />
+                    <RiskBadge risk={f.risk} />
                     <ConditionBadge rating={f.rating} />
                     <span className="text-xs text-muted">
                       {m.category[f.category]}
@@ -151,7 +154,7 @@ export default function AssessmentPage() {
                           onClick={() => {
                             setTicketFor(f);
                             setTicketRoom(f.room?.id ?? '');
-                            setTicketUrgency(f.risk);
+                            setTicketUrgency(LEGACY_URGENCY_MAP[f.risk]);
                           }}
                         >
                           Créer un ticket
@@ -216,7 +219,7 @@ export default function AssessmentPage() {
                   roomId: findingForm.roomId || null,
                   category: findingForm.category as MaintenanceCategory,
                   rating: findingForm.rating as ConditionRating,
-                  risk: findingForm.risk as MaintenanceUrgency,
+                  risk: findingForm.risk as RiskLevel,
                   description: findingForm.description,
                   recommendedAction: findingForm.recommendedAction || null,
                   estimatedCost: findingForm.estimatedCost ? Number(findingForm.estimatedCost) : null,
@@ -255,7 +258,7 @@ export default function AssessmentPage() {
               <Field label="Risque">
                 {(p) => (
                   <Select {...p} value={findingForm.risk} onChange={(e) => setFindingForm({ ...findingForm, risk: e.target.value })}>
-                    {MAINTENANCE_URGENCIES.map((c) => <option key={c} value={c}>{m.urgency[c]}</option>)}
+                    {RISK_LEVELS.map((c) => <option key={c} value={c}>{m.risk[c]}</option>)}
                   </Select>
                 )}
               </Field>

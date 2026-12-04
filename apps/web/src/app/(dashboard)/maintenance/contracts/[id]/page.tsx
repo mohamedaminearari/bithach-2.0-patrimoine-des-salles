@@ -32,7 +32,7 @@ function TicketForm({ task, onDone }: { task: PreventiveTask; onDone: () => void
   const actions = useTaskActions();
   const toast = useToast();
   const [roomId, setRoomId] = useState('');
-  const [urgency, setUrgency] = useState<MaintenanceUrgency>('low');
+  const [urgency, setUrgency] = useState<MaintenanceUrgency>('normal');
   return (
     <div className="space-y-3">
       <p className="text-sm text-ink-2">La visite devient un ticket du circuit de maintenance (planification, blocage éventuel de la salle, intervention, réception).</p>

@@ -16,6 +16,7 @@ import {
 } from '@r13/shared';
 import { useReportFault } from '@/features/maintenance/api';
 import { useBuildings, useRoom, useRooms } from '@/features/rooms/api';
+import { useInventory } from '@/features/v2/api';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Field, Input, Select, Textarea } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
@@ -27,11 +28,11 @@ import { m } from '@/lib/i18n';
 import { cn, formatBytes } from '@/lib/utils';
 
 const MAX_BYTES = 5 * 1024 * 1024;
+/** RG-12 urgency scale: urgent 24 h, important 72 h, normal 7 days. */
 const urgencyStyle: Record<MaintenanceUrgency, string> = {
-  low: 'peer-checked:border-line-strong peer-checked:bg-subtle',
-  medium: 'peer-checked:border-brand-500 peer-checked:bg-brand-50 peer-checked:text-brand-700',
-  high: 'peer-checked:border-warning-600 peer-checked:bg-warning-50 peer-checked:text-warning-700',
-  critical: 'peer-checked:border-danger-600 peer-checked:bg-danger-50 peer-checked:text-danger-700',
+  normal: 'peer-checked:border-brand-500 peer-checked:bg-brand-50 peer-checked:text-brand-700',
+  important: 'peer-checked:border-warning-600 peer-checked:bg-warning-50 peer-checked:text-warning-700',
+  urgent: 'peer-checked:border-danger-600 peer-checked:bg-danger-50 peer-checked:text-danger-700',
 };
 
 function ReportForm() {
@@ -42,8 +43,11 @@ function ReportForm() {
   const [buildingId, setBuildingId] = useState('');
   const [roomId, setRoomId] = useState(params.get('roomId') ?? '');
   const [category, setCategory] = useState<(typeof MAINTENANCE_CATEGORIES)[number]>('hvac');
-  const [urgency, setUrgency] = useState<MaintenanceUrgency>('medium');
+  const [urgency, setUrgency] = useState<MaintenanceUrgency>('normal');
   const [equipmentCode, setEquipmentCode] = useState('');
+  const [inventoryAssetId, setInventoryAssetId] = useState('');
+  const assets = useInventory({ roomId: roomId || undefined, pageSize: 100 });
+  useEffect(() => setInventoryAssetId(''), [roomId]);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [files, setFiles] = useState<File[]>([]);
@@ -76,6 +80,7 @@ function ReportForm() {
       urgency,
       category,
       equipmentCode: equipmentCode || undefined,
+      inventoryAssetId: inventoryAssetId || undefined,
     });
     if (!parsed.success) {
       setErrors(Object.fromEntries(parsed.error.issues.map((i) => [String(i.path[0]), i.message])));
@@ -187,6 +192,19 @@ function ReportForm() {
                       {m.equipment[c]}
                     </option>
                   ))}
+                </Select>
+              )}
+            </Field>
+            <Field label="Bien inventorié (facultatif)" hint="Numéro d'inventaire commun avec R7 MGx." className="sm:col-span-2">
+              {(p) => (
+                <Select {...p} value={inventoryAssetId} onChange={(e) => setInventoryAssetId(e.target.value)} disabled={!roomId}>
+                  <option value="">{roomId ? 'Aucun bien en particulier' : 'Choisissez d’abord la salle'}</option>
+                  {roomId &&
+                    assets.data?.data.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.inventoryNumber} — {a.designation}
+                      </option>
+                    ))}
                 </Select>
               )}
             </Field>

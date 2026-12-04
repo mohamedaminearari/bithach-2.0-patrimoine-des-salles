@@ -1,10 +1,11 @@
 /**
- * Simulated R2 → R13 → N1 integration workflow.
+ * Simulated R2 → R13 → N1 integration workflow (CDC V2.0, W4).
  *
- *   1. R2 picks a room (GET /availability, POST /availability/check),
- *   2. other modules already hold some of its slots (an R2 class, an R6 meeting) — to produce conflicts,
- *   3. R2 submits a weekly class series for a semester (POST /external/booking-series):
- *      free occurrences are booked, conflicting ones come back with alternatives (partial success),
+ *   1. R2 picks a room of the department for the semester (AP-01 GET /external/rooms, AP-02 check),
+ *   2. R2 already holds some of its slots (two sessions) — to produce conflicts,
+ *   3. R2 submits a weekly class series for the semester (POST /external/booking-series): free
+ *      occurrences are booked, holidays and vacations are skipped (RG-04), conflicting ones come back
+ *      with alternatives (partial success),
  *   4. N1 polls its work queue (GET /external/booking-series?hasUnresolved=true),
  *      reads each series' conflicts (GET …/conflicts) and resolves them (POST …/occurrences/:index/resolve),
  *   5. the final state of the series is printed; occurrences waiting for a human arbitration are listed.
@@ -22,7 +23,7 @@ const KEYS = {
 };
 type Client = keyof typeof KEYS;
 
-const WEEKS = 15;
+const DEPARTMENT = process.env.DEPARTMENT ?? 'INFO';
 const DAY = 86_400_000;
 
 interface ApiError {
@@ -33,6 +34,9 @@ interface ApiError {
 interface Room {
   id: string;
   code: string;
+  type?: string;
+  mode?: string;
+  equipment?: string[];
   capacity: number;
   buildingName: string;
 }
@@ -56,7 +60,7 @@ interface Series {
   id: string;
   seriesRef: string;
   summary: Record<string, number>;
-  skipped: { localDate: string; reason: string }[];
+  skipped: { localDate: string; reason: string; label?: string }[];
   occurrences: Occurrence[];
 }
 
@@ -71,14 +75,28 @@ async function call<T>(client: Client, method: string, path: string, body?: unkn
   return { status: res.status, data: json.data as T, error: json.error, meta: json.meta };
 }
 
-/** First Monday at least 3 weeks ahead, 08:00 UTC (09:00 in Africa/Algiers). */
-function firstSlot() {
-  const d = new Date(Date.now() + 21 * DAY);
-  d.setUTCHours(8, 0, 0, 0);
+interface Semester { code: string; label: string; startsOn: string; endsOn: string }
+
+/** Latest semester (not over) whose assignment is published for the department. */
+async function pickSemester(): Promise<Semester> {
+  const semesters = (await call<Semester[]>('R2', 'GET', '/university/semesters')).data ?? [];
+  const soon = new Date(Date.now() + 21 * DAY).toISOString().slice(0, 10);
+  for (const s of semesters.filter((x) => x.endsOn > soon).reverse()) {
+    const r = await call<{ planStatus: string | null; rooms: Room[] }>('R2', 'GET', `/external/rooms?departmentCode=${DEPARTMENT}&semesterCode=${s.code}`);
+    if (r.data?.planStatus === 'published' && r.data.rooms.length) return s;
+  }
+  throw new Error(`Aucun semestre avec une attribution publiée pour ${DEPARTMENT}.`);
+}
+
+/** First Monday at least 3 days ahead (and in the semester), 08:40 UTC (09:40 in Africa/Algiers, slot 2 of the grid). */
+function firstSlot(semesterStart: string) {
+  const d = new Date(Math.max(Date.now() + 3 * DAY, Date.parse(`${semesterStart}T12:00:00Z`)));
+  d.setUTCHours(8, 40, 0, 0);
   while (d.getUTCDay() !== 1) d.setTime(d.getTime() + DAY);
   return d;
 }
-const first = firstSlot();
+let first = new Date();
+let WEEKS = 0;
 const weekSlot = (k: number) => {
   const s = new Date(first.getTime() + (k - 1) * 7 * DAY);
   return { startsAt: s.toISOString(), endsAt: new Date(s.getTime() + 90 * 60_000).toISOString() };
@@ -99,62 +117,63 @@ function printOccurrences(series: Series) {
 }
 
 async function main() {
+  const semester = await pickSemester();
+  first = firstSlot(semester.startsOn);
+  WEEKS = Math.floor((Date.parse(`${semester.endsOn}T12:00:00Z`) - first.getTime()) / (7 * DAY)) + 1;
   const runId = Date.now().toString(36).toUpperCase();
-  const seriesRef = `S2-${first.getUTCFullYear()}-ANA2-CM-${runId}`;
-  console.log(`R2 → R13 → N1 (${API_URL}) — série ${seriesRef}, ${WEEKS} lundis à partir du ${date(1)}\n`);
+  const seriesRef = `${semester.code}-ANA2-TD-${runId}`;
+  console.log(`R2 → R13 → N1 (${API_URL}) — série ${seriesRef}, ${WEEKS} lundis à partir du ${date(1)} (${semester.label})\n`);
 
-  // 1. R2 picks a room that is free every week of the semester.
-  console.log('1) R2 choisit une salle (40 places, vidéoprojecteur) libre toutes les semaines');
-  const qs = new URLSearchParams({ ...weekSlot(1), minCapacity: '40', equipment: 'projector', limit: '30' });
-  const free = await call<{ rooms: Room[] }>('R2', 'GET', `/availability?${qs}`);
-  const candidates = free.data.rooms.slice(0, 30);
-  const check = await call<{ results: { roomId: string; available: boolean }[] }>('R2', 'POST', '/availability/check', {
+  // 1. R2 picks a room of the department that is free every week of the semester.
+  console.log(`1) R2 choisit une salle de TD du département ${DEPARTMENT} (vidéoprojecteur) libre toutes les semaines`);
+  const accessible = await call<{ rooms: Room[] }>('R2', 'GET', `/external/rooms?departmentCode=${DEPARTMENT}&semesterCode=${semester.code}`);
+  const candidates = accessible.data.rooms.filter((r) => r.mode === 'department' && r.type === 'tutorial_room' && r.capacity >= 30 && r.equipment?.includes('projector'));
+  const check = await call<{ results: { roomId: string; available: boolean; status: string }[] }>('R2', 'POST', '/availability/check', {
     roomIds: candidates.map((r) => r.id),
     slots: Array.from({ length: WEEKS }, (_, i) => weekSlot(i + 1)),
   });
-  const room = candidates.find((r) => check.data.results.filter((x) => x.roomId === r.id).every((x) => x.available));
+  // Closed days (holidays, vacations) are skipped by the series: only « booked » / « maintenance » disqualify a room.
+  const room = candidates.find((r) => check.data.results.filter((x) => x.roomId === r.id).every((x) => x.available || ['holiday', 'vacation'].includes(x.status)));
   if (!room) throw new Error('Aucune salle libre sur tout le semestre — relancez après `npm run db:reset`.');
   console.log(`   → ${room.code} (${room.capacity} places, ${room.buildingName})\n`);
 
   // 2. Existing occupation that the series will run into.
   console.log('2) Occupation existante (pour provoquer des conflits)');
-  for (const k of [4, 9]) {
+  for (const k of [2, Math.min(5, WEEKS)]) {
     await call('R2', 'POST', '/external/bookings', {
-      roomId: room.id, title: `TD déjà planifié (semaine ${k})`, bookingType: 'class', headcount: 30,
-      ...weekSlot(k), externalRef: `DEMO-EXISTING-${runId}-W${k}`,
+      roomId: room.id, title: `TD déjà planifié (semaine ${k})`, bookingType: 'class', sessionKind: 'td', headcount: 30,
+      departmentCode: DEPARTMENT, ...weekSlot(k), externalRef: `DEMO-EXISTING-${runId}-W${k}`,
     });
   }
-  await call('R6', 'POST', '/external/bookings', {
-    roomId: room.id, title: 'Réunion du comité scientifique', bookingType: 'meeting', headcount: 12, ...weekSlot(7),
-    externalRef: `DEMO-MEETING-${runId}`,
-  });
   console.log();
 
   // 3. R2 submits the semester series.
-  console.log(`3) R2 soumet la série (semaine 11 exclue : vacances)`);
-  const created = await call<Series>('R2', 'POST', '/external/booking-series', {
+  const definition = {
     seriesRef,
+    departmentCode: DEPARTMENT,
+    semesterCode: semester.code,
+    sessionKind: 'td',
+    course: { code: 'ANA2', label: 'Analyse 2', group: 'L1 Info G2' },
     roomId: room.id,
-    title: 'CM Analyse 2 — L1 Informatique',
-    reason: 'Emploi du temps du semestre 2 (import R2)',
+    title: 'TD Analyse 2 — L1 Informatique G2',
+    reason: `Emploi du temps ${semester.code} (import R2)`,
     bookingType: 'class',
-    headcount: 40,
+    headcount: 30,
     requiredEquipment: ['projector'],
     firstStartsAt: weekSlot(1).startsAt,
     firstEndsAt: weekSlot(1).endsAt,
-    until: date(WEEKS),
-    excludeDates: [date(11)],
-  });
+    until: semester.endsOn,
+    excludeDates: WEEKS >= 3 ? [date(3)] : [],
+  };
+  console.log(`3) R2 soumet la série (semaine 3 exclue par R2 ; fériés et vacances sautés par R13)`);
+  const created = await call<Series>('R2', 'POST', '/external/booking-series', definition);
   if (created.status !== 201) throw new Error(created.error?.message);
-  console.log('   résumé :', created.data.summary, '— dates sautées :', created.data.skipped);
+  console.log('   résumé :', created.data.summary);
+  console.table(created.data.skipped.map((x) => ({ date: x.localDate, motif: x.reason, libellé: x.label ?? '' })));
   printOccurrences(created.data);
 
   // Replay: same definition, same series, nothing booked twice.
-  const replay = await call<Series & { replayed: boolean }>('R2', 'POST', '/external/booking-series', {
-    seriesRef, roomId: room.id, title: 'CM Analyse 2 — L1 Informatique', reason: 'Emploi du temps du semestre 2 (import R2)',
-    bookingType: 'class', headcount: 40, requiredEquipment: ['projector'], firstStartsAt: weekSlot(1).startsAt,
-    firstEndsAt: weekSlot(1).endsAt, until: date(WEEKS), excludeDates: [date(11)],
-  });
+  const replay = await call<Series & { replayed: boolean }>('R2', 'POST', '/external/booking-series', definition);
   console.log(`   rejeu idempotent : replayed=${replay.data.replayed}, même série=${replay.data.id === created.data.id}\n`);
 
   // 4. N1 resolves every remaining conflict.

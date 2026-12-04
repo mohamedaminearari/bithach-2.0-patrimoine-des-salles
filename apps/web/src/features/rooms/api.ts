@@ -23,6 +23,7 @@ export interface RoomFilters {
   type?: RoomType[];
   status?: RoomStatus[];
   minCapacity?: number;
+  minExamCapacity?: number;
   equipment?: EquipmentCode[];
   availableFrom?: string;
   availableTo?: string;

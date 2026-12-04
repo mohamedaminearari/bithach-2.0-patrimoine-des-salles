@@ -18,7 +18,9 @@
     "db:reset": "tsx ../../database/seeds/index.ts --reset",
     "db:seed:extras": "tsx ../../database/seeds/index.ts --extras",
     "db:schema": "tsx ../../database/build-schema.ts",
+    "kit:import": "tsx ../../database/kit-import.ts",
     "demo:r2": "tsx tests/simulations/r2-client.ts",
+    "demo:r6": "tsx tests/simulations/r6-client.ts",
     "demo:series": "tsx tests/simulations/series-workflow.ts"
   },
   "dependencies": {

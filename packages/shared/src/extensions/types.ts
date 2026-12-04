@@ -246,9 +246,22 @@ export interface PropertyTreeBuilding {
   maintenanceRoomCount: number;
   floors: { level: number; label: string | null; roomCount: number }[];
   latestAssessment: { year: number; overallRating: ConditionRating; status: AssessmentStatus } | null;
+  /** RG-01: owning faculty, or the rectorate for central buildings. */
+  owner: { kind: 'faculty' | 'rectorate'; facultyId: string | null; code: string | null; name: string | null };
+}
+
+/** SA-01: université → faculté / rectorat → bâtiment → étage → local. */
+export interface PropertyTreeOwner {
+  kind: 'faculty' | 'rectorate';
+  facultyId: string | null;
+  code: string | null;
+  name: string;
+  buildings: PropertyTreeBuilding[];
 }
 
 export interface PropertyTree {
+  /** Hierarchy by owner (rectorate first, then the faculties). */
+  owners: PropertyTreeOwner[];
   universities: { name: string; campuses: (Campus & { buildings: PropertyTreeBuilding[] })[] }[];
   /** Buildings not attached to a campus yet. */
   unassigned: PropertyTreeBuilding[];

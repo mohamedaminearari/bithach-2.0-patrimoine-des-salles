@@ -24,7 +24,7 @@ import {
   type PropertyTreeBuilding,
   LEGACY_URGENCY_MAP,
 } from '@r13/shared';
-import { pool, withTransaction } from '../../config/database';
+import { pool, query, withTransaction } from '../../config/database';
 import { CACHE_KEYS, cacheInvalidate } from '../../config/redis';
 import { getStorage, openLocalObject, storageFor, verifyLocalSignature } from '../../config/storage';
 import { fromPg } from '../../middleware/error-handler';
@@ -83,20 +83,33 @@ function treeBuilding(b: repo.TreeBuildingRow): PropertyTreeBuilding {
     maintenanceRoomCount: b.maintenanceRoomCount,
     floors: [...levels].sort((x, y) => x - y).map((level) => ({ level, label: labels.get(level) ?? null, roomCount: counts.get(level) ?? 0 })),
     latestAssessment: b.latestAssessment,
+    owner: b.facultyId
+      ? { kind: 'faculty', facultyId: b.facultyId, code: b.facultyCode, name: b.facultyName }
+      : { kind: 'rectorate', facultyId: null, code: null, name: 'Rectorat' },
   };
 }
 
 export async function getTree(user: RequestUser): Promise<PropertyTree> {
-  const [campuses, buildings] = await Promise.all([repo.listCampuses(pool), repo.listTreeBuildings(pool)]);
+  const [campuses, buildings, faculties] = await Promise.all([
+    repo.listCampuses(pool),
+    repo.listTreeBuildings(pool),
+    query<{ id: string; code: string; name: string }>(pool, 'SELECT id, code, name FROM faculties ORDER BY code'),
+  ]);
   const byCampus = new Map<string | null, PropertyTreeBuilding[]>();
   for (const b of buildings) byCampus.set(b.campusId, [...(byCampus.get(b.campusId) ?? []), treeBuilding(b)]);
+  // SA-01 / RG-01: every building belongs to a faculty or to the rectorate (central buildings).
+  const nodes = buildings.map(treeBuilding);
+  const owners: PropertyTree['owners'] = [
+    { kind: 'rectorate', facultyId: null, code: null, name: 'Rectorat — salles centrales', buildings: nodes.filter((b) => b.owner.kind === 'rectorate') },
+    ...faculties.map((f) => ({ kind: 'faculty' as const, facultyId: f.id, code: f.code, name: f.name, buildings: nodes.filter((b) => b.owner.facultyId === f.id) })),
+  ];
   const universities = new Map<string, PropertyTree['universities'][number]>();
   for (const c of campuses) {
     const u = universities.get(c.universityName) ?? { name: c.universityName, campuses: [] };
     u.campuses.push({ ...c, buildings: byCampus.get(c.id) ?? [] });
     universities.set(c.universityName, u);
   }
-  return { universities: [...universities.values()], unassigned: byCampus.get(null) ?? [], canManageCampuses: user.role === 'rectorate' };
+  return { owners, universities: [...universities.values()], unassigned: byCampus.get(null) ?? [], canManageCampuses: user.role === 'rectorate' };
 }
 
 export async function listCampuses(): Promise<Campus[]> {

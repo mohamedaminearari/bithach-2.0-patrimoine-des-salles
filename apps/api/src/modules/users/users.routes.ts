@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { adminUserListQuerySchema, auditLogQuerySchema, MANAGER_ROLES, userRoleUpdateSchema } from '@r13/shared';
+import { adminUserListQuerySchema, auditLogQuerySchema, MAINTENANCE_SUPERVISOR_ROLES, userRoleUpdateSchema } from '@r13/shared';
 import { authenticate } from '../../middleware/authenticate';
 import { authorize } from '../../middleware/authorize';
 import { idParam, validate } from '../../middleware/validate';
@@ -9,9 +9,10 @@ import * as controller from './users.controller';
 export const usersRouter = Router();
 usersRouter.use(authenticate);
 usersRouter.get('/me/dashboard', controller.dashboard);
+/** MA-02: the maintenance manager (or N2 / N3) assigns an agent to a ticket of the room. */
 usersRouter.get(
   '/assignable',
-  authorize(...MANAGER_ROLES),
+  authorize(...MAINTENANCE_SUPERVISOR_ROLES),
   validate({ query: z.object({ roomId: z.uuid() }) }),
   controller.assignable,
 );

@@ -1,6 +1,6 @@
 /**
  * Importers for the hackathon kit files (`database/kit/`). Pure module (no environment access):
- * used by the demo seed, by `npm run kit:import` and by the integration tests.
+ * used by the demo seed, by `npm run kit:import` (database/kit-import.ts) and by the integration tests.
  *
  * - inventaire-mobilier.csv   numero_inventaire;designation;categorie;etat;date_entree;local;valeur_unitaire
  * - attribution-semestre-precedent.json   semester assignment of a faculty (rooms, departments, shared slots)
@@ -17,7 +17,7 @@ const toMinute = (s: string) => {
 
 /** Minimal `;`-separated CSV parser (quotes supported, BOM ignored). */
 export function parseCsv(text: string): Record<string, string>[] {
-  const lines = text.replace(/^﻿/, '').split(/\r?\n/).filter((l) => l.trim().length);
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim().length);
   const split = (line: string) => {
     const out: string[] = [];
     let cur = '';

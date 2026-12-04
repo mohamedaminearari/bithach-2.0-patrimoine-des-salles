@@ -4,12 +4,14 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { ArrowRightLeft, Ban, Check, QrCode, Scale, TriangleAlert, X } from 'lucide-react';
-import type { BookingAlternative } from '@r13/shared';
+import type { Booking, BookingAlternative, WorkflowStep } from '@r13/shared';
 import { useAlternatives, useBooking, useBookingAction } from '@/features/bookings/api';
 import { useSocket } from '@/providers/socket-provider';
 import { alternativeKey, AlternativesList } from '@/components/bookings/alternatives-list';
 import { EquipmentIcons } from '@/components/rooms/equipment';
-import { BookingStatusBadge, BookingTypeTag } from '@/components/ui/badge';
+import { Badge, BookingTypeTag, LifecycleBadge } from '@/components/ui/badge';
+import { WorkflowTimeline } from '@/components/v2/workflow';
+import { useDeclareUsage } from '@/features/v2/api';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Textarea } from '@/components/ui/input';
@@ -99,8 +101,10 @@ export default function BookingDetailsPage() {
         title={b.title}
         meta={
           <>
-            <BookingStatusBadge status={b.status} />
+            <LifecycleBadge status={b.lifecycleStatus} />
             <BookingTypeTag type={b.bookingType} />
+            {b.isEdt && <Badge tone="violet">Séance EDT (R2)</Badge>}
+            {b.movedFromRoomCode && <span className="text-xs text-muted">Déplacée depuis {b.movedFromRoomCode}</span>}
             <span className="text-xs text-muted">Priorité {b.priority}</span>
             {b.source === 'api' && <span className="rounded bg-subtle px-1.5 py-0.5 text-[11px] text-ink-2">Créée via l’API {b.externalRef ? `· ${b.externalRef}` : ''}</span>}
           </>
@@ -180,6 +184,11 @@ export default function BookingDetailsPage() {
             </Alert>
           )}
 
+          <Panel title="W2 — Réservation d'une salle">
+            <WorkflowTimeline steps={bookingTimeline(b)} />
+            {p?.canDeclareUsage && <UsageDeclaration booking={b} />}
+          </Panel>
+
           <Panel title="Détails">
             <DescriptionList
               items={[
@@ -194,7 +203,25 @@ export default function BookingDetailsPage() {
                 { label: 'Bâtiment', value: b.room.buildingName },
                 { label: 'Créneau', value: formatSlot(b.startsAt, b.endsAt) },
                 { label: 'Durée', value: formatDuration(b.startsAt, b.endsAt) },
-                { label: 'Effectif', value: <span className="tabular">{b.headcount} / {b.room.capacity} places</span> },
+                {
+                  label: 'Effectif',
+                  value: (
+                    <span className="tabular">
+                      {b.headcount} / {b.bookingType === 'exam' ? `${b.room.examCapacity} places d'examen` : `${b.room.capacity} places`}
+                    </span>
+                  ),
+                },
+                ...(b.sessionKind ? [{ label: 'Usage', value: m.sessionKind[b.sessionKind] }] : []),
+                {
+                  label: 'Utilisation réelle (RG-11)',
+                  value: b.isEdt
+                    ? b.r2CallOpenedAt
+                      ? `Appel R2 ouvert le ${formatDateTime(b.r2CallOpenedAt)}`
+                      : new Date(b.startsAt) < new Date()
+                        ? 'Appel R2 non ouvert : séance non utilisée'
+                        : 'Mesurée par l’ouverture de l’appel dans R2'
+                    : m.usage[b.usageStatus],
+                },
                 { label: 'Équipements requis', value: b.requiredEquipment.length ? <EquipmentIcons codes={b.requiredEquipment} /> : 'Aucun' },
                 { label: 'Demandeur', value: `${fullName(b.requester)} · ${m.roles[b.requester.role]}` },
                 { label: 'Créée le', value: formatDateTime(b.createdAt) },
@@ -285,5 +312,71 @@ function RelocatePanel({ id, onPick, picking }: { id: string; onPick: (a: Bookin
         <AlternativesList alternatives={(alternatives.data ?? []).filter((a) => a.kind === 'other_room')} actionLabel="Déplacer ici" onPick={onPick} pendingKey={picking} />
       )}
     </Panel>
+  );
+}
+
+/** W2 timeline derived from the booking history (request → checks → arbitration → validation → use). */
+function bookingTimeline(b: Booking): WorkflowStep[] {
+  const history = b.history ?? [];
+  const at = (status: string) => history.find((h) => h.toStatus === status)?.createdAt ?? null;
+  const decided = ['confirmed', 'refused', 'cancelled'].includes(b.status) || !!b.decidedAt;
+  const arbitration = !!b.arbitrationId;
+  const ended = new Date(b.endsAt) < new Date();
+  const steps: WorkflowStep[] = [
+    { key: 'request', label: 'Demande', state: 'done', at: b.createdAt, detail: `${m.bookingType[b.bookingType]} · ${b.headcount} pers.` },
+    { key: 'checks', label: 'Contrôles automatiques (conflits, capacité, type, calendrier, ouverture, délais)', state: 'done', at: b.createdAt },
+  ];
+  if (arbitration) {
+    steps.push({
+      key: 'arbitration',
+      label: 'Arbitrage (gestionnaire, N2 entre départements)',
+      state: b.status === 'pending_arbitration' ? 'current' : 'done',
+      at: b.status === 'pending_arbitration' ? at('pending_arbitration') : b.decidedAt,
+    });
+  }
+  steps.push({
+    key: 'validation',
+    label: b.isEdt ? 'Séance EDT : pas de validation (RG-09)' : 'Validation du gestionnaire (relance à 48 h)',
+    state: b.isEdt || decided ? 'done' : b.status === 'requested' ? 'current' : 'upcoming',
+    at: b.isEdt ? b.createdAt : b.decidedAt ?? at('confirmed'),
+    detail: b.status === 'refused' ? 'Refusée' : b.decidedBy ? fullName(b.decidedBy) : null,
+  });
+  steps.push({
+    key: 'notified',
+    label: 'Notification et calendrier mis à jour',
+    state: b.status === 'confirmed' || b.status === 'refused' || b.status === 'cancelled' ? 'done' : 'upcoming',
+    at: b.status === 'confirmed' ? at('confirmed') ?? b.createdAt : b.cancelledAt ?? b.decidedAt,
+  });
+  steps.push({
+    key: 'usage',
+    label: 'Utilisation déclarée après la date (RG-11)',
+    state: b.isEdt ? (b.r2CallOpenedAt ? 'done' : ended ? 'done' : 'upcoming') : b.usageStatus !== 'unknown' ? 'done' : ended && b.status === 'confirmed' ? 'current' : 'upcoming',
+    at: b.isEdt ? b.r2CallOpenedAt : b.usageDeclaredAt,
+    detail: b.isEdt ? (b.r2CallOpenedAt ? 'Appel R2 ouvert' : ended ? 'Aucun appel ouvert' : null) : b.usageStatus !== 'unknown' ? m.usage[b.usageStatus] : null,
+  });
+  return steps;
+}
+
+function UsageDeclaration({ booking }: { booking: Booking }) {
+  const declare = useDeclareUsage();
+  const toast = useToast();
+  const send = async (used: boolean) => {
+    try {
+      await declare.mutateAsync({ id: booking.id, used });
+      toast({ title: 'Utilisation déclarée', tone: 'success' });
+    } catch (err) {
+      toast({ title: 'Déclaration impossible', description: errorMessage(err), tone: 'error' });
+    }
+  };
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+      <span className="text-sm text-ink-2">La salle a-t-elle été utilisée ?</span>
+      <Button size="sm" variant={booking.usageStatus === 'used' ? 'primary' : 'secondary'} loading={declare.isPending} onClick={() => send(true)}>
+        Oui, utilisée
+      </Button>
+      <Button size="sm" variant={booking.usageStatus === 'not_used' ? 'danger' : 'secondary'} loading={declare.isPending} onClick={() => send(false)}>
+        Non utilisée
+      </Button>
+    </div>
   );
 }

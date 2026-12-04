@@ -1,6 +1,7 @@
 # R13 — Patrimoine & occupation des salles
 #   docker compose up --build
 # Web: http://localhost:3000 · API: http://localhost:4000/api/v1/docs · RustFS console: http://localhost:9001
+# Mailpit (e-mails of the maintenance escalations, N-02): http://localhost:8025
 # Variables are read from .env when present; every value has a development default.
 name: r13
 
@@ -55,6 +56,14 @@ services:
       retries: 20
     restart: unless-stopped
 
+  # Local SMTP server that catches every e-mail (escalations, recurrent breakdowns) — never delivers outside.
+  mailpit:
+    image: docker.io/axllent/mailpit:v1.21
+    ports:
+      - "8025:8025"
+      - "1025:1025"
+    restart: unless-stopped
+
   api:
     build:
       context: .
@@ -91,6 +100,15 @@ services:
       LOCAL_STORAGE_DIR: /app/apps/api/storage
       SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
       JOBS_ENABLED: "true"
+      # N-02 e-mails → Mailpit (override with a real relay in production)
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-R13 Patrimoine <no-reply@univ-r13.test>}
+      # Demo clock (CDC §7): lets N2 / N3 advance time to trigger reminders and escalations
+      DEMO_CLOCK_ENABLED: ${DEMO_CLOCK_ENABLED:-true}
     depends_on:
       postgres:
         condition: service_healthy
@@ -98,6 +116,8 @@ services:
         condition: service_healthy
       rustfs:
         condition: service_healthy
+      mailpit:
+        condition: service_started
     volumes:
       - api-storage:/app/apps/api/storage
     ports:

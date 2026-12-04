@@ -247,15 +247,16 @@ export async function accessibleRooms(apiClient: RequestApiClient | undefined, q
             CASE WHEN b.faculty_id IS NULL THEN 'central' ELSE COALESCE(a.mode::text, 'faculty') END AS mode, a.id AS "assignmentId"
        FROM rooms r JOIN buildings b ON b.id = r.building_id LEFT JOIN faculties f ON f.id = b.faculty_id
        LEFT JOIN room_assignments a ON a.room_id = r.id AND a.plan_id = $1 AND $4::boolean
-      WHERE r.status <> 'inactive' AND ${
-        q.central
-          ? 'b.faculty_id IS NULL'
-          : departmentId
-            ? `(a.department_id = $3 OR EXISTS (SELECT 1 FROM room_assignment_slots sl WHERE sl.assignment_id = a.id AND sl.department_id = $3))`
-            : 'b.faculty_id = $2'
-      }
+      WHERE r.status <> 'inactive'
+        AND CASE
+              WHEN $5::boolean THEN b.faculty_id IS NULL
+              WHEN $3::uuid IS NOT NULL THEN b.faculty_id = $2::uuid
+                AND (a.department_id = $3::uuid
+                     OR EXISTS (SELECT 1 FROM room_assignment_slots sl WHERE sl.assignment_id = a.id AND sl.department_id = $3::uuid))
+              ELSE b.faculty_id = $2::uuid
+            END
       ORDER BY b.code, r.code`,
-    [plan?.id ?? null, facultyId, departmentId, plan?.status === 'published'],
+    [plan?.id ?? null, facultyId, departmentId, plan?.status === 'published', !!q.central],
   );
   const slots = await query<{ assignmentId: string; weekday: number; start: number; end: number; departmentCode: string; departmentId: string }>(
     pool,

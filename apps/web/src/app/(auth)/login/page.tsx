@@ -17,9 +17,13 @@ const DEMO_DOMAIN = 'univ-r13.test';
 const DEMO_PASSWORD = 'Demo-2026!';
 const DEMO_ACCOUNTS: { email: string; role: UserRole; name: string }[] = [
   { email: `etudiant@${DEMO_DOMAIN}`, role: 'student', name: 'Amina Benali' },
-  { email: `enseignant@${DEMO_DOMAIN}`, role: 'teacher', name: 'Karim Haddad' },
+  { email: `enseignant@${DEMO_DOMAIN}`, role: 'teacher', name: 'Karim Haddad (Informatique)' },
+  { email: `enseignant2@${DEMO_DOMAIN}`, role: 'teacher', name: 'Leïla Aït Ahmed (Mathématiques)' },
+  { email: `gestionnaire.salles@${DEMO_DOMAIN}`, role: 'room_manager', name: 'Hocine Saidi' },
+  { email: `resp.maintenance@${DEMO_DOMAIN}`, role: 'maintenance_manager', name: 'Malika Hamdi' },
   { email: `ats@${DEMO_DOMAIN}`, role: 'ats', name: 'Samir Boudiaf' },
-  { email: `chef.departement@${DEMO_DOMAIN}`, role: 'department_head', name: 'Nadia Mansouri' },
+  { email: `chef.departement@${DEMO_DOMAIN}`, role: 'department_head', name: 'Nadia Mansouri (Informatique)' },
+  { email: `chef.math@${DEMO_DOMAIN}`, role: 'department_head', name: 'Abdelkader Ferhat (Mathématiques)' },
   { email: `doyen@${DEMO_DOMAIN}`, role: 'faculty_head', name: 'Rachid Belkacem' },
   { email: `rectorat@${DEMO_DOMAIN}`, role: 'rectorate', name: 'Farida Zerrouki' },
   { email: `directeur.labo@${DEMO_DOMAIN}`, role: 'lab_director', name: 'Mourad Cherif' },

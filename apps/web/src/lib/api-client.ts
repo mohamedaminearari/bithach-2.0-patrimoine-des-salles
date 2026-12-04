@@ -135,6 +135,31 @@ export async function apiRequest<T>(path: string, opts: RequestOptions = {}): Pr
   return json as { data: T; meta?: PaginationMeta & Record<string, unknown> };
 }
 
+/**
+ * Authenticated download of a binary export (PDF / CSV, M8): fetches with the bearer token
+ * (refreshing it once on 401) and saves the file under the name sent by the API.
+ */
+export async function downloadFile(path: string, query?: RequestOptions['query'], fallbackName = 'export'): Promise<void> {
+  let res = await send(path, { query });
+  if (res.status === 401) {
+    if (await refreshSession()) res = await send(path, { query });
+  }
+  if (!res.ok) {
+    const json = (await res.json().catch(() => ({}))) as ApiErrorBody;
+    throw new ApiError(res.status, json.error?.code ?? 'INTERNAL_ERROR', json.error?.message ?? 'Export impossible', json.error?.details);
+  }
+  const disposition = res.headers.get('content-disposition') ?? '';
+  const name = /filename="([^"]+)"/.exec(disposition)?.[1] ?? fallbackName;
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
 export const api = {
   get: <T>(path: string, query?: RequestOptions['query'], signal?: AbortSignal) =>
     apiRequest<T>(path, { query, signal }).then((r) => r.data),

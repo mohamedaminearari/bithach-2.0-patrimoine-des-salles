@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Building2, ChevronRight, ClipboardCheck, Landmark, MapPinned, Plus, School } from 'lucide-react';
 import type { PropertyTreeBuilding } from '@r13/shared';
+import { Segmented } from '@/components/ui/misc';
 import { can } from '@/features/auth/permissions';
 import { useCreateCampus, usePropertyTree } from '@/features/property/api';
 import { useCurrentUser } from '@/providers/auth-provider';
@@ -26,7 +27,12 @@ function BuildingNode({ b }: { b: PropertyTreeBuilding }) {
       <Link href={`/property/buildings/${b.id}`} className="group flex flex-col gap-2 rounded-lg border border-line bg-surface p-3 transition-colors hover:border-line-strong hover:bg-subtle/40 sm:flex-row sm:items-center">
         <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-brand-600 text-sm font-bold text-white">{b.code}</span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-ink">{b.name}</p>
+          <p className="truncate text-sm font-medium text-ink">
+            {b.name}
+            <span className="ms-2 align-middle">
+              <Badge tone={b.owner.kind === 'rectorate' ? 'violet' : 'neutral'}>{b.owner.kind === 'rectorate' ? 'Rectorat' : b.owner.code}</Badge>
+            </span>
+          </p>
           <p className="text-xs text-muted">
             {b.roomCount} salle(s) · {b.totalCapacity} places
             {b.maintenanceRoomCount > 0 && ` · ${b.maintenanceRoomCount} en maintenance`}
@@ -109,12 +115,13 @@ export default function PropertyRegistryPage() {
   const user = useCurrentUser();
   const tree = usePropertyTree();
   const [campusDialog, setCampusDialog] = useState(false);
+  const [view, setView] = useState<'owner' | 'campus'>('owner');
 
   return (
     <>
       <PageHeader
         title="Patrimoine immobilier"
-        description="Registre hiérarchique : université, campus, bâtiments, niveaux et salles. Les salles affichées sont celles de l’annuaire (aucune duplication)."
+        description="Registre hiérarchique : université, faculté ou rectorat (RG-01), bâtiments, niveaux et salles — ou par campus. Les salles affichées sont celles de l’annuaire (aucune duplication)."
         actions={
           <>
             {can.viewAssessments(user) && (
@@ -142,7 +149,42 @@ export default function PropertyRegistryPage() {
         <LoadingBlock />
       ) : (
         <div className="space-y-6">
-          {tree.data.universities.map((u) => (
+          <Segmented
+            value={view}
+            onChange={setView}
+            ariaLabel="Organisation du registre"
+            options={[
+              { value: 'owner', label: 'Par propriétaire' },
+              { value: 'campus', label: 'Par campus' },
+            ]}
+          />
+          {view === 'owner' && (
+            <section aria-label="Université">
+              <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-ink">
+                <School className="size-4 text-brand-600" /> {tree.data.universities[0]?.name ?? 'Université'}
+              </h2>
+              <div className="space-y-4 border-s-2 border-line ps-4">
+                {tree.data.owners.map((o) => (
+                  <Panel
+                    key={o.facultyId ?? 'rectorate'}
+                    title={
+                      <span className="flex items-center gap-2">
+                        <Landmark className="size-4 text-muted" /> {o.name} {o.code && <Badge>{o.code}</Badge>}
+                      </span>
+                    }
+                    actions={<span className="text-xs text-muted">{o.buildings.length} bâtiment(s) · {o.buildings.reduce((n, b) => n + b.roomCount, 0)} salle(s)</span>}
+                  >
+                    {o.buildings.length ? (
+                      <ul className="space-y-2">{o.buildings.map((b) => <BuildingNode key={b.id} b={b} />)}</ul>
+                    ) : (
+                      <p className="text-sm text-muted">Aucun bâtiment enregistré pour cette entité.</p>
+                    )}
+                  </Panel>
+                ))}
+              </div>
+            </section>
+          )}
+          {view === 'campus' && tree.data.universities.map((u) => (
             <section key={u.name} aria-label={u.name}>
               <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-ink">
                 <School className="size-4 text-brand-600" /> {u.name}
@@ -171,7 +213,7 @@ export default function PropertyRegistryPage() {
             </section>
           ))}
 
-          {tree.data.unassigned.length > 0 && (
+          {view === 'campus' && tree.data.unassigned.length > 0 && (
             <Panel
               title={
                 <span className="flex items-center gap-2">

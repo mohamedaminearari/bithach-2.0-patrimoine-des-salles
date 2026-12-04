@@ -1,0 +1,119 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { Clock, RotateCcw } from 'lucide-react';
+import { useOpeningHours, useSetOpeningHours } from '@/features/v2/api';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Checkbox, Input } from '@/components/ui/input';
+import { Panel } from '@/components/ui/panel';
+import { LoadingBlock } from '@/components/ui/spinner';
+import { errorMessage } from '@/components/ui/states';
+import { useToast } from '@/components/ui/toast';
+import { m } from '@/lib/i18n';
+
+interface DayDraft {
+  weekday: number;
+  open: boolean;
+  from: string;
+  to: string;
+}
+
+/**
+ * RG-05 — opening hours of a building (Sunday–Thursday 07:30–18:30 by default, set by the rectorate).
+ * Read by everyone; edited by the registry editors of the building's faculty (checked by the API).
+ */
+export function OpeningHoursPanel({ buildingId, editable }: { buildingId: string; editable: boolean }) {
+  const hours = useOpeningHours(buildingId);
+  const save = useSetOpeningHours(buildingId);
+  const toast = useToast();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<DayDraft[]>([]);
+
+  useEffect(() => {
+    if (hours.data) {
+      setDraft(hours.data.days.map((d) => ({ weekday: d.weekday, open: !!d.open, from: d.open ?? '07:30', to: d.close ?? '18:30' })));
+    }
+  }, [hours.data]);
+
+  const submit = async (days: { weekday: number; open: string; close: string }[]) => {
+    try {
+      await save.mutateAsync({ days });
+      toast({ title: 'Horaires enregistrés', description: 'Les réservations hors de ces horaires sont refusées (RG-05).', tone: 'success' });
+      setEditing(false);
+    } catch (err) {
+      toast({ title: 'Horaires non enregistrés', description: errorMessage(err), tone: 'error' });
+    }
+  };
+
+  return (
+    <Panel
+      title={
+        <span className="flex items-center gap-2">
+          <Clock className="size-4 text-muted" aria-hidden /> Horaires d’ouverture (RG-05)
+        </span>
+      }
+      actions={
+        hours.data && (
+          <Badge tone={hours.data.usesDefault ? 'neutral' : 'brand'}>{hours.data.usesDefault ? 'Horaires par défaut' : 'Horaires du bâtiment'}</Badge>
+        )
+      }
+    >
+      {!hours.data ? (
+        <LoadingBlock />
+      ) : editing ? (
+        <form
+          className="flex flex-col gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit(draft.filter((d) => d.open).map((d) => ({ weekday: d.weekday, open: d.from, close: d.to })));
+          }}
+        >
+          {draft.map((d, i) => (
+            <div key={d.weekday} className="flex flex-wrap items-center gap-2">
+              <div className="w-32">
+                <Checkbox
+                  checked={d.open}
+                  onChange={(open) => setDraft(draft.map((x, j) => (j === i ? { ...x, open } : x)))}
+                  label={m.weekdays[d.weekday]}
+                />
+              </div>
+              <Input aria-label={`Ouverture ${m.weekdays[d.weekday]}`} type="time" className="w-28" disabled={!d.open} value={d.from} onChange={(e) => setDraft(draft.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)))} />
+              <span className="text-xs text-muted">→</span>
+              <Input aria-label={`Fermeture ${m.weekdays[d.weekday]}`} type="time" className="w-28" disabled={!d.open} value={d.to} onChange={(e) => setDraft(draft.map((x, j) => (j === i ? { ...x, to: e.target.value } : x)))} />
+            </div>
+          ))}
+          <div className="mt-2 flex flex-wrap justify-end gap-2">
+            <Button type="button" variant="ghost" icon={<RotateCcw className="size-4" />} loading={save.isPending} onClick={() => void submit([])}>
+              Revenir aux horaires par défaut
+            </Button>
+            <Button type="button" onClick={() => setEditing(false)}>
+              {m.common.cancel}
+            </Button>
+            <Button type="submit" variant="primary" loading={save.isPending}>
+              {m.common.save}
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <>
+          <ul className="flex max-w-sm flex-col gap-1 text-sm">
+            {hours.data.days.map((d) => (
+              <li key={d.weekday} className="flex justify-between gap-2">
+                <span className="text-ink-2">{m.weekdays[d.weekday]}</span>
+                <span className={d.open ? 'tabular' : 'text-faint'}>{d.open ? `${d.open} – ${d.close}` : 'Fermé'}</span>
+              </li>
+            ))}
+          </ul>
+          {editable && (
+            <div className="mt-3 flex justify-end">
+              <Button size="sm" onClick={() => setEditing(true)}>
+                Modifier les horaires
+              </Button>
+            </div>
+          )}
+        </>
+      )}
+    </Panel>
+  );
+}

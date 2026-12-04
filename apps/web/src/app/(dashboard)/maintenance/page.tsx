@@ -8,7 +8,7 @@ import { MAINTENANCE_STATUSES, MAINTENANCE_URGENCIES, type MaintenanceStatus, ty
 import { useTickets } from '@/features/maintenance/api';
 import { can } from '@/features/auth/permissions';
 import { useCurrentUser } from '@/providers/auth-provider';
-import { MaintenanceStatusBadge, UrgencyBadge } from '@/components/ui/badge';
+import { Badge, MaintenanceStatusBadge, UrgencyBadge } from '@/components/ui/badge';
 import { ButtonLink } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/input';
 import { Pagination, Segmented } from '@/components/ui/misc';
@@ -20,7 +20,7 @@ import { Table, TD, TH, THead, TR } from '@/components/ui/table';
 import { m } from '@/lib/i18n';
 import { formatDate, formatRelative, fullName } from '@/lib/utils';
 
-type Scope = 'open' | 'interventions' | 'mine' | 'all';
+type Scope = 'open' | 'overdue' | 'interventions' | 'mine' | 'all';
 
 const OPEN: MaintenanceStatus[] = ['reported', 'qualified', 'planned', 'in_progress', 'completed'];
 
@@ -37,7 +37,7 @@ export default function MaintenanceListPage() {
 
   const statusFilter: MaintenanceStatus[] | undefined = status
     ? [status]
-    : scope === 'open'
+    : scope === 'open' || scope === 'overdue'
       ? OPEN
       : scope === 'interventions'
         ? ['planned', 'in_progress', 'completed']
@@ -46,8 +46,10 @@ export default function MaintenanceListPage() {
     status: statusFilter,
     urgency: urgency ? [urgency] : undefined,
     mine: scope === 'mine' || undefined,
+    overdue: scope === 'overdue' || undefined,
     q: q || undefined,
-    sort: scope === 'open' ? 'urgency' : 'createdAt',
+    sort: scope === 'open' ? 'urgency' : scope === 'overdue' ? 'dueAt' : 'createdAt',
+    order: scope === 'overdue' ? 'asc' : undefined,
     page,
     pageSize: 20,
   });
@@ -76,6 +78,7 @@ export default function MaintenanceListPage() {
             manager
               ? [
                   { value: 'open', label: 'À traiter' },
+                  { value: 'overdue', label: 'En retard (RG-12)' },
                   { value: 'interventions', label: 'Interventions' },
                   { value: 'mine', label: 'Mes signalements' },
                   { value: 'all', label: 'Historique' },
@@ -135,6 +138,7 @@ export default function MaintenanceListPage() {
                     <TH>Salle</TH>
                     <TH>Urgence</TH>
                     <TH>Statut</TH>
+                    <TH>Délai</TH>
                     <TH>Intervention</TH>
                     <TH>Signalé</TH>
                   </tr>
@@ -156,7 +160,10 @@ export default function MaintenanceListPage() {
                         <div className="text-xs text-muted">{t.room.buildingName.split(' — ')[0]}</div>
                       </TD>
                       <TD>
-                        <UrgencyBadge urgency={t.urgency} />
+                        <div className="flex flex-col items-start gap-1">
+                          <UrgencyBadge urgency={t.urgency} />
+                          {t.isRecurrent && <Badge tone="orange">Récurrente</Badge>}
+                        </div>
                       </TD>
                       <TD>
                         <div className="flex flex-col gap-1">
@@ -167,6 +174,16 @@ export default function MaintenanceListPage() {
                             </div>
                           )}
                         </div>
+                      </TD>
+                      <TD className="text-[13px]">
+                        {t.status === 'accepted' || t.status === 'cancelled' ? (
+                          <span className="text-muted">—</span>
+                        ) : (
+                          <div className="flex flex-col items-start gap-1">
+                            <span className={t.overdue ? 'font-medium text-danger-700' : 'text-ink-2'}>{formatDate(t.dueAt, "d MMM 'à' HH:mm")}</span>
+                            {t.escalationLevel > 0 && <Badge tone="danger">Escalade N{t.escalationLevel}</Badge>}
+                          </div>
+                        )}
                       </TD>
                       <TD className="text-[13px] text-ink-2">{t.nextInterventionStart ? formatDate(t.nextInterventionStart, "d MMM 'à' HH:mm") : '—'}</TD>
                       <TD className="text-[13px] text-ink-2">

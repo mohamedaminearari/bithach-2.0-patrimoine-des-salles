@@ -69,6 +69,9 @@ export interface TreeBuildingRow {
   code: string;
   name: string;
   campusId: string | null;
+  facultyId: string | null;
+  facultyCode: string | null;
+  facultyName: string | null;
   floors: number;
   roomCount: number;
   totalCapacity: number;
@@ -82,6 +85,7 @@ export async function listTreeBuildings(db: Queryable): Promise<TreeBuildingRow[
   return query<TreeBuildingRow>(
     db,
     `SELECT b.id, b.code, b.name, b.campus_id AS "campusId", b.floors,
+            b.faculty_id AS "facultyId", fa.code AS "facultyCode", fa.name AS "facultyName",
             (SELECT count(*)::int FROM rooms r WHERE r.building_id = b.id) AS "roomCount",
             (SELECT COALESCE(sum(r.capacity), 0)::int FROM rooms r WHERE r.building_id = b.id) AS "totalCapacity",
             (SELECT count(*)::int FROM rooms r WHERE r.building_id = b.id AND r.status = 'maintenance') AS "maintenanceRoomCount",
@@ -91,6 +95,7 @@ export async function listTreeBuildings(db: Queryable): Promise<TreeBuildingRow[
             (SELECT json_build_object('year', a.year, 'overallRating', a.overall_rating, 'status', a.status)
                FROM building_assessments a WHERE a.building_id = b.id ORDER BY a.year DESC LIMIT 1) AS "latestAssessment"
        FROM buildings b
+       LEFT JOIN faculties fa ON fa.id = b.faculty_id
       ORDER BY b.code`,
   );
 }

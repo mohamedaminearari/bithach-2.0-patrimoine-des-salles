@@ -27,6 +27,10 @@ describe('property registry hierarchy', () => {
     const sidiAmar = tree.universities[0].campuses[0];
     expect(sidiAmar.buildings.map((b: { code: string }) => b.code)).toEqual(['A']);
     expect(tree.unassigned.map((b: { code: string }) => b.code)).toEqual(['B', 'R']); // R = rectorate building (central rooms)
+    // SA-01 / RG-01: université → faculté / rectorat → bâtiment.
+    const owners = Object.fromEntries(tree.owners.map((o: { code: string | null; kind: string; buildings: { code: string }[] }) => [o.code ?? o.kind, o.buildings.map((x) => x.code)]));
+    expect(owners).toEqual({ rectorate: ['R'], FST: ['A', 'B'], FDR: [] });
+    expect(sidiAmar.buildings[0].owner).toMatchObject({ kind: 'faculty', code: 'FST' });
     // Bloc A declares 2 levels; its 5 rooms sit on level 1.
     expect(sidiAmar.buildings[0].floors).toEqual([
       { level: 0, label: null, roomCount: 0 },

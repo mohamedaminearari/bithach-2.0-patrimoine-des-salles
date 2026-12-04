@@ -139,3 +139,24 @@ la salle `available` (sauf autre chantier en cours).
 - API sans état (hors Socket.IO) : plusieurs instances derrière un répartiteur avec
   `SOCKET_REDIS_ADAPTER=true` (adaptateur `@socket.io/redis-adapter`).
 - Le job de rappels prend un verrou Redis (`SET NX PX`) : une seule instance l’exécute par intervalle.
+
+## CDC V2.0
+
+- **Un seul moteur de règles** (`bookings.rules.ts`, `checkBookingRules`) pour le web, l’API externe, les
+  séries et les déplacements, dans cet ordre : délais RG-10 → calendrier RG-04 (dérogations) → horaires du
+  bâtiment RG-05 → durée → état de la salle → type / usage RG-06 → capacité (d’examen) RG-07 → équipements
+  → blocages RG-14 → attribution EDT RG-02 → grille Ramadan. Chaque refus porte `details.rule`.
+- **Gestionnaire d’une salle (RG-03)** : calculé par `room_assignment_at()` à partir de l’attribution
+  publiée couvrant la réservation (département, amphi partagé par créneau, ou salle gardée par la faculté),
+  jamais à partir d’un champ statique. Les périmètres de lecture utilisent `room_departments_on()`.
+- **Arbitrage (RG-08)** : intra-département → gestionnaire de la salle ; inter-départements → N2 de la
+  faculté ou N3. La priorité effective dépend de la période d’examens.
+- **Horloge** (`app_clock`) : seules les tâches planifiées (relance à 48 h, escalades RG-13) lisent
+  `app_now()` ; les contrôles de réservation restent à l’heure réelle. Avance réservée à N2 / N3, désactivée
+  par défaut en production.
+- **E-mails** : `email_outbox` dans la transaction, envoi après COMMIT (nodemailer, Mailpit en local) ; un
+  échec SMTP ne peut jamais annuler une décision métier ; dédoublonnage par `dedupe_key`.
+- **Occupation** (`occupancy.service.ts`) : un seul calcul (`computeOccupancy`) pour les tableaux de bord,
+  `/occupancy`, D-04 et `/external/occupancy` : heures ouvertes (horaires × jours ouverts − fériés / vacances
+  − blocages), heures réservées, heures réellement utilisées (appel R2 ou déclaration).
+- **Éditions** : PDF générés côté serveur (pdfkit), CSV UTF-8 avec BOM et séparateur « ; ».

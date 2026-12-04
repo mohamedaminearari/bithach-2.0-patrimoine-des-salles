@@ -30,9 +30,10 @@
 | 401 | `UNAUTHENTICATED`, `TOKEN_EXPIRED`, `INVALID_TOKEN`, `INVALID_CREDENTIALS` | Authentification |
 | 403 | `FORBIDDEN`, `BOOKING_TYPE_NOT_ALLOWED` | Rôle ou périmètre insuffisant |
 | 404 | `NOT_FOUND` | Ressource ou route inconnue |
-| 409 | `BOOKING_CONFLICT`, `ROOM_BLOCKED`, `ROOM_UNAVAILABLE`, `INVALID_TRANSITION`, `CONFLICT` | Conflits d’occupation, transitions interdites |
+| 403 | `STUDENT_CANNOT_BOOK`, `ASSIGNMENT_SCOPE`, `DEMO_CLOCK_DISABLED` | RG-09, RG-02 (salle hors attribution du département), horloge désactivée |
+| 409 | `BOOKING_CONFLICT`, `ROOM_BLOCKED`, `ROOM_UNAVAILABLE`, `INVALID_TRANSITION`, `CONFLICT`, `NO_PUBLISHED_ASSIGNMENT`, `IDEMPOTENCY_CONFLICT` | Conflits d’occupation, transitions interdites, attribution non publiée, même clé avec une autre définition |
 | 413 / 415 | `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE` | Pièces jointes |
-| 422 | `CAPACITY_EXCEEDED`, `EQUIPMENT_MISSING`, `DURATION_EXCEEDED`, `BOOKING_IN_PAST`, `INSUFFICIENT_NOTICE`, `OUTSIDE_OPENING_HOURS`, `SERIES_TOO_LONG` | Règles métier |
+| 422 | `CAPACITY_EXCEEDED`, `EQUIPMENT_MISSING`, `DURATION_EXCEEDED`, `BOOKING_IN_PAST`, `INSUFFICIENT_NOTICE`, `OUTSIDE_OPENING_HOURS`, `SERIES_TOO_LONG`, `CALENDAR_CLOSED`, `ROOM_TYPE_INCOMPATIBLE`, `BOOKING_TOO_FAR`, `RAMADAN_TIMETABLE` | Règles métier ; `details.rule` donne la règle du CDC (RG-04, RG-05, RG-06, RG-07, RG-10…) |
 | 429 | `RATE_LIMITED` | Limitation de débit |
 
 Pagination : `page`, `pageSize` (max 100). Listes filtrables par paramètres de requête ; les filtres
@@ -119,17 +120,22 @@ curl -s "$API/availability?startsAt=2026-12-13T08:00:00Z&endsAt=2026-12-13T09:30
 curl -s -X POST "$API/availability/check" -H "X-API-Key: $KEY" -H 'Content-Type: application/json' \
   -d '{"roomIds":["<uuid>","<uuid>"],"slots":[{"startsAt":"2026-12-13T08:00:00Z","endsAt":"2026-12-13T09:30:00Z"}]}'
 
-# Création idempotente (même externalRef ⇒ même réservation, 200 + IDEMPOTENT_REPLAY)
+# Création idempotente (même externalRef / Idempotency-Key ⇒ même réservation, 200 + IDEMPOTENT_REPLAY).
+# R2 (canal EDT) indique le département : la salle doit lui être attribuée pour le semestre (RG-02).
 curl -s -X POST "$API/external/bookings" -H "X-API-Key: $KEY" -H 'Content-Type: application/json' \
-  -d '{"roomId":"<uuid>","title":"CM Analyse 1","bookingType":"class","headcount":40,
-       "startsAt":"2026-12-13T08:00:00Z","endsAt":"2026-12-13T09:30:00Z","externalRef":"EDT-2026-001"}'
+  -H 'Idempotency-Key: EDT-2026-001' \
+  -d '{"roomId":"<uuid>","title":"CM Analyse 1","bookingType":"class","sessionKind":"cm","headcount":40,
+       "departmentCode":"INFO","startsAt":"2026-12-13T08:00:00Z","endsAt":"2026-12-13T09:30:00Z"}'
 ```
 
-Résultat de `/availability/check` : pour chaque combinaison, `available`, `reasons`
-(`BOOKED`, `PENDING_ARBITRATION`, `MAINTENANCE_BLOCK`, `ROOM_UNDER_MAINTENANCE`, `ROOM_INACTIVE`,
-`ROOM_NOT_FOUND`) et les intervalles occupés.
+Résultat de `/availability/check` (AP-02) : pour chaque combinaison, `available`, `status`
+(`free`, `booked`, `maintenance`, `closed`, `holiday`, `vacation`), la règle (`rule`, ex. `RG-04`), un
+`message`, les `reasons` (`BOOKED`, `PENDING_ARBITRATION`, `MAINTENANCE_BLOCK`, `ROOM_UNDER_MAINTENANCE`,
+`ROOM_INACTIVE`, `ROOM_NOT_FOUND`) et les intervalles occupés.
 
-Client simulé : `npm run demo:r2` ([`apps/api/tests/simulations/r2-client.ts`](../apps/api/tests/simulations/r2-client.ts)).
+Clients simulés : `npm run demo:r2` ([`r2-client.ts`](../apps/api/tests/simulations/r2-client.ts), étape 2 de la
+démo), `npm run demo:r6` ([`r6-client.ts`](../apps/api/tests/simulations/r6-client.ts)) et `npm run demo:series`
+(R2 → R13 → N1, [`series-workflow.ts`](../apps/api/tests/simulations/series-workflow.ts)).
 
 ## Séries récurrentes : R2 → R13 → N1
 
@@ -218,3 +224,57 @@ Scénario complet simulé : `npm run demo:series`
 
 Limites actuelles : pas d’annulation de série par API, pas de notification sortante (webhook) vers les
 modules externes — N1 interroge sa file (`hasUnresolved=true`).
+
+## CDC V2.0 — nouveaux points d’accès
+
+### API commune (AP-01 … AP-03, RG-11) — `X-API-Key`
+
+| Méthode | Chemin | Description |
+|---|---|---|
+| GET | `/external/rooms?departmentCode=INFO&semesterCode=2026-2027-S2` | AP-01 : salles attribuées au département pour le semestre (amphis partagés : uniquement ses créneaux). Variantes `facultyId=…`, `central=true` (salles du rectorat, R6) |
+| POST | `/availability/check` | AP-02 : statut par salle × créneau avec la règle |
+| POST | `/external/bookings` | AP-03 : création (en-tête `Idempotency-Key` ou `externalRef`) |
+| POST | `/external/bookings/:ref/cancel` | AP-03 : annulation par id ou clé de requête ; un rejeu renvoie `replayed: true` |
+| POST | `/external/booking-series` | W4 : série du semestre (`departmentCode`, `semesterCode`, `sessionKind`, `course`) — réponse `result.booked / pendingArbitration / skipped / conflicts` |
+| POST | `/external/attendance` | RG-11 : ouverture de l’appel des séances R2 (`events: [{ externalRef, openedAt }]`) |
+| GET | `/external/occupancy?from&to[&roomId|buildingId|departmentId|facultyId]` | Taux réservé et réel (même moteur que les tableaux de bord) |
+| GET | `/university/calendar`, `/university/semesters` | Calendrier universitaire (aussi par clé API) |
+
+Exemple de série (fériés et vacances sautés avec leur libellé, grille Ramadan appliquée) :
+
+```bash
+curl -s -X POST "$API/external/booking-series" -H "X-API-Key: $KEY" -H 'Content-Type: application/json' \
+  -H 'Idempotency-Key: S2-ALGO3-TD1' \
+  -d '{"seriesRef":"S2-ALGO3-TD1","departmentCode":"INFO","semesterCode":"2026-2027-S2","sessionKind":"td",
+       "course":{"code":"ALGO3","label":"Algorithmique 3","group":"L2 G1"},"roomId":"<uuid>",
+       "title":"TD Algorithmique 3","bookingType":"class","headcount":30,
+       "firstStartsAt":"2027-02-09T08:40:00Z","firstEndsAt":"2027-02-09T10:10:00Z"}'
+```
+
+```json
+{ "data": { "id": "…", "replayed": false, "result": {
+    "booked": [ { "index": 1, "localDate": "2027-02-09", "adjustment": "Grille Ramadan : créneau 2 09:50–11:05 (au lieu de 09:40–11:10)", "bookingId": "…" } ],
+    "pendingArbitration": [],
+    "skipped": [ { "localDate": "2027-03-23", "reason": "VACATION", "label": "Vacances de printemps" } ],
+    "conflicts": [ { "index": 4, "localDate": "2027-03-02", "code": "BOOKING_CONFLICT", "rule": "RG-06",
+                     "message": "…", "alternatives": [ { "kind": "other_room", "room": { "code": "B-303" }, "startsAt": "…" } ] } ] },
+    "timeline": [ { "key": "sent", "state": "done" }, … ] } }
+```
+
+### Interface (Bearer)
+
+| Méthode | Chemin | Accès |
+|---|---|---|
+| POST | `/bookings/:id/usage` | RG-11 : titulaire ou gestionnaire déclare l’utilisation (hors séances EDT) |
+| GET / POST | `/assignments/plans` | W1 : lecture A3 / N1 (publié) / N2 / N3 ; préparation (copie du semestre précédent) A3, N2, N3 |
+| GET | `/assignments/plans/:id`, `/assignments/semesters/:id/previous` | plan, chronologie W1, droits |
+| PUT | `/assignments/plans/:id/rooms/:roomId` | attribution d’une salle (département, faculté, amphi partagé) ; après publication : N2 / N3 avec `reason` |
+| POST | `/assignments/plans/:id/publish` | N2 de la faculté ou N3 — chefs de département notifiés |
+| GET / POST / PATCH | `/inventory/assets[/:id]`, `POST /inventory/assets/:id/move`, `GET /inventory/rooms/:id/movements` | RG-15 : lecture par tous ; écriture gestionnaire de salles, N2, N3 du périmètre |
+| GET | `/dashboards/department`, `/maintenance`, `/faculty`, `/rectorate`, `/occupancy` | M9, selon le profil et le périmètre |
+| GET | `/exports/rooms/:id/fact-sheet`, `/exports/rooms/:id/weekly-plan`, `/exports/inventory`, `/exports/occupancy/monthly`, `/exports/assignments/:id` | M8 : D-01 … D-05 (PDF, CSV UTF-8 avec BOM et « ; ») |
+| GET / POST | `/university/derogations` | RG-04 : dérogations (N2 de la faculté, N3) |
+| GET / PUT | `/university/buildings/:id/opening-hours`, `/university/departments/:id/timetable-grids` | RG-05 horaires, grilles normale / Ramadan |
+| GET | `/settings/rules`, `/settings/clock` | valeurs chiffrées, horloge |
+| PUT | `/admin/rule-settings`, `/admin/university-calendar` | rectorat |
+| POST | `/admin/clock/advance`, `/admin/clock/reset`, `/admin/jobs/run` | N2 / N3 (si `DEMO_CLOCK_ENABLED`) |

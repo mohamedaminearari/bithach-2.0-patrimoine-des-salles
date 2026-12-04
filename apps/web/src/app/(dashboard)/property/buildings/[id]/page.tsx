@@ -7,6 +7,8 @@ import { ClipboardPlus, ExternalLink, FileText, MapPinned, PenLine, Trash2, Tria
 import { CONDITION_RATINGS, PROPERTY_DOCUMENT_KINDS, type ConditionRating, type PropertyDocumentKind, type PropertyFloor } from '@r13/shared';
 import { documentUrl, useBuildingActions, useCampuses, usePropertyBuilding } from '@/features/property/api';
 import { useCurrentUser } from '@/providers/auth-provider';
+import { can } from '@/features/auth/permissions';
+import { OpeningHoursPanel } from '@/components/v2/opening-hours';
 import { ConditionBadge, ContractStateBadge } from '@/components/property/property-ui';
 import { EquipmentIcons } from '@/components/rooms/equipment';
 import { Badge, RoomStatusBadge } from '@/components/ui/badge';
@@ -186,7 +188,7 @@ export default function PropertyBuildingPage() {
             <DescriptionList
               className="grid-cols-2 sm:grid-cols-2"
               items={[
-                { label: 'Faculté', value: b.facultyName ?? '—' },
+                { label: 'Propriétaire (RG-01)', value: b.facultyName ?? 'Rectorat — bâtiment central' },
                 { label: 'Niveaux déclarés', value: b.floors },
                 { label: 'Année de construction', value: b.constructionYear ?? '—' },
                 { label: 'Surface brute', value: b.grossAreaM2 ? `${b.grossAreaM2.toLocaleString('fr-FR')} m²` : '—' },
@@ -197,6 +199,8 @@ export default function PropertyBuildingPage() {
             {b.address && <p className="mt-3 text-xs text-muted">{b.address}</p>}
             {b.description && <p className="mt-2 text-[13px] text-ink-2">{b.description}</p>}
           </Panel>
+
+          <OpeningHoursPanel buildingId={b.id} editable={can.manageRooms(user) && (user.role === 'rectorate' || user.facultyId === b.facultyId)} />
 
           {d.canViewDocuments && (
             <Panel

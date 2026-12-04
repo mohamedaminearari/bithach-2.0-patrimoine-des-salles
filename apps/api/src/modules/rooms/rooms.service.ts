@@ -9,6 +9,7 @@ import type {
   RoomUpdateInput,
 } from '@r13/shared';
 import { pool, withTransaction } from '../../config/database';
+import { env } from '../../config/env';
 import { CACHE_KEYS, cached, cacheInvalidate } from '../../config/redis';
 import { AppError } from '../../shared/errors';
 import type { RequestUser } from '../../shared/types';
@@ -30,8 +31,12 @@ export async function searchRooms(user: RequestUser, q: RoomSearchQuery): Promis
 export async function getRoom(user: RequestUser, id: string): Promise<Room> {
   const room = await repo.findRoomById(pool, id);
   if (!room) throw AppError.notFound('Salle');
-  const scope = await repo.getRoomScope(pool, id);
-  return { ...room, canManage: scope ? canManageRoom(user, scope) : false };
+  const [scope, assignment] = await Promise.all([
+    repo.getRoomScope(pool, id),
+    // RG-03: semester assignment in force today (central rooms of the rectorate have none).
+    repo.currentAssignment(pool, id, env.APP_TIMEZONE),
+  ]);
+  return { ...room, currentAssignment: assignment, canManage: scope ? canManageRoom(user, scope) : false };
 }
 
 async function invalidateRoomCaches() {

@@ -281,7 +281,7 @@ export function OccupancyCalendar({ fixedRoomId, defaultView = 'week', compactTo
           showRoom={view === 'week' && !roomId}
           minColumnWidth={view === 'week' ? 118 : 132}
           onEventClick={setSelected}
-          onSlotClick={(column, start) => {
+          onSlotClick={!can.book(user) ? undefined : (column, start) => {
             const target = column.roomId ?? roomId;
             const end = new Date(start.getTime() + 90 * 60000);
             router.push(
@@ -294,7 +294,8 @@ export function OccupancyCalendar({ fixedRoomId, defaultView = 'week', compactTo
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2.5">
         <CalendarLegend />
         <span className="text-[11.5px] text-muted">
-          {events.filter((e) => e.kind === 'booking').length} réservation(s) · cliquez sur un créneau libre pour réserver
+          {events.filter((e) => e.kind === 'booking').length} réservation(s)
+          {can.book(user) ? ' · cliquez sur un créneau libre pour réserver' : ''}
         </span>
       </div>
 

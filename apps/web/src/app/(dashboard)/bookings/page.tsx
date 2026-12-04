@@ -4,6 +4,8 @@ import { useMemo, useState } from 'react';
 import { CalendarPlus } from 'lucide-react';
 import { useBookings, type BookingFilters } from '@/features/bookings/api';
 import { BookingRow } from '@/components/bookings/booking-row';
+import { can } from '@/features/auth/permissions';
+import { useCurrentUser } from '@/providers/auth-provider';
 import { ButtonLink } from '@/components/ui/button';
 import { Pagination, Segmented } from '@/components/ui/misc';
 import { PageHeader } from '@/components/ui/page-header';
@@ -14,6 +16,7 @@ import { EmptyState, ErrorState } from '@/components/ui/states';
 type Tab = 'upcoming' | 'pending' | 'history';
 
 export default function MyBookingsPage() {
+  const user = useCurrentUser();
   const [tab, setTab] = useState<Tab>('upcoming');
   const [page, setPage] = useState(1);
   const now = useMemo(() => new Date().toISOString(), []);
@@ -33,9 +36,11 @@ export default function MyBookingsPage() {
         title="Mes réservations"
         description="Suivez vos demandes, leur statut et votre historique d’occupation."
         actions={
-          <ButtonLink href="/bookings/new" variant="primary" icon={<CalendarPlus className="size-4" />}>
-            Réserver une salle
-          </ButtonLink>
+          can.book(user) ? (
+            <ButtonLink href="/bookings/new" variant="primary" icon={<CalendarPlus className="size-4" />}>
+              Réserver une salle
+            </ButtonLink>
+          ) : undefined
         }
       />
       <div className="mb-4">
@@ -61,7 +66,7 @@ export default function MyBookingsPage() {
         ) : !list.data?.data.length ? (
           <EmptyState
             title={tab === 'history' ? 'Aucune réservation passée' : 'Aucune réservation'}
-            action={tab !== 'history' && <ButtonLink href="/bookings/new" size="sm" variant="primary">Réserver une salle</ButtonLink>}
+            action={tab !== 'history' && can.book(user) && <ButtonLink href="/bookings/new" size="sm" variant="primary">Réserver une salle</ButtonLink>}
           />
         ) : (
           <>

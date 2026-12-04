@@ -46,9 +46,11 @@ export default function DashboardPage() {
             <ButtonLink href="/calendar" icon={<CalendarDays className="size-4" />} className="hidden sm:inline-flex">
               Calendrier
             </ButtonLink>
-            <ButtonLink href="/bookings/new" variant="primary" icon={<CalendarPlus className="size-4" />}>
-              Réserver une salle
-            </ButtonLink>
+            {can.book(user) && (
+              <ButtonLink href="/bookings/new" variant="primary" icon={<CalendarPlus className="size-4" />}>
+                Réserver une salle
+              </ButtonLink>
+            )}
           </>
         }
       />
@@ -116,8 +118,8 @@ export default function DashboardPage() {
                 ) : (
                   <EmptyState
                     title="Aucune réservation à venir"
-                    description="Trouvez une salle adaptée à votre effectif et à vos besoins en équipement."
-                    action={<ButtonLink href="/bookings/new" variant="primary" size="sm">Réserver une salle</ButtonLink>}
+                    description={can.book(user) ? 'Trouvez une salle adaptée à votre effectif et à vos besoins en équipement.' : 'Consultez l’annuaire et le calendrier d’occupation des salles.'}
+                    action={can.book(user) ? <ButtonLink href="/bookings/new" variant="primary" size="sm">Réserver une salle</ButtonLink> : undefined}
                   />
                 )}
               </Panel>

@@ -42,6 +42,7 @@ function RoomDirectory() {
   const [type, setType] = useState<RoomType | ''>((params.get('type') as RoomType) ?? '');
   const [status, setStatus] = useState<RoomStatus | ''>((params.get('status') as RoomStatus) ?? '');
   const [minCapacity, setMinCapacity] = useState(params.get('minCapacity') ?? '');
+  const [minExamCapacity, setMinExamCapacity] = useState(params.get('minExamCapacity') ?? '');
   const [equipment, setEquipment] = useState<EquipmentCode[]>([]);
   const [checkAvailability, setCheckAvailability] = useState(false);
   const [date, setDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
@@ -67,6 +68,7 @@ function RoomDirectory() {
     type: type ? [type] : undefined,
     status: status ? [status] : undefined,
     minCapacity: minCapacity ? Number(minCapacity) : undefined,
+    minExamCapacity: minExamCapacity ? Number(minExamCapacity) : undefined,
     equipment: equipment.length ? equipment : undefined,
     availableFrom: slot?.from,
     availableTo: slot?.to,
@@ -76,7 +78,7 @@ function RoomDirectory() {
     sort: 'code',
   };
   const rooms = useRooms(filters);
-  useEffect(() => setPage(1), [debouncedQ, buildingId, type, status, minCapacity, equipment, slot, onlyAvailable]);
+  useEffect(() => setPage(1), [debouncedQ, buildingId, type, status, minCapacity, minExamCapacity, equipment, slot, onlyAvailable]);
 
   const reset = () => {
     setQ('');
@@ -137,6 +139,9 @@ function RoomDirectory() {
             </Field>
             <Field label="Capacité minimale">
               {(p) => <Input {...p} type="number" min={1} inputMode="numeric" placeholder="ex. 40" value={minCapacity} onChange={(e) => setMinCapacity(e.target.value)} />}
+            </Field>
+            <Field label="Capacité en examen minimale" hint="RG-07 : places utilisables en EMD.">
+              {(p) => <Input {...p} type="number" min={1} inputMode="numeric" placeholder="ex. 60" value={minExamCapacity} onChange={(e) => setMinExamCapacity(e.target.value)} />}
             </Field>
             <div className="flex flex-col gap-1.5">
               <span className="text-[13px] font-medium text-ink-2">Équipements requis</span>
@@ -243,6 +248,7 @@ function RoomDirectory() {
                           <TD className="text-end tabular">
                             <span className="font-medium">{r.capacity}</span>
                             <span className="text-xs text-muted"> / {r.maxCapacity}</span>
+                            <div className="text-[11px] text-muted">examen {r.examCapacity}</div>
                           </TD>
                           <TD>
                             <EquipmentIcons codes={r.equipment.map((e) => e.code)} />
@@ -257,7 +263,7 @@ function RoomDirectory() {
                             )}
                           </TD>
                           <TD className="text-end">
-                            {r.status === 'available' && r.isAvailable !== false && (
+                            {can.book(user) && r.status === 'available' && r.isAvailable !== false && (
                               <ButtonLink href={bookHref(r.id)} size="sm" variant="subtle" onClick={(e) => e.stopPropagation()}>
                                 Réserver
                               </ButtonLink>

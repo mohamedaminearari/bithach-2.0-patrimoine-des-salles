@@ -4,12 +4,12 @@ import { useState } from 'react';
 import { EXPENSE_KINDS, MAINTENANCE_CATEGORIES, type ExpenseKind, type MaintenanceCategory } from '@r13/shared';
 import { useCreateExpense } from '@/features/contracts/api';
 import { useBuildings } from '@/features/rooms/api';
+import { useI18n } from '@/providers/i18n-provider';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Input, Select } from '@/components/ui/input';
 import { useToast } from '@/components/ui/toast';
 import { ApiError } from '@/lib/api-client';
-import { m } from '@/lib/i18n';
 
 /** Records an actual expense (contract fee, intervention, parts…) on a building, optionally tied to a contract. */
 export function ExpenseDialog({
@@ -21,6 +21,7 @@ export function ExpenseDialog({
   onClose: () => void;
   contract?: { id: string; reference: string; category: MaintenanceCategory; buildings: { id: string; name: string }[] };
 }) {
+  const { m, t } = useI18n();
   const allBuildings = useBuildings();
   const create = useCreateExpense();
   const toast = useToast();
@@ -39,7 +40,12 @@ export function ExpenseDialog({
   const buildingId = f.buildingId || buildings[0]?.id || '';
 
   return (
-    <Dialog open={open} onClose={onClose} title={contract ? `Dépense — ${contract.reference}` : 'Enregistrer une dépense'} size="md">
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={contract ? t({ fr: 'Dépense — {reference}', en: 'Expense — {reference}', ar: 'نفقة — {reference}' }, { reference: contract.reference }) : t({ fr: 'Enregistrer une dépense', en: 'Record an expense', ar: 'تسجيل نفقة' })}
+      size="md"
+    >
       <form
         className="space-y-3"
         onSubmit={(e) => {
@@ -57,47 +63,78 @@ export function ExpenseDialog({
             },
             {
               onSuccess: () => {
-                toast({ title: 'Dépense enregistrée', tone: 'success' });
+                toast({ title: t({ fr: 'Dépense enregistrée', en: 'Expense recorded', ar: 'تم تسجيل النفقة' }), tone: 'success' });
                 onClose();
               },
               onError: (err) => {
                 if (err instanceof ApiError) setErrors(err.fieldErrors);
-                toast({ title: 'Enregistrement impossible', description: err.message, tone: 'error' });
+                toast({
+                  title: t({ fr: 'Enregistrement impossible', en: 'Unable to save', ar: 'تعذّر الحفظ' }),
+                  description: err.message,
+                  tone: 'error',
+                });
               },
             },
           );
         }}
       >
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Bâtiment" error={errors.buildingId}>
+          <Field label={t({ fr: 'Bâtiment', en: 'Building', ar: 'المبنى' })} error={errors.buildingId}>
             {(p) => (
               <Select {...p} value={buildingId} onChange={set('buildingId')}>
-                {buildings.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                {buildings.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
               </Select>
             )}
           </Field>
-          <Field label="Date" error={errors.incurredOn}>{(p) => <Input {...p} type="date" value={f.incurredOn} onChange={set('incurredOn')} />}</Field>
-          <Field label="Nature">
+          <Field label={t({ fr: 'Date', en: 'Date', ar: 'التاريخ' })} error={errors.incurredOn}>
+            {(p) => <Input {...p} dir="ltr" type="date" value={f.incurredOn} onChange={set('incurredOn')} />}
+          </Field>
+          <Field label={t({ fr: 'Nature', en: 'Type', ar: 'الطبيعة' })}>
             {(p) => (
               <Select {...p} value={f.kind} onChange={set('kind')}>
-                {EXPENSE_KINDS.map((k) => <option key={k} value={k}>{m.expenseKind[k]}</option>)}
+                {EXPENSE_KINDS.map((k) => (
+                  <option key={k} value={k}>
+                    {m.expenseKind[k]}
+                  </option>
+                ))}
               </Select>
             )}
           </Field>
-          <Field label="Catégorie">
+          <Field label={t({ fr: 'Catégorie', en: 'Category', ar: 'الفئة' })}>
             {(p) => (
               <Select {...p} value={f.category} onChange={set('category')}>
-                {MAINTENANCE_CATEGORIES.map((c) => <option key={c} value={c}>{m.category[c]}</option>)}
+                {MAINTENANCE_CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {m.category[c]}
+                  </option>
+                ))}
               </Select>
             )}
           </Field>
-          <Field label="Montant (DZD)" required error={errors.amount}>{(p) => <Input {...p} type="number" min={0} step="0.01" value={f.amount} onChange={set('amount')} />}</Field>
-          <Field label="N° de facture">{(p) => <Input {...p} value={f.invoiceReference} onChange={set('invoiceReference')} />}</Field>
+          <Field label={t({ fr: 'Montant (DZD)', en: 'Amount (DZD)', ar: 'المبلغ (دج)' })} required error={errors.amount}>
+            {(p) => <Input {...p} dir="ltr" type="number" min={0} step="0.01" value={f.amount} onChange={set('amount')} />}
+          </Field>
+          <Field label={t({ fr: 'N° de facture', en: 'Invoice no.', ar: 'رقم الفاتورة' })}>
+            {(p) => <Input {...p} dir="ltr" value={f.invoiceReference} onChange={set('invoiceReference')} />}
+          </Field>
         </div>
-        <Field label="Libellé" required error={errors.description}>{(p) => <Input {...p} value={f.description} onChange={set('description')} placeholder="Redevance trimestrielle T1" />}</Field>
+        <Field label={t({ fr: 'Libellé', en: 'Description', ar: 'البيان' })} required error={errors.description}>
+          {(p) => (
+            <Input
+              {...p}
+              value={f.description}
+              onChange={set('description')}
+              placeholder={t({ fr: 'Redevance trimestrielle T1', en: 'Q1 quarterly fee', ar: 'الرسم الفصلي للربع الأول' })}
+            />
+          )}
+        </Field>
         <div className="flex justify-end">
           <Button type="submit" variant="primary" loading={create.isPending} disabled={!f.amount || f.description.trim().length < 3 || !buildingId}>
-            Enregistrer
+            {t({ fr: 'Enregistrer', en: 'Save', ar: 'حفظ' })}
           </Button>
         </div>
       </form>

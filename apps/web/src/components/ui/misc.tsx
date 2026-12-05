@@ -1,8 +1,10 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { PaginationMeta } from '@r13/shared';
+import { useI18n } from '@/providers/i18n-provider';
 import { cn, initials } from '@/lib/utils';
 import { Button } from './button';
 
@@ -61,17 +63,31 @@ export function Segmented<T extends string>({
 }
 
 export function Pagination({ meta, onPage }: { meta?: PaginationMeta; onPage: (page: number) => void }) {
+  const { t } = useI18n();
   if (!meta || meta.totalPages <= 1) return null;
   return (
     <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-2.5 text-xs text-muted">
       <span className="tabular">
-        {(meta.page - 1) * meta.pageSize + 1}–{Math.min(meta.page * meta.pageSize, meta.total)} sur {meta.total}
+        {(meta.page - 1) * meta.pageSize + 1}–{Math.min(meta.page * meta.pageSize, meta.total)}{' '}
+        {t({ fr: 'sur', en: 'of', ar: 'من' })} {meta.total}
       </span>
       <div className="flex gap-1">
-        <Button size="sm" variant="ghost" disabled={meta.page <= 1} onClick={() => onPage(meta.page - 1)} aria-label="Page précédente">
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={meta.page <= 1}
+          onClick={() => onPage(meta.page - 1)}
+          aria-label={t({ fr: 'Page précédente', en: 'Previous page', ar: 'الصفحة السابقة' })}
+        >
           <ChevronLeft className="size-4 rtl:rotate-180" />
         </Button>
-        <Button size="sm" variant="ghost" disabled={meta.page >= meta.totalPages} onClick={() => onPage(meta.page + 1)} aria-label="Page suivante">
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={meta.page >= meta.totalPages}
+          onClick={() => onPage(meta.page + 1)}
+          aria-label={t({ fr: 'Page suivante', en: 'Next page', ar: 'الصفحة التالية' })}
+        >
           <ChevronRight className="size-4 rtl:rotate-180" />
         </Button>
       </div>
@@ -92,16 +108,14 @@ export function Stat({
   value: ReactNode;
   hint?: ReactNode;
   icon?: ReactNode;
-  tone?: 'neutral' | 'warning' | 'danger' | 'violet' | 'success' | 'orange';
+  tone?: 'neutral' | 'warning' | 'danger' | 'success';
   href?: string;
 }) {
   const accent = {
     neutral: 'text-muted bg-subtle',
     warning: 'text-warning-700 bg-warning-50',
     danger: 'text-danger-700 bg-danger-50',
-    violet: 'text-violet-700 bg-violet-50',
     success: 'text-success-700 bg-success-50',
-    orange: 'text-orange-600 bg-orange-50',
   }[tone];
   const content = (
     <>
@@ -114,9 +128,9 @@ export function Stat({
     </>
   );
   return href ? (
-    <a href={href} className="block rounded-lg border border-line bg-surface p-4 shadow-xs transition-colors hover:border-line-strong">
+    <Link href={href} className="block rounded-lg border border-line bg-surface p-4 shadow-xs transition-colors hover:border-line-strong">
       {content}
-    </a>
+    </Link>
   ) : (
     <div className="rounded-lg border border-line bg-surface p-4 shadow-xs">{content}</div>
   );

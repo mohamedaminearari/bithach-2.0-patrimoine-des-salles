@@ -56,12 +56,13 @@ export function roomState(room: Pick<Room, 'status' | 'isAvailable'>): RoomState
   return 'unknown';
 }
 
-export const ROOM_STATE_META: Record<RoomState, { label: string; tone: Tone }> = {
-  free: { label: 'Libre', tone: 'success' },
-  busy: { label: 'Occupée', tone: 'danger' },
-  maintenance: { label: 'En maintenance', tone: 'orange' },
-  inactive: { label: 'Inactive', tone: 'neutral' },
-  unknown: { label: 'Disponible', tone: 'success' },
+/** Semantic tone per room state; the label itself is translated where it is rendered. */
+export const ROOM_STATE_TONE: Record<RoomState, Tone> = {
+  free: 'success',
+  busy: 'danger',
+  maintenance: 'warning',
+  inactive: 'neutral',
+  unknown: 'success',
 };
 
 /** Floors to explore: declared floors of the building plus any floor that actually holds rooms. */

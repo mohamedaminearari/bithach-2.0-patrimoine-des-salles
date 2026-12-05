@@ -9,21 +9,27 @@ import { useCalendar } from '@/features/calendar/api';
 import { useRoom, useRoomHistory } from '@/features/rooms/api';
 import { can } from '@/features/auth/permissions';
 import { useCurrentUser } from '@/providers/auth-provider';
-import { bookingHref, ROOM_STATE_META, roomState, type Slot } from '@/features/campus-map/utils';
+import { bookingHref, ROOM_STATE_TONE, roomState, type Slot } from '@/features/campus-map/utils';
 import { EQUIPMENT_ICONS } from '@/components/rooms/equipment';
 import { Badge, BookingStatusBadge, BookingTypeTag, MaintenanceStatusBadge, RoomStatusBadge } from '@/components/ui/badge';
 import { ButtonLink } from '@/components/ui/button';
 import { DescriptionList } from '@/components/ui/panel';
 import { Skeleton } from '@/components/ui/spinner';
 import { Alert, ErrorState } from '@/components/ui/states';
-import { m } from '@/lib/i18n';
+import { useI18n } from '@/providers/i18n-provider';
 import { cn, floorLabel, formatDate, formatTime } from '@/lib/utils';
 
 const OPEN_TICKET_STATUSES = new Set(['reported', 'qualified', 'planned', 'in_progress', 'completed']);
 
 function DaySchedule({ events, loading }: { events: CalendarEvent[]; loading: boolean }) {
+  const { t } = useI18n();
   if (loading) return <div className="space-y-1.5">{Array.from({ length: 2 }).map((_, i) => <Skeleton key={i} className="h-10" />)}</div>;
-  if (!events.length) return <p className="rounded-md bg-subtle px-3 py-2.5 text-xs text-muted">Aucune réservation ni intervention ce jour.</p>;
+  if (!events.length)
+    return (
+      <p className="rounded-md bg-subtle px-3 py-2.5 text-xs text-muted">
+        {t({ fr: 'Aucune réservation ni intervention ce jour.', en: 'No booking or intervention on this day.', ar: 'لا يوجد حجز أو تدخل في هذا اليوم.' })}
+      </p>
+    );
   return (
     <ol className="divide-y divide-line rounded-md border border-line">
       {events.map((e) => (
@@ -33,18 +39,20 @@ function DaySchedule({ events, loading }: { events: CalendarEvent[]; loading: bo
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[13px] font-medium text-ink">
-              {e.kind === 'maintenance' ? `Maintenance${e.ticketNumber ? ` · ${e.ticketNumber}` : ''}` : e.title}
+              {e.kind === 'maintenance'
+                ? `${t({ fr: 'Maintenance', en: 'Maintenance', ar: 'صيانة' })}${e.ticketNumber ? ` · ${e.ticketNumber}` : ''}`
+                : e.title}
             </p>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
               {e.bookingType && <BookingTypeTag type={e.bookingType} />}
               {e.status && e.status !== 'confirmed' && <BookingStatusBadge status={e.status} short />}
               {e.organizerName && <span className="text-[11px] text-muted">{e.organizerName}</span>}
-              {e.isMine && <Badge tone="brand">Vous</Badge>}
+              {e.isMine && <Badge tone="brand">{t({ fr: 'Vous', en: 'You', ar: 'أنت' })}</Badge>}
             </div>
           </div>
           {e.kind === 'booking' && e.isMine && (
-            <Link href={`/bookings/${e.id}`} className="self-center text-xs font-medium text-brand-600 hover:underline">
-              Voir
+            <Link href={`/bookings/${e.id}`} className="self-center text-xs font-medium text-brand-700 hover:underline dark:text-brand-300">
+              {t({ fr: 'Voir', en: 'View', ar: 'عرض' })}
             </Link>
           )}
         </li>
@@ -71,6 +79,7 @@ export function RoomPanel({
   onBack: () => void;
   backLabel: string;
 }) {
+  const { m, t } = useI18n();
   const user = useCurrentUser();
   const room = useRoom(roomId);
   const history = useRoomHistory(roomId, !!room.data);
@@ -132,8 +141,10 @@ export function RoomPanel({
           {r.status !== 'available' ? (
             <RoomStatusBadge status={r.status} />
           ) : slot && slotAvailable !== undefined ? (
-            <Badge tone={ROOM_STATE_META[state].tone} dot>
-              {state === 'busy' ? 'Occupée sur le créneau' : 'Libre sur le créneau'}
+            <Badge tone={ROOM_STATE_TONE[state]} dot>
+              {state === 'busy'
+                ? t({ fr: 'Occupée sur le créneau', en: 'In use for this slot', ar: 'مشغولة في هذه الفترة' })
+                : t({ fr: 'Libre sur le créneau', en: 'Free for this slot', ar: 'متاحة في هذه الفترة' })}
             </Badge>
           ) : (
             <RoomStatusBadge status={r.status} />
@@ -144,18 +155,29 @@ export function RoomPanel({
       <DescriptionList
         className="mt-4 grid-cols-2 sm:grid-cols-2"
         items={[
-          { label: 'Bâtiment', value: r.buildingName.split(' — ')[0] },
-          { label: 'Étage', value: floorLabel(r.floor) },
-          { label: 'Type', value: m.roomType[r.type] },
-          { label: 'Capacité', value: <span className="tabular">{r.capacity} places <span className="text-muted">(max. {r.maxCapacity})</span></span> },
-          { label: 'Surface', value: r.areaM2 ? `${r.areaM2} m²` : '—' },
-          { label: 'Gestion', value: r.departmentName?.replace(/^Département (d'|de )/, '') ?? 'Mutualisée' },
+          { label: t({ fr: 'Bâtiment', en: 'Building', ar: 'المبنى' }), value: r.buildingName.split(' — ')[0] },
+          { label: t({ fr: 'Étage', en: 'Floor', ar: 'الطابق' }), value: floorLabel(r.floor) },
+          { label: t({ fr: 'Type', en: 'Type', ar: 'النوع' }), value: m.roomType[r.type] },
+          {
+            label: t({ fr: 'Capacité', en: 'Capacity', ar: 'السعة' }),
+            value: (
+              <span className="tabular">
+                {t({ fr: '{count} places', en: '{count} seats', ar: '{count} مقعدًا' }, { count: r.capacity })}{' '}
+                <span className="text-muted">{t({ fr: '(max. {max})', en: '(max. {max})', ar: '(الحد الأقصى {max})' }, { max: r.maxCapacity })}</span>
+              </span>
+            ),
+          },
+          { label: t({ fr: 'Surface', en: 'Area', ar: 'المساحة' }), value: r.areaM2 ? `${r.areaM2} m²` : '—' },
+          {
+            label: t({ fr: 'Gestion', en: 'Management', ar: 'التسيير' }),
+            value: r.departmentName?.replace(/^Département (d'|de )/, '') ?? t({ fr: 'Mutualisée', en: 'Shared', ar: 'مشتركة' }),
+          },
         ]}
       />
       {r.description && <p className="mt-3 text-[13px] text-ink-2">{r.description}</p>}
 
       <div className="mt-4">
-        <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">Équipements</h4>
+        <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">{t({ fr: 'Équipements', en: 'Equipment', ar: 'التجهيزات' })}</h4>
         {r.equipment.length ? (
           <ul className="flex flex-wrap gap-1.5">
             {r.equipment.map((e) => {
@@ -170,35 +192,47 @@ export function RoomPanel({
             })}
           </ul>
         ) : (
-          <p className="text-xs text-muted">Aucun équipement référencé.</p>
+          <p className="text-xs text-muted">{t({ fr: 'Aucun équipement référencé.', en: 'No equipment recorded.', ar: 'لا توجد تجهيزات مسجّلة.' })}</p>
         )}
       </div>
 
       {r.status === 'maintenance' && (
         <div className="mt-4">
-          <Alert tone="warning" icon={<Wrench className="size-4" />} title="Salle en maintenance">
-            Elle ne peut pas être réservée tant que l’intervention n’est pas réceptionnée.
+          <Alert
+            tone="warning"
+            icon={<Wrench className="size-4" />}
+            title={t({ fr: 'Salle en maintenance', en: 'Room under maintenance', ar: 'قاعة قيد الصيانة' })}
+          >
+            {t({
+              fr: 'Elle ne peut pas être réservée tant que l’intervention n’est pas réceptionnée.',
+              en: 'It cannot be booked until the intervention has been signed off.',
+              ar: 'لا يمكن حجزها إلى أن يتم استلام التدخل.',
+            })}
           </Alert>
         </div>
       )}
       {r.status === 'inactive' && (
         <div className="mt-4">
-          <Alert tone="warning" title="Salle inactive">Cette salle n’est pas proposée à la réservation.</Alert>
+          <Alert tone="warning" title={t({ fr: 'Salle inactive', en: 'Inactive room', ar: 'قاعة غير مفعّلة' })}>
+            {t({ fr: 'Cette salle n’est pas proposée à la réservation.', en: 'This room is not offered for booking.', ar: 'هذه القاعة غير متاحة للحجز.' })}
+          </Alert>
         </div>
       )}
 
       {r.canManage && openTickets.length > 0 && (
         <div className="mt-4">
-          <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">Tickets de maintenance ouverts</h4>
+          <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
+            {t({ fr: 'Tickets de maintenance ouverts', en: 'Open maintenance tickets', ar: 'تذاكر الصيانة المفتوحة' })}
+          </h4>
           <ul className="divide-y divide-line rounded-md border border-line">
-            {openTickets.map((t) => (
-              <li key={t.id}>
-                <Link href={`/maintenance/${t.id}`} className="flex items-center justify-between gap-2 px-3 py-2 hover:bg-subtle/60">
+            {openTickets.map((ticket) => (
+              <li key={ticket.id}>
+                <Link href={`/maintenance/${ticket.id}`} className="flex items-center justify-between gap-2 px-3 py-2 hover:bg-subtle/60">
                   <span className="min-w-0">
-                    <span className="block truncate text-[13px] font-medium text-ink">{t.title}</span>
-                    <span className="text-[11px] text-muted">{t.ticketNumber}</span>
+                    <span className="block truncate text-[13px] font-medium text-ink">{ticket.title}</span>
+                    <span className="text-[11px] text-muted">{ticket.ticketNumber}</span>
                   </span>
-                  <MaintenanceStatusBadge status={t.status} />
+                  <MaintenanceStatusBadge status={ticket.status} />
                 </Link>
               </li>
             ))}
@@ -207,9 +241,13 @@ export function RoomPanel({
       )}
 
       <div className="mt-4">
-        <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">Occupation · {formatDate(day, 'EEEE d MMMM')}</h4>
+        <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
+          {t({ fr: 'Occupation · {date}', en: 'Occupancy · {date}', ar: 'الإشغال · {date}' }, { date: formatDate(day, 'EEEE d MMMM') })}
+        </h4>
         {calendar.error ? (
-          <p className="text-xs text-danger-700">Impossible de charger l’occupation de la salle.</p>
+          <p className="text-xs text-danger-700">
+            {t({ fr: 'Impossible de charger l’occupation de la salle.', en: 'Could not load the room’s occupancy.', ar: 'تعذّر تحميل إشغال القاعة.' })}
+          </p>
         ) : (
           <DaySchedule events={events} loading={calendar.isLoading} />
         )}
@@ -218,22 +256,39 @@ export function RoomPanel({
       <div className="mt-5 flex flex-col gap-2 border-t border-line pt-4">
         {bookable && mayBook ? (
           <ButtonLink href={bookingHref(r.id, slot)} variant="primary" icon={<CalendarPlus className="size-4" />}>
-            Réserver cette salle
+            {t({ fr: 'Réserver cette salle', en: 'Book this room', ar: 'احجز هذه القاعة' })}
           </ButtonLink>
         ) : !mayBook ? (
-          <p className="rounded-md bg-subtle px-3 py-2 text-center text-xs text-muted">Consultation seule : les étudiants ne réservent pas (RG-09)</p>
+          <p className="rounded-md bg-subtle px-3 py-2 text-center text-xs text-muted">
+            {t({
+              fr: 'Consultation seule : les étudiants ne réservent pas (RG-09)',
+              en: 'View only: students cannot book rooms (RG-09)',
+              ar: 'للاطلاع فقط: لا يحجز الطلبة القاعات (RG-09)',
+            })}
+          </p>
         ) : (
-          <p className="rounded-md bg-subtle px-3 py-2 text-center text-xs text-muted">Réservation indisponible ({m.roomStatus[r.status].toLowerCase()})</p>
+          <p className="rounded-md bg-subtle px-3 py-2 text-center text-xs text-muted">
+            {t(
+              { fr: 'Réservation indisponible ({status})', en: 'Booking unavailable ({status})', ar: 'الحجز غير متاح ({status})' },
+              { status: m.roomStatus[r.status].toLowerCase() },
+            )}
+          </p>
         )}
         {bookable && state === 'busy' && (
-          <p className="text-center text-[11px] text-muted">Occupée sur ce créneau : le formulaire proposera des créneaux ou salles alternatifs.</p>
+          <p className="text-center text-[11px] text-muted">
+            {t({
+              fr: 'Occupée sur ce créneau : le formulaire proposera des créneaux ou salles alternatifs.',
+              en: 'In use for this slot: the form will suggest alternative slots or rooms.',
+              ar: 'مشغولة في هذه الفترة: سيقترح النموذج فترات أو قاعات بديلة.',
+            })}
+          </p>
         )}
         <div className="grid grid-cols-2 gap-2">
           <ButtonLink href={`/rooms/${r.id}`} size="sm" icon={<ExternalLink className="size-3.5" />}>
-            Fiche complète
+            {t({ fr: 'Fiche complète', en: 'Full details', ar: 'البطاقة الكاملة' })}
           </ButtonLink>
           <ButtonLink href={`/maintenance/new?roomId=${r.id}`} size="sm" icon={<Wrench className="size-3.5" />}>
-            Signaler une panne
+            {m.nav.reportFault}
           </ButtonLink>
         </div>
       </div>

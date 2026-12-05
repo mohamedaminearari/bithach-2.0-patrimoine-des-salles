@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Bell, CheckCheck } from 'lucide-react';
 import type { Notification } from '@r13/shared';
 import { useMarkAllRead, useMarkRead, useNotifications } from '@/features/notifications/api';
+import { useI18n } from '@/providers/i18n-provider';
 import { Button } from '@/components/ui/button';
 import { Pagination, Segmented } from '@/components/ui/misc';
 import { PageHeader } from '@/components/ui/page-header';
@@ -17,12 +18,12 @@ const TONE: Record<string, string> = {
   booking_confirmed: 'bg-success-600',
   booking_refused: 'bg-danger-600',
   booking_cancelled: 'bg-danger-600',
-  arbitration_required: 'bg-violet-600',
-  arbitration_opened: 'bg-violet-600',
-  arbitration_resolved: 'bg-violet-600',
-  booking_affected_by_maintenance: 'bg-orange-600',
-  maintenance_reported: 'bg-orange-600',
-  maintenance_updated: 'bg-orange-600',
+  arbitration_required: 'bg-warning-600',
+  arbitration_opened: 'bg-warning-600',
+  arbitration_resolved: 'bg-warning-600',
+  booking_affected_by_maintenance: 'bg-warning-500',
+  maintenance_reported: 'bg-warning-500',
+  maintenance_updated: 'bg-warning-500',
   maintenance_reminder: 'bg-warning-600',
 };
 
@@ -55,6 +56,7 @@ function NotificationItem({ n }: { n: Notification }) {
 }
 
 export default function NotificationsPage() {
+  const { m, t } = useI18n();
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const [page, setPage] = useState(1);
   const list = useNotifications({ unread: filter === 'unread' || undefined, page, pageSize: 20 });
@@ -64,11 +66,15 @@ export default function NotificationsPage() {
   return (
     <>
       <PageHeader
-        title="Notifications"
-        description="Décisions sur vos demandes, arbitrages, impacts de maintenance et suivi de vos signalements — en temps réel."
+        title={m.nav.notifications}
+        description={t({
+          fr: 'Décisions sur vos demandes, arbitrages, impacts de maintenance et suivi de vos signalements — en temps réel.',
+          en: 'Decisions on your requests, arbitration, maintenance impacts and progress on your reports — in real time.',
+          ar: 'القرارات المتعلقة بطلباتك والتحكيم وآثار الصيانة ومتابعة بلاغاتك — في الوقت الحقيقي.',
+        })}
         actions={
           <Button icon={<CheckCheck className="size-4" />} disabled={!unread} loading={markAll.isPending} onClick={() => markAll.mutate()}>
-            Tout marquer comme lu
+            {t({ fr: 'Tout marquer comme lu', en: 'Mark all as read', ar: 'تعليم الكل كمقروء' })}
           </Button>
         }
       />
@@ -80,8 +86,8 @@ export default function NotificationsPage() {
             setPage(1);
           }}
           options={[
-            { value: 'all', label: 'Toutes' },
-            { value: 'unread', label: 'Non lues', count: unread },
+            { value: 'all', label: t({ fr: 'Toutes', en: 'All', ar: 'الكل' }) },
+            { value: 'unread', label: t({ fr: 'Non lues', en: 'Unread', ar: 'غير المقروءة' }), count: unread },
           ]}
         />
       </div>
@@ -91,7 +97,14 @@ export default function NotificationsPage() {
         ) : list.isLoading ? (
           <LoadingBlock />
         ) : !list.data?.data.length ? (
-          <EmptyState icon={<Bell className="size-5" />} title={filter === 'unread' ? 'Tout est lu' : 'Aucune notification'} />
+          <EmptyState
+            icon={<Bell className="size-5" />}
+            title={
+              filter === 'unread'
+                ? t({ fr: 'Tout est lu', en: 'You’re all caught up', ar: 'تمت قراءة الكل' })
+                : t({ fr: 'Aucune notification', en: 'No notifications', ar: 'لا توجد إشعارات' })
+            }
+          />
         ) : (
           <>
             <ul className="divide-y divide-line">

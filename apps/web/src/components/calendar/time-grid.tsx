@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { CalendarEvent } from '@r13/shared';
+import { useI18n } from '@/providers/i18n-provider';
 import { cn } from '@/lib/utils';
 import { GRID_END_HOUR, GRID_START_HOUR, HOUR_HEIGHT, layoutColumn } from './calendar-utils';
 import { EventBlock } from './event-block';
@@ -40,6 +41,7 @@ export function TimeGrid({
   onEventClick?: (e: CalendarEvent) => void;
   onSlotClick?: (column: GridColumn, start: Date) => void;
 }) {
+  const { t } = useI18n();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -75,7 +77,9 @@ export function TimeGrid({
         {/* All-day band: long events (multi-day maintenance, full-day events) */}
         {columns.some((c) => c.events.some(isLongEvent)) && (
           <div className="sticky top-[49px] z-20 grid border-b border-line bg-surface" style={{ gridTemplateColumns: template }}>
-            <div className="sticky start-0 z-10 flex items-center justify-end bg-surface pe-2 text-[10px] text-faint">Jour</div>
+            <div className="sticky start-0 z-10 flex items-center justify-end bg-surface pe-2 text-[10px] text-faint">
+              {t({ fr: 'Jour', en: 'Day', ar: 'يوم' })}
+            </div>
             {columns.map((c) => (
               <div key={c.key} className="flex min-h-7 flex-col gap-0.5 border-s border-line p-0.5">
                 {c.events.filter(isLongEvent).map((e) => (
@@ -86,7 +90,7 @@ export function TimeGrid({
                     title={e.title}
                     className={cn(
                       'truncate rounded-[4px] border-s-[3px] px-1.5 py-0.5 text-start text-[10.5px] font-medium',
-                      e.kind === 'maintenance' ? 'hatch border-orange-600 text-orange-600' : 'border-brand-500 bg-brand-50 text-brand-700',
+                      e.kind === 'maintenance' ? 'hatch border-warning-600 text-warning-700' : 'border-brand-500 bg-brand-50 text-brand-700',
                       flashIds?.has(e.id) && 'animate-flash',
                     )}
                   >
@@ -104,7 +108,9 @@ export function TimeGrid({
           <div className="sticky start-0 z-10 bg-surface">
             {HOURS.map((h) => (
               <div key={h} className="relative border-b border-transparent" style={{ height: HOUR_HEIGHT }}>
-                <span className="absolute -top-2 end-2 text-[10.5px] text-faint tabular">{String(h).padStart(2, '0')}:00</span>
+                <span className="absolute -top-2 end-2 text-[10.5px] text-faint tabular" dir="ltr">
+                  {String(h).padStart(2, '0')}:00
+                </span>
               </div>
             ))}
           </div>

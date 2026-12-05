@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { CircleCheck, CircleAlert, Info, X } from 'lucide-react';
+import { useI18n } from '@/providers/i18n-provider';
 import { cn } from '@/lib/utils';
 
 type ToastTone = 'success' | 'error' | 'info';
@@ -20,6 +21,7 @@ const ToastContext = createContext<{ toast: (t: Omit<Toast, 'id' | 'tone'> & { t
 let counter = 0;
 
 export function ToastProvider({ children }: { children: ReactNode }) {
+  const { m } = useI18n();
   const [toasts, setToasts] = useState<Toast[]>([]);
 
   const dismiss = useCallback((id: number) => setToasts((all) => all.filter((t) => t.id !== id)), []);
@@ -50,9 +52,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               <Icon
                 className={cn(
                   'mt-0.5 size-4 shrink-0',
-                  t.tone === 'success' && 'text-success-600',
-                  t.tone === 'error' && 'text-danger-600',
-                  t.tone === 'info' && 'text-brand-600',
+                  t.tone === 'success' && 'text-success-700',
+                  t.tone === 'error' && 'text-danger-700',
+                  t.tone === 'info' && 'text-brand-600 dark:text-brand-300',
                 )}
               />
               <div className="min-w-0 flex-1">
@@ -73,7 +75,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               ) : (
                 body
               )}
-              <button onClick={() => dismiss(t.id)} className="rounded p-0.5 text-faint hover:text-ink" aria-label="Fermer">
+              <button onClick={() => dismiss(t.id)} className="rounded p-0.5 text-faint hover:text-ink" aria-label={m.common.close}>
                 <X className="size-3.5" />
               </button>
             </div>

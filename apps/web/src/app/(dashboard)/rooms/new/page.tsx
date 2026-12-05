@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useCreateRoom } from '@/features/rooms/api';
 import { can } from '@/features/auth/permissions';
+import { useI18n } from '@/providers/i18n-provider';
 import { RequireRole } from '@/components/layout/require-role';
 import { RoomForm } from '@/components/rooms/room-form';
 import { PageHeader } from '@/components/ui/page-header';
@@ -10,23 +11,28 @@ import { Panel } from '@/components/ui/panel';
 import { useToast } from '@/components/ui/toast';
 
 export default function NewRoomPage() {
+  const { m, t } = useI18n();
   const router = useRouter();
   const toast = useToast();
   const create = useCreateRoom();
   return (
     <RequireRole allow={can.manageRooms}>
       <PageHeader
-        title="Nouvelle salle"
-        breadcrumbs={[{ label: 'Annuaire des salles', href: '/rooms' }, { label: 'Nouvelle salle' }]}
-        description="La salle est créée dans votre périmètre de gestion (bâtiment, département ou faculté)."
+        title={t({ fr: 'Nouvelle salle', en: 'New room', ar: 'قاعة جديدة' })}
+        breadcrumbs={[{ label: m.nav.rooms, href: '/rooms' }, { label: t({ fr: 'Nouvelle salle', en: 'New room', ar: 'قاعة جديدة' }) }]}
+        description={t({
+          fr: 'La salle est créée dans votre périmètre de gestion (bâtiment, département ou faculté).',
+          en: 'The room is created within your management scope (building, department or faculty).',
+          ar: 'تُنشأ القاعة ضمن نطاق تسييرك (المبنى أو القسم أو الكلية).',
+        })}
       />
       <Panel className="max-w-3xl">
         <RoomForm
-          submitLabel="Créer la salle"
+          submitLabel={t({ fr: 'Créer la salle', en: 'Create room', ar: 'إنشاء القاعة' })}
           onCancel={() => router.back()}
           onSubmit={async (values) => {
             const room = await create.mutateAsync(values);
-            toast({ title: `Salle ${room.code} créée`, tone: 'success' });
+            toast({ title: t({ fr: 'Salle {code} créée', en: 'Room {code} created', ar: 'تم إنشاء القاعة {code}' }, { code: room.code }), tone: 'success' });
             router.push(`/rooms/${room.id}`);
           }}
         />

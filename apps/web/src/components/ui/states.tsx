@@ -3,7 +3,8 @@
 import type { ReactNode } from 'react';
 import { CircleAlert, Inbox } from 'lucide-react';
 import { ApiError } from '@/lib/api-client';
-import { m } from '@/lib/i18n';
+import { m as fallbackMessages, type Messages } from '@/lib/i18n';
+import { useI18n } from '@/providers/i18n-provider';
 import { cn } from '@/lib/utils';
 import { Button } from './button';
 
@@ -32,20 +33,26 @@ export function EmptyState({
   );
 }
 
-export function errorMessage(error: unknown): string {
-  if (error instanceof ApiError) return m.errors[error.code] && error.code !== 'VALIDATION_ERROR' ? error.message || m.errors[error.code] : error.message;
-  return error instanceof Error ? error.message : m.common.errorTitle;
+export function errorMessage(error: unknown, messages: Messages = fallbackMessages): string {
+  if (error instanceof ApiError) {
+    // Prefer the localized dictionary for known codes: backend messages are French-only.
+    const localized = messages.errors[error.code];
+    if (localized && error.code !== 'VALIDATION_ERROR') return localized;
+    return error.message || messages.common.errorTitle;
+  }
+  return error instanceof Error ? error.message : messages.common.errorTitle;
 }
 
 export function ErrorState({ error, onRetry, className }: { error: unknown; onRetry?: () => void; className?: string }) {
+  const { m } = useI18n();
   const forbidden = error instanceof ApiError && error.status === 403;
   return (
     <div className={cn('flex flex-col items-center justify-center px-6 py-12 text-center', className)} role="alert">
-      <div className="mb-3 flex size-10 items-center justify-center rounded-full bg-danger-50 text-danger-600">
+      <div className="mb-3 flex size-10 items-center justify-center rounded-full bg-danger-50 text-danger-700">
         <CircleAlert className="size-5" />
       </div>
       <p className="text-sm font-medium text-ink">{forbidden ? m.common.forbidden : m.common.errorTitle}</p>
-      <p className="mt-1 max-w-sm text-sm text-muted">{errorMessage(error)}</p>
+      <p className="mt-1 max-w-sm text-sm text-muted">{errorMessage(error, m)}</p>
       {onRetry && !forbidden && (
         <Button size="sm" className="mt-4" onClick={onRetry}>
           {m.common.retry}
@@ -56,13 +63,22 @@ export function ErrorState({ error, onRetry, className }: { error: unknown; onRe
 }
 
 /** Inline alert box. */
-export function Alert({ tone = 'warning', title, children, icon }: { tone?: 'warning' | 'danger' | 'info' | 'success' | 'violet'; title?: ReactNode; children?: ReactNode; icon?: ReactNode }) {
+export function Alert({
+  tone = 'warning',
+  title,
+  children,
+  icon,
+}: {
+  tone?: 'warning' | 'danger' | 'info' | 'success';
+  title?: ReactNode;
+  children?: ReactNode;
+  icon?: ReactNode;
+}) {
   const styles = {
     warning: 'border-warning-600/25 bg-warning-50 text-warning-700',
     danger: 'border-danger-600/25 bg-danger-50 text-danger-700',
-    info: 'border-brand-200 bg-brand-50 text-brand-700',
+    info: 'border-brand-200 bg-brand-50 text-brand-700 dark:text-brand-300',
     success: 'border-success-600/25 bg-success-50 text-success-700',
-    violet: 'border-violet-600/25 bg-violet-50 text-violet-700',
   }[tone];
   return (
     <div className={cn('flex gap-3 rounded-lg border px-3.5 py-3 text-sm', styles)} role="status">

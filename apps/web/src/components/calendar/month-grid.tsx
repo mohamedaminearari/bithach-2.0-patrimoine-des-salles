@@ -2,7 +2,8 @@
 
 import { addDays, format, isSameMonth, isToday } from 'date-fns';
 import type { CalendarEvent } from '@r13/shared';
-import { cn, dateLocale, formatTime } from '@/lib/utils';
+import { useI18n } from '@/providers/i18n-provider';
+import { cn, formatTime, getDateLocale } from '@/lib/utils';
 import { eventColor, overlapsDay } from './calendar-utils';
 
 export function MonthGrid({
@@ -22,6 +23,8 @@ export function MonthGrid({
   onDayClick: (day: Date) => void;
   onEventClick: (e: CalendarEvent) => void;
 }) {
+  const { m, t } = useI18n();
+  const dateLocale = getDateLocale();
   const days: Date[] = [];
   for (let d = from; d < to; d = addDays(d, 1)) days.push(d);
   return (
@@ -29,7 +32,7 @@ export function MonthGrid({
       <div className="grid grid-cols-7 border-b border-line bg-subtle/60 text-center text-[11px] font-medium uppercase text-muted">
         {days.slice(0, 7).map((d) => (
           <div key={d.toISOString()} className="py-2">
-            {format(d, 'EEE', { locale: dateLocale })}
+            {m.weekdayShort[d.getDay()]}
           </div>
         ))}
       </div>
@@ -52,7 +55,11 @@ export function MonthGrid({
                 onClick={() => onDayClick(day)}
                 className={cn(
                   'mb-1 flex size-6 items-center justify-center rounded-full text-xs tabular hover:bg-subtle',
-                  isToday(day) ? 'bg-brand-600 font-semibold text-white hover:bg-brand-700' : isSameMonth(day, anchor) ? 'text-ink' : 'text-faint',
+                  isToday(day)
+                    ? 'bg-brand-600 font-semibold text-white hover:bg-brand-700 dark:bg-brand-500 dark:text-brand-950'
+                    : isSameMonth(day, anchor)
+                      ? 'text-ink'
+                      : 'text-faint',
                 )}
                 aria-label={format(day, 'EEEE d MMMM', { locale: dateLocale })}
               >
@@ -71,7 +78,9 @@ export function MonthGrid({
                       )}
                     >
                       <span className="size-1.5 shrink-0 rounded-full" style={{ background: eventColor(e) }} />
-                      <span className="text-muted tabular">{formatTime(e.startsAt)}</span>
+                      <span className="text-muted tabular" dir="ltr">
+                        {formatTime(e.startsAt)}
+                      </span>
                       <span className={cn('truncate', e.status === 'requested' && 'italic text-ink-2')}>
                         {e.roomCode} · {e.title}
                       </span>
@@ -80,8 +89,8 @@ export function MonthGrid({
                 ))}
               </ul>
               {dayEvents.length > 3 && (
-                <button type="button" onClick={() => onDayClick(day)} className="mt-0.5 px-1 text-[11px] font-medium text-brand-600 hover:underline">
-                  +{dayEvents.length - 3} autres
+                <button type="button" onClick={() => onDayClick(day)} className="mt-0.5 px-1 text-[11px] font-medium text-brand-700 hover:underline dark:text-brand-300">
+                  {t({ fr: '+{count} autres', en: '+{count} more', ar: '+{count} أخرى' }, { count: dayEvents.length - 3 })}
                 </button>
               )}
             </div>

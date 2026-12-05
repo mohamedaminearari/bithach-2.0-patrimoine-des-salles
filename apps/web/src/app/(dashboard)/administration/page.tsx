@@ -7,6 +7,7 @@ import { useAdminUsers, useUpdateUserRole } from '@/hooks/use-admin';
 import { useBuildings, useDepartments } from '@/features/rooms/api';
 import { can } from '@/features/auth/permissions';
 import { useCurrentUser } from '@/providers/auth-provider';
+import { useI18n } from '@/providers/i18n-provider';
 import { AdminTabs } from '@/components/layout/admin-tabs';
 import { RequireRole } from '@/components/layout/require-role';
 import { Badge } from '@/components/ui/badge';
@@ -20,10 +21,10 @@ import { LoadingBlock } from '@/components/ui/spinner';
 import { Alert, EmptyState, errorMessage, ErrorState } from '@/components/ui/states';
 import { Table, TD, TH, THead, TR } from '@/components/ui/table';
 import { useToast } from '@/components/ui/toast';
-import { m } from '@/lib/i18n';
 import { formatRelative } from '@/lib/utils';
 
 function RoleDialog({ user, onClose }: { user: AdminUser; onClose: () => void }) {
+  const { m, t } = useI18n();
   const update = useUpdateUserRole();
   const departments = useDepartments();
   const buildings = useBuildings();
@@ -39,10 +40,17 @@ function RoleDialog({ user, onClose }: { user: AdminUser; onClose: () => void })
     try {
       const facultyId = role === 'faculty_head' ? (departments.data?.[0]?.facultyId ?? null) : undefined;
       await update.mutateAsync({ id: user.id, role, departmentId: departmentId || null, facultyId, buildingIds: role === 'ats' ? buildingIds : [], isActive: active });
-      toast({ title: `Rôle de ${user.firstName} ${user.lastName} mis à jour`, tone: 'success' });
+      toast({
+        title: t({
+          fr: `Rôle de ${user.firstName} ${user.lastName} mis à jour`,
+          en: `Role of ${user.firstName} ${user.lastName} updated`,
+          ar: `تم تحديث دور ${user.firstName} ${user.lastName}`,
+        }),
+        tone: 'success',
+      });
       onClose();
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorMessage(err, m));
     }
   }
 
@@ -51,7 +59,7 @@ function RoleDialog({ user, onClose }: { user: AdminUser; onClose: () => void })
       open
       onClose={onClose}
       title={`${user.firstName} ${user.lastName}`}
-      description={user.email}
+      description={<span dir="ltr">{user.email}</span>}
       footer={
         <>
           <Button onClick={onClose}>{m.common.cancel}</Button>
@@ -63,7 +71,7 @@ function RoleDialog({ user, onClose }: { user: AdminUser; onClose: () => void })
     >
       <div className="space-y-4">
         {error && <Alert tone="danger">{error}</Alert>}
-        <Field label="Rôle">
+        <Field label={t({ fr: 'Rôle', en: 'Role', ar: 'الدور' })}>
           {(p) => (
             <Select {...p} value={role} onChange={(e) => setRole(e.target.value as UserRole)}>
               {USER_ROLES.map((r) => (
@@ -74,10 +82,17 @@ function RoleDialog({ user, onClose }: { user: AdminUser; onClose: () => void })
             </Select>
           )}
         </Field>
-        <Field label="Département" hint="Périmètre des chefs de département et directeurs de laboratoire">
+        <Field
+          label={t({ fr: 'Département', en: 'Department', ar: 'القسم' })}
+          hint={t({
+            fr: 'Périmètre des chefs de département et directeurs de laboratoire',
+            en: 'Scope for department heads and laboratory directors',
+            ar: 'نطاق رؤساء الأقسام ومديري المخابر',
+          })}
+        >
           {(p) => (
             <Select {...p} value={departmentId} onChange={(e) => setDepartmentId(e.target.value)}>
-              <option value="">Aucun</option>
+              <option value="">{m.common.none}</option>
               {departments.data?.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name}
@@ -88,7 +103,7 @@ function RoleDialog({ user, onClose }: { user: AdminUser; onClose: () => void })
         </Field>
         {role === 'ats' && (
           <div className="space-y-2">
-            <p className="text-[13px] font-medium text-ink-2">Bâtiments gérés</p>
+            <p className="text-[13px] font-medium text-ink-2">{t({ fr: 'Bâtiments gérés', en: 'Managed buildings', ar: 'المباني المُدارة' })}</p>
             {buildings.data?.map((b) => (
               <Checkbox
                 key={b.id}
@@ -99,13 +114,14 @@ function RoleDialog({ user, onClose }: { user: AdminUser; onClose: () => void })
             ))}
           </div>
         )}
-        <Checkbox checked={active} onChange={setActive} label="Compte actif" />
+        <Checkbox checked={active} onChange={setActive} label={t({ fr: 'Compte actif', en: 'Active account', ar: 'حساب نشط' })} />
       </div>
     </Dialog>
   );
 }
 
 export default function AdministrationPage() {
+  const { m, t } = useI18n();
   const me = useCurrentUser();
   const [q, setQ] = useState('');
   const [role, setRole] = useState<UserRole | ''>('');
@@ -117,16 +133,33 @@ export default function AdministrationPage() {
 
   return (
     <RequireRole allow={can.administrate}>
-      <PageHeader title="Administration" description="Comptes, rôles et périmètres de gestion. Chaque modification est tracée dans le journal d’audit." />
+      <PageHeader
+        title={t({ fr: 'Administration', en: 'Administration', ar: 'الإدارة' })}
+        description={t({
+          fr: 'Comptes, rôles et périmètres de gestion. Chaque modification est tracée dans le journal d’audit.',
+          en: 'Accounts, roles and management scopes. Every change is recorded in the audit log.',
+          ar: 'الحسابات والأدوار ونطاقات التسيير. تُسجَّل كل التعديلات في سجل التدقيق.',
+        })}
+      />
       <AdminTabs />
       <div className="mb-4 flex flex-wrap gap-2">
         <div className="relative w-64">
           <Search className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-faint" />
-          <Input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder="Nom ou e-mail…" className="ps-8" aria-label="Rechercher" />
+          <Input
+            value={q}
+            onChange={(e) => { setQ(e.target.value); setPage(1); }}
+            placeholder={t({ fr: 'Nom ou e-mail…', en: 'Name or email…', ar: 'الاسم أو البريد الإلكتروني…' })}
+            className="ps-8"
+            aria-label={m.common.search}
+          />
         </div>
         <div className="w-56">
-          <Select value={role} onChange={(e) => { setRole(e.target.value as UserRole | ''); setPage(1); }} aria-label="Rôle">
-            <option value="">Tous les rôles</option>
+          <Select
+            value={role}
+            onChange={(e) => { setRole(e.target.value as UserRole | ''); setPage(1); }}
+            aria-label={t({ fr: 'Rôle', en: 'Role', ar: 'الدور' })}
+          >
+            <option value="">{t({ fr: 'Tous les rôles', en: 'All roles', ar: 'كل الأدوار' })}</option>
             {USER_ROLES.map((r) => (
               <option key={r} value={r}>
                 {m.roles[r]}
@@ -141,16 +174,16 @@ export default function AdministrationPage() {
         ) : users.isLoading ? (
           <LoadingBlock />
         ) : !users.data?.data.length ? (
-          <EmptyState title="Aucun utilisateur" />
+          <EmptyState title={t({ fr: 'Aucun utilisateur', en: 'No users', ar: 'لا يوجد مستخدمون' })} />
         ) : (
           <>
             <Table>
               <THead>
                 <tr>
-                  <TH>Utilisateur</TH>
-                  <TH>Rôle</TH>
-                  <TH>Périmètre</TH>
-                  <TH>Dernière connexion</TH>
+                  <TH>{t({ fr: 'Utilisateur', en: 'User', ar: 'المستخدم' })}</TH>
+                  <TH>{t({ fr: 'Rôle', en: 'Role', ar: 'الدور' })}</TH>
+                  <TH>{t({ fr: 'Périmètre', en: 'Scope', ar: 'النطاق' })}</TH>
+                  <TH>{t({ fr: 'Dernière connexion', en: 'Last sign-in', ar: 'آخر تسجيل دخول' })}</TH>
                   <TH />
                 </tr>
               </THead>
@@ -162,9 +195,9 @@ export default function AdministrationPage() {
                         <Avatar firstName={u.firstName} lastName={u.lastName} />
                         <div className="min-w-0">
                           <p className="text-sm font-medium text-ink">
-                            {u.firstName} {u.lastName} {!u.isActive && <Badge tone="danger">Inactif</Badge>}
+                            {u.firstName} {u.lastName} {!u.isActive && <Badge tone="danger">{t({ fr: 'Inactif', en: 'Inactive', ar: 'غير نشط' })}</Badge>}
                           </p>
-                          <p className="truncate text-xs text-muted">{u.email}</p>
+                          <p className="truncate text-xs text-muted" dir="ltr">{u.email}</p>
                         </div>
                       </div>
                     </TD>
@@ -172,13 +205,19 @@ export default function AdministrationPage() {
                       <Badge tone={u.role === 'student' || u.role === 'teacher' ? 'neutral' : 'brand'}>{m.roles[u.role]}</Badge>
                     </TD>
                     <TD className="text-[13px] text-ink-2">
-                      {u.role === 'ats' ? `Bâtiments ${u.buildingIds.map(buildingName).join(', ') || '—'}` : u.role === 'rectorate' ? 'Université' : u.role === 'faculty_head' ? 'Faculté' : (u.departmentName ?? '—')}
+                      {u.role === 'ats'
+                        ? `${t({ fr: 'Bâtiments', en: 'Buildings', ar: 'المباني' })} ${u.buildingIds.map(buildingName).join(t({ fr: ', ', en: ', ', ar: '، ' })) || '—'}`
+                        : u.role === 'rectorate'
+                          ? t({ fr: 'Université', en: 'University', ar: 'الجامعة' })
+                          : u.role === 'faculty_head'
+                            ? t({ fr: 'Faculté', en: 'Faculty', ar: 'الكلية' })
+                            : (u.departmentName ?? '—')}
                     </TD>
-                    <TD className="text-[13px] text-muted">{u.lastLoginAt ? formatRelative(u.lastLoginAt) : 'Jamais'}</TD>
+                    <TD className="text-[13px] text-muted">{u.lastLoginAt ? formatRelative(u.lastLoginAt) : t({ fr: 'Jamais', en: 'Never', ar: 'أبدًا' })}</TD>
                     <TD className="text-end">
                       {can.changeRoles(me) && u.id !== me.id && (
                         <Button size="sm" onClick={() => setEditing(u)}>
-                          Modifier
+                          {m.common.edit}
                         </Button>
                       )}
                     </TD>

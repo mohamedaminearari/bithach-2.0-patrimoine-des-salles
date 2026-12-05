@@ -2,17 +2,23 @@
 
 import { useState, type ReactNode } from 'react';
 import { ChevronDown, Layers } from 'lucide-react';
+import { useI18n } from '@/providers/i18n-provider';
 import { cn } from '@/lib/utils';
 
-function Pin({ color, ring, alert }: { color: string; ring?: boolean; alert?: boolean }) {
+function Pin({ tone, ring, alert }: { tone: 'building' | 'amphi'; ring?: boolean; alert?: boolean }) {
   return (
     <span
-      className={cn('relative inline-flex size-4 shrink-0 items-center justify-center rounded-[5px] border border-white text-[9px] font-bold text-white shadow-xs', ring && 'ring-3 ring-brand-200')}
-      style={{ background: color }}
+      className={cn(
+        'relative inline-flex size-4 shrink-0 items-center justify-center rounded-[5px] border border-surface text-[9px] font-bold shadow-xs',
+        tone === 'amphi'
+          ? 'bg-brand-500 text-brand-950 dark:bg-brand-300 dark:text-brand-950'
+          : 'bg-brand-600 text-white dark:bg-brand-500 dark:text-brand-950',
+        ring && 'ring-3 ring-brand-200',
+      )}
       aria-hidden
     >
       A
-      {alert && <span className="absolute -end-1 -top-1 size-2 rounded-full border border-white bg-orange-600" />}
+      {alert && <span className="absolute -end-1 -top-1 size-2 rounded-full border border-surface bg-warning-500" />}
     </span>
   );
 }
@@ -28,10 +34,13 @@ function Row({ symbol, children }: { symbol: ReactNode; children: ReactNode }) {
 
 /** Overlay legend for the campus map, collapsible (collapsed by default on small screens). */
 export function MapLegend({ showLandmarks, onToggleLandmarks }: { showLandmarks: boolean; onToggleLandmarks: (v: boolean) => void }) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(() => typeof window === 'undefined' || window.matchMedia('(min-width: 640px)').matches);
 
+  // Swatches mirror the marker colours defined in globals.css (two brand shades, one meaning each).
+  // Anchored right physically: the LTR map keeps its own controls on the left in every language.
   return (
-    <div className="absolute end-3 top-3 z-[1000] w-60 max-w-[calc(100%-4.5rem)] rounded-lg border border-line bg-surface/95 text-xs shadow-md backdrop-blur">
+    <div className="absolute right-3 top-3 z-[1000] w-60 max-w-[calc(100%-4.5rem)] rounded-lg border border-line bg-surface/95 text-xs shadow-md backdrop-blur">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -39,19 +48,29 @@ export function MapLegend({ showLandmarks, onToggleLandmarks }: { showLandmarks:
         className="flex w-full items-center gap-2 px-3 py-2 text-start font-semibold text-ink"
       >
         <Layers className="size-3.5 text-muted" />
-        Légende
+        {t({ fr: 'Légende', en: 'Legend', ar: 'المفتاح' })}
         <ChevronDown className={cn('ms-auto size-3.5 text-muted transition-transform', open && 'rotate-180')} />
       </button>
       {open && (
         <div className="border-t border-line px-3 pb-3 pt-2">
           <ul className="space-y-1.5 text-ink-2">
-            <Row symbol={<Pin color="#2c47bd" />}>Bâtiment R13</Row>
-            <Row symbol={<Pin color="#6a45d8" />}>Bâtiment R13 avec amphithéâtres</Row>
-            <Row symbol={<Pin color="#2c47bd" alert />}>Salle(s) en maintenance</Row>
-            <Row symbol={<Pin color="#2c47bd" ring />}>Bâtiment sélectionné</Row>
-            <Row symbol={<span className="size-3.5 rounded-full border-[1.5px] border-line-strong bg-white" aria-hidden />}>Repère OpenStreetMap</Row>
-            <Row symbol={<span className="size-3.5 rounded-full border-[1.5px] border-violet-600 bg-white" aria-hidden />}>Amphithéâtres (repère OSM)</Row>
-            <Row symbol={<span className="h-3 w-4 rounded-[3px] border-[1.5px] border-dashed border-brand-600 bg-brand-50" aria-hidden />}>Emprise du campus (OSM)</Row>
+            <Row symbol={<Pin tone="building" />}>{t({ fr: 'Bâtiment R13', en: 'R13 building', ar: 'مبنى R13' })}</Row>
+            <Row symbol={<Pin tone="amphi" />}>
+              {t({ fr: 'Bâtiment R13 avec amphithéâtres', en: 'R13 building with lecture halls', ar: 'مبنى R13 مع مدرجات' })}
+            </Row>
+            <Row symbol={<Pin tone="building" alert />}>
+              {t({ fr: 'Salle(s) en maintenance', en: 'Room(s) under maintenance', ar: 'قاعات قيد الصيانة' })}
+            </Row>
+            <Row symbol={<Pin tone="building" ring />}>{t({ fr: 'Bâtiment sélectionné', en: 'Selected building', ar: 'المبنى المحدد' })}</Row>
+            <Row symbol={<span className="size-3.5 rounded-full border-[1.5px] border-line-strong bg-surface" aria-hidden />}>
+              {t({ fr: 'Repère OpenStreetMap', en: 'OpenStreetMap landmark', ar: 'معلم OpenStreetMap' })}
+            </Row>
+            <Row symbol={<span className="size-3.5 rounded-full border-[1.5px] border-brand-600 bg-surface" aria-hidden />}>
+              {t({ fr: 'Amphithéâtres (repère OSM)', en: 'Lecture halls (OSM landmark)', ar: 'مدرجات (معلم OpenStreetMap)' })}
+            </Row>
+            <Row symbol={<span className="h-3 w-4 rounded-[3px] border-[1.5px] border-dashed border-brand-600 bg-brand-50" aria-hidden />}>
+              {t({ fr: 'Emprise du campus (OSM)', en: 'Campus outline (OSM)', ar: 'حدود الحرم الجامعي (OpenStreetMap)' })}
+            </Row>
           </ul>
           <label className="mt-2.5 flex cursor-pointer items-center gap-2 border-t border-line pt-2.5 font-medium text-ink">
             <input
@@ -60,10 +79,14 @@ export function MapLegend({ showLandmarks, onToggleLandmarks }: { showLandmarks:
               onChange={(e) => onToggleLandmarks(e.target.checked)}
               className="size-3.5 accent-brand-600"
             />
-            Afficher les repères OSM
+            {t({ fr: 'Afficher les repères OSM', en: 'Show OSM landmarks', ar: 'إظهار معالم OpenStreetMap' })}
           </label>
           <p className="mt-2 rounded-md bg-warning-50 px-2 py-1.5 text-[11px] leading-snug text-warning-700">
-            Positions des bâtiments R13 approximatives (démonstration) — à remplacer par des coordonnées relevées.
+            {t({
+              fr: 'Positions des bâtiments R13 approximatives (démonstration) — à remplacer par des coordonnées relevées.',
+              en: 'R13 building positions are approximate (demo) — to be replaced with surveyed coordinates.',
+              ar: 'مواقع مباني R13 تقريبية (تجريبية) — ينبغي استبدالها بإحداثيات مُقاسة.',
+            })}
           </p>
         </div>
       )}

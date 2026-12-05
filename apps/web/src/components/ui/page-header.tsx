@@ -1,6 +1,9 @@
+'use client';
+
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
+import { useI18n } from '@/providers/i18n-provider';
 
 export function PageHeader({
   title,
@@ -15,10 +18,14 @@ export function PageHeader({
   breadcrumbs?: { label: string; href?: string }[];
   meta?: ReactNode;
 }) {
+  const { t } = useI18n();
   return (
     <div className="mb-6">
       {breadcrumbs && breadcrumbs.length > 0 && (
-        <nav aria-label="Fil d'Ariane" className="mb-2 flex items-center gap-1 text-xs text-muted">
+        <nav
+          aria-label={t({ fr: "Fil d'Ariane", en: 'Breadcrumb', ar: 'مسار التنقل' })}
+          className="mb-2 flex items-center gap-1 text-xs text-muted"
+        >
           {breadcrumbs.map((b, i) => (
             <span key={i} className="flex items-center gap-1">
               {i > 0 && <ChevronRight className="size-3 text-faint rtl:rotate-180" aria-hidden />}

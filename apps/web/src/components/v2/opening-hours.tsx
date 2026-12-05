@@ -10,7 +10,7 @@ import { Panel } from '@/components/ui/panel';
 import { LoadingBlock } from '@/components/ui/spinner';
 import { errorMessage } from '@/components/ui/states';
 import { useToast } from '@/components/ui/toast';
-import { m } from '@/lib/i18n';
+import { useI18n } from '@/providers/i18n-provider';
 
 interface DayDraft {
   weekday: number;
@@ -24,6 +24,7 @@ interface DayDraft {
  * Read by everyone; edited by the registry editors of the building's faculty (checked by the API).
  */
 export function OpeningHoursPanel({ buildingId, editable }: { buildingId: string; editable: boolean }) {
+  const { m, t } = useI18n();
   const hours = useOpeningHours(buildingId);
   const save = useSetOpeningHours(buildingId);
   const toast = useToast();
@@ -39,10 +40,18 @@ export function OpeningHoursPanel({ buildingId, editable }: { buildingId: string
   const submit = async (days: { weekday: number; open: string; close: string }[]) => {
     try {
       await save.mutateAsync({ days });
-      toast({ title: 'Horaires enregistrés', description: 'Les réservations hors de ces horaires sont refusées (RG-05).', tone: 'success' });
+      toast({
+        title: t({ fr: 'Horaires enregistrés', en: 'Opening hours saved', ar: 'تم حفظ أوقات العمل' }),
+        description: t({
+          fr: 'Les réservations hors de ces horaires sont refusées (RG-05).',
+          en: 'Bookings outside these hours are refused (RG-05).',
+          ar: 'تُرفض الحجوزات خارج هذه الأوقات (RG-05).',
+        }),
+        tone: 'success',
+      });
       setEditing(false);
     } catch (err) {
-      toast({ title: 'Horaires non enregistrés', description: errorMessage(err), tone: 'error' });
+      toast({ title: t({ fr: 'Horaires non enregistrés', en: 'Opening hours not saved', ar: 'لم يتم حفظ أوقات العمل' }), description: errorMessage(err), tone: 'error' });
     }
   };
 
@@ -50,12 +59,16 @@ export function OpeningHoursPanel({ buildingId, editable }: { buildingId: string
     <Panel
       title={
         <span className="flex items-center gap-2">
-          <Clock className="size-4 text-muted" aria-hidden /> Horaires d’ouverture (RG-05)
+          <Clock className="size-4 text-muted" aria-hidden /> {t({ fr: 'Horaires d’ouverture (RG-05)', en: 'Opening hours (RG-05)', ar: 'أوقات العمل (RG-05)' })}
         </span>
       }
       actions={
         hours.data && (
-          <Badge tone={hours.data.usesDefault ? 'neutral' : 'brand'}>{hours.data.usesDefault ? 'Horaires par défaut' : 'Horaires du bâtiment'}</Badge>
+          <Badge tone={hours.data.usesDefault ? 'neutral' : 'brand'}>
+            {hours.data.usesDefault
+              ? t({ fr: 'Horaires par défaut', en: 'Default hours', ar: 'الأوقات الافتراضية' })
+              : t({ fr: 'Horaires du bâtiment', en: 'Building hours', ar: 'أوقات المبنى' })}
+          </Badge>
         )
       }
     >
@@ -78,14 +91,30 @@ export function OpeningHoursPanel({ buildingId, editable }: { buildingId: string
                   label={m.weekdays[d.weekday]}
                 />
               </div>
-              <Input aria-label={`Ouverture ${m.weekdays[d.weekday]}`} type="time" className="w-28" disabled={!d.open} value={d.from} onChange={(e) => setDraft(draft.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)))} />
-              <span className="text-xs text-muted">→</span>
-              <Input aria-label={`Fermeture ${m.weekdays[d.weekday]}`} type="time" className="w-28" disabled={!d.open} value={d.to} onChange={(e) => setDraft(draft.map((x, j) => (j === i ? { ...x, to: e.target.value } : x)))} />
+              <Input
+                aria-label={t({ fr: 'Ouverture {day}', en: 'Opening {day}', ar: 'الفتح {day}' }, { day: m.weekdays[d.weekday] })}
+                type="time"
+                className="w-28"
+                disabled={!d.open}
+                value={d.from}
+                onChange={(e) => setDraft(draft.map((x, j) => (j === i ? { ...x, from: e.target.value } : x)))}
+              />
+              <span className="inline-block text-xs text-muted rtl:rotate-180" aria-hidden>
+                →
+              </span>
+              <Input
+                aria-label={t({ fr: 'Fermeture {day}', en: 'Closing {day}', ar: 'الإغلاق {day}' }, { day: m.weekdays[d.weekday] })}
+                type="time"
+                className="w-28"
+                disabled={!d.open}
+                value={d.to}
+                onChange={(e) => setDraft(draft.map((x, j) => (j === i ? { ...x, to: e.target.value } : x)))}
+              />
             </div>
           ))}
           <div className="mt-2 flex flex-wrap justify-end gap-2">
             <Button type="button" variant="ghost" icon={<RotateCcw className="size-4" />} loading={save.isPending} onClick={() => void submit([])}>
-              Revenir aux horaires par défaut
+              {t({ fr: 'Revenir aux horaires par défaut', en: 'Restore default hours', ar: 'العودة إلى الأوقات الافتراضية' })}
             </Button>
             <Button type="button" onClick={() => setEditing(false)}>
               {m.common.cancel}
@@ -101,14 +130,14 @@ export function OpeningHoursPanel({ buildingId, editable }: { buildingId: string
             {hours.data.days.map((d) => (
               <li key={d.weekday} className="flex justify-between gap-2">
                 <span className="text-ink-2">{m.weekdays[d.weekday]}</span>
-                <span className={d.open ? 'tabular' : 'text-faint'}>{d.open ? `${d.open} – ${d.close}` : 'Fermé'}</span>
+                <span className={d.open ? 'tabular' : 'text-faint'}>{d.open ? `${d.open} – ${d.close}` : m.common.closed}</span>
               </li>
             ))}
           </ul>
           {editable && (
             <div className="mt-3 flex justify-end">
               <Button size="sm" onClick={() => setEditing(true)}>
-                Modifier les horaires
+                {t({ fr: 'Modifier les horaires', en: 'Edit opening hours', ar: 'تعديل أوقات العمل' })}
               </Button>
             </div>
           )}

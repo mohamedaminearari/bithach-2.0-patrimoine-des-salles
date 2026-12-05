@@ -6,6 +6,7 @@ import { useBookings, type BookingFilters } from '@/features/bookings/api';
 import { BookingRow } from '@/components/bookings/booking-row';
 import { can } from '@/features/auth/permissions';
 import { useCurrentUser } from '@/providers/auth-provider';
+import { useI18n } from '@/providers/i18n-provider';
 import { ButtonLink } from '@/components/ui/button';
 import { Pagination, Segmented } from '@/components/ui/misc';
 import { PageHeader } from '@/components/ui/page-header';
@@ -16,6 +17,7 @@ import { EmptyState, ErrorState } from '@/components/ui/states';
 type Tab = 'upcoming' | 'pending' | 'history';
 
 export default function MyBookingsPage() {
+  const { t } = useI18n();
   const user = useCurrentUser();
   const [tab, setTab] = useState<Tab>('upcoming');
   const [page, setPage] = useState(1);
@@ -30,15 +32,21 @@ export default function MyBookingsPage() {
   const list = useBookings({ ...filters, page, pageSize: 15 }, 'my');
   const pending = useBookings({ status: ['requested', 'pending_arbitration'], pageSize: 1 }, 'my');
 
+  const bookLabel = t({ fr: 'Réserver une salle', en: 'Book a room', ar: 'حجز قاعة' });
+
   return (
     <>
       <PageHeader
-        title="Mes réservations"
-        description="Suivez vos demandes, leur statut et votre historique d’occupation."
+        title={t({ fr: 'Mes réservations', en: 'My bookings', ar: 'حجوزاتي' })}
+        description={t({
+          fr: 'Suivez vos demandes, leur statut et votre historique d’occupation.',
+          en: 'Track your requests, their status and your occupancy history.',
+          ar: 'تابع طلباتك وحالتها وسجلّ إشغال القاعات الخاص بك.',
+        })}
         actions={
           can.book(user) ? (
             <ButtonLink href="/bookings/new" variant="primary" icon={<CalendarPlus className="size-4" />}>
-              Réserver une salle
+              {bookLabel}
             </ButtonLink>
           ) : undefined
         }
@@ -46,15 +54,15 @@ export default function MyBookingsPage() {
       <div className="mb-4">
         <Segmented
           value={tab}
-          onChange={(t) => {
-            setTab(t);
+          onChange={(value) => {
+            setTab(value);
             setPage(1);
           }}
-          ariaLabel="Filtrer mes réservations"
+          ariaLabel={t({ fr: 'Filtrer mes réservations', en: 'Filter my bookings', ar: 'تصفية حجوزاتي' })}
           options={[
-            { value: 'upcoming', label: 'À venir' },
-            { value: 'pending', label: 'En attente', count: pending.data?.meta.total },
-            { value: 'history', label: 'Historique' },
+            { value: 'upcoming', label: t({ fr: 'À venir', en: 'Upcoming', ar: 'القادمة' }) },
+            { value: 'pending', label: t({ fr: 'En attente', en: 'Pending', ar: 'قيد الانتظار' }), count: pending.data?.meta.total },
+            { value: 'history', label: t({ fr: 'Historique', en: 'History', ar: 'السجل' }) },
           ]}
         />
       </div>
@@ -65,8 +73,12 @@ export default function MyBookingsPage() {
           <LoadingBlock />
         ) : !list.data?.data.length ? (
           <EmptyState
-            title={tab === 'history' ? 'Aucune réservation passée' : 'Aucune réservation'}
-            action={tab !== 'history' && can.book(user) && <ButtonLink href="/bookings/new" size="sm" variant="primary">Réserver une salle</ButtonLink>}
+            title={
+              tab === 'history'
+                ? t({ fr: 'Aucune réservation passée', en: 'No past bookings', ar: 'لا توجد حجوزات سابقة' })
+                : t({ fr: 'Aucune réservation', en: 'No bookings', ar: 'لا توجد حجوزات' })
+            }
+            action={tab !== 'history' && can.book(user) && <ButtonLink href="/bookings/new" size="sm" variant="primary">{bookLabel}</ButtonLink>}
           />
         ) : (
           <>

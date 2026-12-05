@@ -24,6 +24,7 @@ import { Field, Input, Select } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
 import { Panel } from '@/components/ui/panel';
 import { LoadingBlock, Skeleton } from '@/components/ui/spinner';
+import { useI18n } from '@/providers/i18n-provider';
 import { floorLabel } from '@/lib/utils';
 
 /** Next 10-minute boundary → +1 h 30 (same default duration as the room directory). */
@@ -40,6 +41,7 @@ function initialSlot(): Slot {
 }
 
 function CampusExplorer() {
+  const { m, t } = useI18n();
   const router = useRouter();
   const params = useSearchParams();
   const buildingParam = params.get('building');
@@ -169,7 +171,7 @@ function CampusExplorer() {
   }, [setParams, selectSite]);
 
   // ---- Panel content
-  let panelTitle = 'Vue d’ensemble';
+  let panelTitle = t({ fr: 'Vue d’ensemble', en: 'Overview', ar: 'نظرة عامة' });
   let panelBody: ReactNode;
   if ((buildingParam || roomParam) && (buildings.isLoading || linkedRoom.isLoading)) {
     panelBody = (
@@ -180,7 +182,7 @@ function CampusExplorer() {
       </div>
     );
   } else if (selectedBuilding && selectedRoomId) {
-    panelTitle = 'Salle sélectionnée';
+    panelTitle = t({ fr: 'Salle sélectionnée', en: 'Selected room', ar: 'القاعة المحددة' });
     panelBody = (
       <RoomPanel
         roomId={selectedRoomId}
@@ -202,7 +204,7 @@ function CampusExplorer() {
       />
     );
   } else if (selectedBuilding) {
-    panelTitle = 'Bâtiment sélectionné';
+    panelTitle = t({ fr: 'Bâtiment sélectionné', en: 'Selected building', ar: 'المبنى المحدد' });
     panelBody = (
       <BuildingPanel
         building={selectedBuilding}
@@ -237,36 +239,40 @@ function CampusExplorer() {
   return (
     <>
       <PageHeader
-        title="Plan du campus"
-        description={`${UNIVERSITY_NAME} · Localisez les bâtiments, explorez les étages et réservez une salle.`}
+        title={m.nav.campusMap}
+        description={`${UNIVERSITY_NAME} · ${t({
+          fr: 'Localisez les bâtiments, explorez les étages et réservez une salle.',
+          en: 'Locate buildings, explore floors and book a room.',
+          ar: 'حدّد مواقع المباني، واستكشف الطوابق، واحجز قاعة.',
+        })}`}
         actions={
           <>
             <ButtonLink href="/rooms" icon={<DoorOpen className="size-4" />}>
-              Annuaire des salles
+              {m.nav.rooms}
             </ButtonLink>
             <Button icon={<Crosshair className="size-4" />} onClick={resetView}>
-              Vue d’ensemble
+              {t({ fr: 'Vue d’ensemble', en: 'Overview', ar: 'نظرة عامة' })}
             </Button>
           </>
         }
       />
 
       <div className="mb-4 grid grid-cols-2 gap-3 rounded-lg border border-line bg-surface px-4 py-3 shadow-xs sm:flex sm:flex-wrap sm:items-end">
-        <Field label="Site" className="col-span-2 sm:w-56">
+        <Field label={t({ fr: 'Site', en: 'Campus site', ar: 'الموقع' })} className="col-span-2 sm:w-56">
           {(p) => (
             <Select {...p} value={siteId} onChange={(e) => selectSite(e.target.value as CampusSiteId)}>
               {CAMPUS_SITES.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.name}
+                  {t(s.name)}
                 </option>
               ))}
             </Select>
           )}
         </Field>
-        <Field label="Date" className="col-span-2 sm:w-40">
+        <Field label={t({ fr: 'Date', en: 'Date', ar: 'التاريخ' })} className="col-span-2 sm:w-40">
           {(p) => <Input {...p} type="date" value={slot.date} onChange={(e) => setSlot((s) => ({ ...s, date: e.target.value }))} />}
         </Field>
-        <Field label="Début" className="sm:w-28">
+        <Field label={t({ fr: 'Début', en: 'Start', ar: 'البداية' })} className="sm:w-28">
           {(p) => (
             <Input
               {...p}
@@ -286,18 +292,32 @@ function CampusExplorer() {
             />
           )}
         </Field>
-        <Field label="Fin" className="sm:w-28">
+        <Field label={t({ fr: 'Fin', en: 'End', ar: 'النهاية' })} className="sm:w-28">
           {(p) => <Input {...p} type="time" step={600} value={slot.end} onChange={(e) => setSlot((s) => ({ ...s, end: e.target.value }))} />}
         </Field>
         <p className="col-span-2 text-xs text-muted sm:ms-auto sm:pb-2">
-          {slotWindow ? 'Disponibilité des salles calculée sur ce créneau.' : <span className="text-danger-600">Créneau invalide : la fin doit suivre le début.</span>}
+          {slotWindow ? (
+            t({
+              fr: 'Disponibilité des salles calculée sur ce créneau.',
+              en: 'Room availability is calculated for this slot.',
+              ar: 'يُحسب توفر القاعات على هذه الفترة.',
+            })
+          ) : (
+            <span className="text-danger-600">
+              {t({
+                fr: 'Créneau invalide : la fin doit suivre le début.',
+                en: 'Invalid slot: the end must be after the start.',
+                ar: 'فترة غير صالحة: يجب أن تكون النهاية بعد البداية.',
+              })}
+            </span>
+          )}
         </p>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
         <div
           role="region"
-          aria-label="Carte interactive du campus"
+          aria-label={t({ fr: 'Carte interactive du campus', en: 'Interactive campus map', ar: 'خريطة تفاعلية للحرم الجامعي' })}
           className="relative isolate h-[58vh] min-h-[340px] overflow-hidden rounded-lg border border-line bg-subtle shadow-xs xl:sticky xl:top-20 xl:h-[calc(100dvh-7.5rem)] xl:self-start"
         >
           <CampusMapView
@@ -315,14 +335,22 @@ function CampusExplorer() {
           />
           <MapLegend showLandmarks={showLandmarks} onToggleLandmarks={setShowLandmarks} />
           {tileError && (
-            <div className="absolute inset-x-3 top-3 z-[1000] me-auto flex max-w-sm items-start gap-2 rounded-lg border border-warning-600/25 bg-warning-50 px-3 py-2 text-xs text-warning-700 shadow-md sm:inset-x-auto sm:start-14">
+            <div className="absolute left-3 top-3 z-[1000] flex w-[calc(100%-1.5rem)] max-w-sm items-start gap-2 rounded-lg border border-warning-600/25 bg-warning-50 px-3 py-2 text-xs text-warning-700 shadow-md sm:left-14">
               <WifiOff className="mt-px size-3.5 shrink-0" aria-hidden />
-              Fond de carte OpenStreetMap indisponible (connexion ?). Les bâtiments et la liste restent utilisables.
+              {t({
+                fr: 'Fond de carte OpenStreetMap indisponible (connexion ?). Les bâtiments et la liste restent utilisables.',
+                en: 'OpenStreetMap background unavailable (connection?). Buildings and the list remain usable.',
+                ar: 'خلفية OpenStreetMap غير متاحة (تحقّق من الاتصال). تبقى المباني والقائمة قابلة للاستخدام.',
+              })}
             </div>
           )}
           {buildings.error && (
             <div className="absolute inset-x-3 bottom-8 z-[1000] rounded-lg border border-danger-600/25 bg-danger-50 px-3 py-2 text-xs text-danger-700 shadow-md">
-              Impossible de charger les bâtiments R13 : la carte n’affiche que les repères OpenStreetMap.
+              {t({
+                fr: 'Impossible de charger les bâtiments R13 : la carte n’affiche que les repères OpenStreetMap.',
+                en: 'Could not load R13 buildings: the map only shows OpenStreetMap landmarks.',
+                ar: 'تعذّر تحميل مباني R13: تعرض الخريطة معالم OpenStreetMap فقط.',
+              })}
             </div>
           )}
         </div>

@@ -16,6 +16,8 @@
  * Buildings created later without an entry here are still listed in the map panel ("sans position").
  */
 
+import type { Tri } from '@/lib/i18n';
+
 /** [latitude, longitude] in WGS 84. */
 export type LatLng = [number, number];
 
@@ -23,8 +25,8 @@ export type CampusSiteId = 'sidi-amar' | 'el-bouni' | 'medecine';
 
 export interface CampusSite {
   id: CampusSiteId;
-  name: string;
-  description: string;
+  name: Tri;
+  description: Tri;
   center: LatLng;
   zoom: number;
   /** OSM-verified outlines (one or more polygons). */
@@ -35,7 +37,7 @@ export type LandmarkKind = 'amphitheater' | 'admin' | 'library' | 'department' |
 
 export interface OsmLandmark {
   id: string;
-  label: string;
+  label: Tri;
   kind: LandmarkKind;
   position: LatLng;
   osmRef: string;
@@ -65,8 +67,12 @@ export const osmUrl = (osmRef: string) => `https://www.openstreetmap.org/${osmRe
 export const CAMPUS_SITES: CampusSite[] = [
   {
     id: 'sidi-amar',
-    name: 'Campus de Sidi Amar',
-    description: 'Campus principal : rectorat, faculté des sciences, faculté des sciences de l’ingéniorat.',
+    name: { fr: 'Campus de Sidi Amar', en: 'Sidi Amar Campus', ar: 'حرم سيدي عمار الجامعي' },
+    description: {
+      fr: 'Campus principal : rectorat, faculté des sciences, faculté des sciences de l’ingéniorat.',
+      en: 'Main campus: rectorate, Faculty of Sciences, Faculty of Engineering Sciences.',
+      ar: 'الحرم الرئيسي: رئاسة الجامعة، كلية العلوم، كلية علوم المهندس.',
+    },
     center: [36.8133, 7.7172],
     zoom: 16,
     outlines: [
@@ -99,8 +105,12 @@ export const CAMPUS_SITES: CampusSite[] = [
   },
   {
     id: 'el-bouni',
-    name: 'Pôle Ahmed El-Bouni',
-    description: 'Pôle universitaire d’El Bouni.',
+    name: { fr: 'Pôle Ahmed El-Bouni', en: 'Ahmed El-Bouni Campus', ar: 'القطب الجامعي أحمد البوني' },
+    description: {
+      fr: 'Pôle universitaire d’El Bouni.',
+      en: 'El Bouni university campus.',
+      ar: 'القطب الجامعي بالبوني.',
+    },
     center: [36.8611, 7.7280],
     zoom: 16,
     outlines: [
@@ -123,8 +133,12 @@ export const CAMPUS_SITES: CampusSite[] = [
   },
   {
     id: 'medecine',
-    name: 'Annaba — Faculté de médecine',
-    description: 'Site du centre-ville d’Annaba.',
+    name: { fr: 'Annaba — Faculté de médecine', en: 'Annaba — Faculty of Medicine', ar: 'عنابة — كلية الطب' },
+    description: {
+      fr: 'Site du centre-ville d’Annaba.',
+      en: 'Downtown Annaba site.',
+      ar: 'موقع وسط مدينة عنابة.',
+    },
     center: [36.9122, 7.748],
     zoom: 17,
     outlines: [
@@ -144,10 +158,16 @@ export const CAMPUS_SITES: CampusSite[] = [
 
 /** Named campus features present in OpenStreetMap (reference only — not managed by R13). */
 export const OSM_LANDMARKS: OsmLandmark[] = [
-  { id: 'rectorat', label: 'Rectorat', kind: 'admin', position: [36.81417, 7.72031], osmRef: 'way/302569864' },
+  {
+    id: 'rectorat',
+    label: { fr: 'Rectorat', en: 'Rectorate', ar: 'رئاسة الجامعة' },
+    kind: 'admin',
+    position: [36.81417, 7.72031],
+    osmRef: 'way/302569864',
+  },
   {
     id: 'amphis-456',
-    label: 'Amphithéâtres 4, 5 et 6',
+    label: { fr: 'Amphithéâtres 4, 5 et 6', en: 'Lecture halls 4, 5 and 6', ar: 'المدرجات 4 و5 و6' },
     kind: 'amphitheater',
     position: [36.80967, 7.71767],
     osmRef: 'way/397372441',
@@ -155,7 +175,7 @@ export const OSM_LANDMARKS: OsmLandmark[] = [
   },
   {
     id: 'bibliotheque-centrale',
-    label: 'Bibliothèque centrale',
+    label: { fr: 'Bibliothèque centrale', en: 'Central library', ar: 'المكتبة المركزية' },
     kind: 'library',
     position: [36.81175, 7.71888],
     osmRef: 'node/4767093821',
@@ -163,17 +183,48 @@ export const OSM_LANDMARKS: OsmLandmark[] = [
   },
   {
     id: 'faculte-ingeniorat',
-    label: 'Faculté des sciences de l’ingéniorat',
+    label: { fr: 'Faculté des sciences de l’ingéniorat', en: 'Faculty of Engineering Sciences', ar: 'كلية علوم المهندس' },
     kind: 'faculty',
     position: [36.81135, 7.71648],
     osmRef: 'node/6787377164',
     osmName: 'كلية علوم المهندس',
   },
-  { id: 'dept-informatique', label: 'Département d’informatique', kind: 'department', position: [36.81394, 7.71775], osmRef: 'way/397372494' },
-  { id: 'dept-physique', label: 'Département de physique', kind: 'department', position: [36.81492, 7.71946], osmRef: 'node/6787377158' },
-  { id: 'dept-chimie', label: 'Département de chimie', kind: 'department', position: [36.81415, 7.71686], osmRef: 'node/6787377161', osmName: 'قسم الكيمياء' },
-  { id: 'dept-biologie', label: 'Département de biologie', kind: 'department', position: [36.81697, 7.71329], osmRef: 'way/397372426' },
-  { id: 'salle-omnisports', label: 'Salle omnisports', kind: 'sports', position: [36.81667, 7.71834], osmRef: 'node/3616980499' },
+  {
+    id: 'dept-informatique',
+    label: { fr: 'Département d’informatique', en: 'Computer Science Department', ar: 'قسم الإعلام الآلي' },
+    kind: 'department',
+    position: [36.81394, 7.71775],
+    osmRef: 'way/397372494',
+  },
+  {
+    id: 'dept-physique',
+    label: { fr: 'Département de physique', en: 'Physics Department', ar: 'قسم الفيزياء' },
+    kind: 'department',
+    position: [36.81492, 7.71946],
+    osmRef: 'node/6787377158',
+  },
+  {
+    id: 'dept-chimie',
+    label: { fr: 'Département de chimie', en: 'Chemistry Department', ar: 'قسم الكيمياء' },
+    kind: 'department',
+    position: [36.81415, 7.71686],
+    osmRef: 'node/6787377161',
+    osmName: 'قسم الكيمياء',
+  },
+  {
+    id: 'dept-biologie',
+    label: { fr: 'Département de biologie', en: 'Biology Department', ar: 'قسم البيولوجيا' },
+    kind: 'department',
+    position: [36.81697, 7.71329],
+    osmRef: 'way/397372426',
+  },
+  {
+    id: 'salle-omnisports',
+    label: { fr: 'Salle omnisports', en: 'Omnisports hall', ar: 'القاعة متعددة الرياضات' },
+    kind: 'sports',
+    position: [36.81667, 7.71834],
+    osmRef: 'node/3616980499',
+  },
 ];
 
 /**
@@ -186,15 +237,6 @@ export const BUILDING_PLACEMENTS: BuildingPlacement[] = [
   { code: 'B', position: [36.8125, 7.715], campusId: 'sidi-amar', accuracy: 'approximate' },
   { code: 'C', position: [36.8146, 7.7165], campusId: 'sidi-amar', accuracy: 'approximate' },
 ];
-
-export const LANDMARK_KIND_LABELS: Record<LandmarkKind, string> = {
-  amphitheater: 'Amphithéâtres',
-  admin: 'Administration',
-  library: 'Bibliothèque',
-  department: 'Département',
-  faculty: 'Faculté',
-  sports: 'Équipement sportif',
-};
 
 export function findPlacement(code: string): BuildingPlacement | undefined {
   return BUILDING_PLACEMENTS.find((p) => p.code === code);

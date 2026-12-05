@@ -6,6 +6,7 @@ import type { WorkflowStep } from '@r13/shared';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
 import { errorMessage } from '@/components/ui/states';
+import { useI18n } from '@/providers/i18n-provider';
 import { downloadFile } from '@/lib/api-client';
 import { cn, formatDate } from '@/lib/utils';
 
@@ -14,6 +15,7 @@ import { cn, formatDate } from '@/lib/utils';
  * Rendered as an ordered list so screen readers announce the progression.
  */
 export function WorkflowTimeline({ steps, title, className }: { steps: WorkflowStep[]; title?: string; className?: string }) {
+  const { t } = useI18n();
   return (
     <div className={className}>
       {title && <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">{title}</h3>}
@@ -42,7 +44,11 @@ export function WorkflowTimeline({ steps, title, className }: { steps: WorkflowS
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-ink">
                     <span className="sr-only">
-                      Étape {i + 1} — {step.state === 'done' ? 'franchie' : step.state === 'current' ? 'en cours' : 'à venir'} :{' '}
+                      {t({
+                        fr: `Étape ${i + 1} — ${step.state === 'done' ? 'franchie' : step.state === 'current' ? 'en cours' : 'à venir'} :`,
+                        en: `Step ${i + 1} — ${step.state === 'done' ? 'completed' : step.state === 'current' ? 'in progress' : 'upcoming'}:`,
+                        ar: `الخطوة ${i + 1} — ${step.state === 'done' ? 'مكتملة' : step.state === 'current' ? 'جارية' : 'قادمة'}:`,
+                      })}{' '}
                     </span>
                     {step.label}
                   </p>
@@ -71,6 +77,7 @@ export function ExportButton({
   variant?: 'secondary' | 'subtle' | 'primary';
 }) {
   const toast = useToast();
+  const { t, m } = useI18n();
   const [busy, setBusy] = useState(false);
   return (
     <Button
@@ -83,7 +90,11 @@ export function ExportButton({
         try {
           await downloadFile(path, query);
         } catch (err) {
-          toast({ title: 'Export impossible', description: errorMessage(err), tone: 'error' });
+          toast({
+            title: t({ fr: 'Export impossible', en: 'Export failed', ar: 'تعذّر التصدير' }),
+            description: errorMessage(err, m),
+            tone: 'error',
+          });
         } finally {
           setBusy(false);
         }

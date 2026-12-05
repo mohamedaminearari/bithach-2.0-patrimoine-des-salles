@@ -1,11 +1,15 @@
+'use client';
+
 import Link from 'next/link';
 import { TriangleAlert } from 'lucide-react';
 import type { Booking } from '@r13/shared';
 import { BookingStatusBadge, BookingTypeTag, BOOKING_TYPE_COLORS } from '@/components/ui/badge';
+import { useI18n } from '@/providers/i18n-provider';
 import { cn, formatDate, formatTime, fullName } from '@/lib/utils';
 
 /** Compact booking line: date block, title, room, type and status. */
 export function BookingRow({ booking, showRequester, className }: { booking: Booking; showRequester?: boolean; className?: string }) {
+  const { t } = useI18n();
   const start = new Date(booking.startsAt);
   return (
     <Link
@@ -21,7 +25,10 @@ export function BookingRow({ booking, showRequester, className }: { booking: Boo
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-1.5 truncate text-sm font-medium text-ink group-hover:text-brand-700">
           {booking.flaggedTicketId && (
-            <TriangleAlert className="size-3.5 shrink-0 text-orange-600" aria-label="Impactée par une maintenance" />
+            <TriangleAlert
+              className="size-3.5 shrink-0 text-warning-700"
+              aria-label={t({ fr: 'Impactée par une maintenance', en: 'Affected by maintenance', ar: 'متأثرة بصيانة' })}
+            />
           )}
           <span className="truncate">{booking.title}</span>
         </p>

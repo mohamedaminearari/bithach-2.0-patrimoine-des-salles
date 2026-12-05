@@ -9,6 +9,7 @@ import { SESSION_KINDS, type BookingAlternative, type BookingConflictSummary, ty
 import { useCreateBooking, usePriorityRules } from '@/features/bookings/api';
 import { useRoom, useRooms } from '@/features/rooms/api';
 import { useCurrentUser } from '@/providers/auth-provider';
+import { useI18n } from '@/providers/i18n-provider';
 import { can } from '@/features/auth/permissions';
 import { RequireRole } from '@/components/layout/require-role';
 import { alternativeKey, AlternativesList } from '@/components/bookings/alternatives-list';
@@ -21,7 +22,6 @@ import { Panel } from '@/components/ui/panel';
 import { LoadingBlock, Spinner } from '@/components/ui/spinner';
 import { Alert } from '@/components/ui/states';
 import { ApiError } from '@/lib/api-client';
-import { m } from '@/lib/i18n';
 import { cn, formatDuration, formatSlot } from '@/lib/utils';
 
 interface ConflictDetails {
@@ -39,6 +39,7 @@ function defaultStart(): Date {
 }
 
 function NewBookingForm() {
+  const { m, t } = useI18n();
   const user = useCurrentUser();
   const params = useSearchParams();
   const rules = usePriorityRules();
@@ -103,11 +104,11 @@ function NewBookingForm() {
 
   async function submit(override?: { roomId: string; startsAt: string; endsAt: string }) {
     const nextErrors: Record<string, string> = {};
-    if (!validSlot) nextErrors.time = 'Créneau invalide';
-    if (!people) nextErrors.headcount = 'Effectif requis';
-    if (title.trim().length < 3) nextErrors.title = 'Intitulé requis (3 caractères minimum)';
-    if (!bookingType) nextErrors.bookingType = 'Type requis';
-    if (!override && !roomId) nextErrors.room = 'Choisissez une salle';
+    if (!validSlot) nextErrors.time = t({ fr: 'Créneau invalide', en: 'Invalid slot', ar: 'موعد غير صالح' });
+    if (!people) nextErrors.headcount = t({ fr: 'Effectif requis', en: 'Headcount required', ar: 'عدد الحضور مطلوب' });
+    if (title.trim().length < 3) nextErrors.title = t({ fr: 'Intitulé requis (3 caractères minimum)', en: 'Title required (at least 3 characters)', ar: 'العنوان مطلوب (3 أحرف على الأقل)' });
+    if (!bookingType) nextErrors.bookingType = t({ fr: 'Type requis', en: 'Type required', ar: 'النوع مطلوب' });
+    if (!override && !roomId) nextErrors.room = t({ fr: 'Choisissez une salle', en: 'Choose a room', ar: 'اختر قاعة' });
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
     setFailure(null);
@@ -150,12 +151,12 @@ function NewBookingForm() {
       <div className="min-w-0 space-y-6">
         {failure && <FailurePanel failure={failure} onPick={pickAlternative} pickingKey={pickingKey} />}
 
-        <Panel title="1. Votre besoin" description="Créneau, effectif et type de réservation">
+        <Panel title={t({ fr: '1. Votre besoin', en: '1. Your needs', ar: '1. احتياجاتك' })} description={t({ fr: 'Créneau, effectif et type de réservation', en: 'Slot, headcount and booking type', ar: 'الموعد وعدد الحضور ونوع الحجز' })}>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Field label="Date" required error={errors.time}>
+            <Field label={t({ fr: 'Date', en: 'Date', ar: 'التاريخ' })} required error={errors.time}>
               {(p) => <Input {...p} type="date" value={date} min={format(new Date(), 'yyyy-MM-dd')} onChange={(e) => setDate(e.target.value)} />}
             </Field>
-            <Field label="Début" required>
+            <Field label={t({ fr: 'Début', en: 'Start', ar: 'البداية' })} required>
               {(p) => (
                 <Input
                   {...p}
@@ -171,28 +172,32 @@ function NewBookingForm() {
                 />
               )}
             </Field>
-            <Field label="Fin" required hint={validSlot ? `Durée ${formatDuration(startsAt, endsAt)}` : undefined}>
+            <Field
+              label={t({ fr: 'Fin', en: 'End', ar: 'النهاية' })}
+              required
+              hint={validSlot ? t({ fr: 'Durée {duration}', en: 'Duration {duration}', ar: 'المدة {duration}' }, { duration: formatDuration(startsAt, endsAt) }) : undefined}
+            >
               {(p) => <Input {...p} type="time" step={300} value={endTime} onChange={(e) => setEndTime(e.target.value)} />}
             </Field>
-            <Field label="Effectif" required error={errors.headcount}>
-              {(p) => <Input {...p} type="number" min={1} inputMode="numeric" placeholder="ex. 40" value={headcount} onChange={(e) => setHeadcount(e.target.value)} />}
+            <Field label={t({ fr: 'Effectif', en: 'Headcount', ar: 'عدد الحضور' })} required error={errors.headcount}>
+              {(p) => <Input {...p} type="number" min={1} inputMode="numeric" placeholder={t({ fr: 'ex. 40', en: 'e.g. 40', ar: 'مثال: 40' })} value={headcount} onChange={(e) => setHeadcount(e.target.value)} />}
             </Field>
-            <Field label="Type de réservation" required error={errors.bookingType} className="sm:col-span-2">
+            <Field label={t({ fr: 'Type de réservation', en: 'Booking type', ar: 'نوع الحجز' })} required error={errors.bookingType} className="sm:col-span-2">
               {(p) => (
                 <Select {...p} value={bookingType} onChange={(e) => setBookingType(e.target.value as BookingType)}>
                   {allowedRules.map((r) => (
                     <option key={r.bookingType} value={r.bookingType}>
-                      {r.label} — priorité {r.priority}
-                      {r.requiresApproval ? ' (validation requise)' : ''}
+                      {r.label} — {t({ fr: 'priorité', en: 'priority', ar: 'الأولوية' })} {r.priority}
+                      {r.requiresApproval ? t({ fr: ' (validation requise)', en: ' (approval required)', ar: ' (الموافقة مطلوبة)' }) : ''}
                     </option>
                   ))}
                 </Select>
               )}
             </Field>
-            <Field label="Usage de la séance" hint="RG-06 : contrôle du type de salle" className="sm:col-span-2">
+            <Field label={t({ fr: 'Usage de la séance', en: 'Session usage', ar: 'استخدام الحصة' })} hint={t({ fr: 'RG-06 : contrôle du type de salle', en: 'RG-06: room type check', ar: 'RG-06: التحقق من نوع القاعة' })} className="sm:col-span-2">
               {(p) => (
                 <Select {...p} value={sessionKind} onChange={(e) => setSessionKind(e.target.value as SessionKind | '')}>
-                  <option value="">Non précisé</option>
+                  <option value="">{t({ fr: 'Non précisé', en: 'Not specified', ar: 'غير محدد' })}</option>
                   {SESSION_KINDS.map((k) => (
                     <option key={k} value={k}>
                       {m.sessionKind[k]}
@@ -201,47 +206,78 @@ function NewBookingForm() {
                 </Select>
               )}
             </Field>
-            <Field label="Intitulé" required error={errors.title} className="sm:col-span-2">
-              {(p) => <Input {...p} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="ex. TD Bases de données — L3 G2" maxLength={160} />}
+            <Field label={t({ fr: 'Intitulé', en: 'Title', ar: 'العنوان' })} required error={errors.title} className="sm:col-span-2">
+              {(p) => (
+                <Input
+                  {...p}
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder={t({ fr: 'ex. TD Bases de données — L3 G2', en: 'e.g. Tutorial — Databases, L3 G2', ar: 'مثال: أعمال موجهة — قواعد البيانات، L3 G2' })}
+                  maxLength={160}
+                />
+              )}
             </Field>
-            <Field label="Motif / précisions" className="sm:col-span-2 lg:col-span-4">
-              {(p) => <Textarea {...p} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Contexte, besoins particuliers…" />}
+            <Field label={t({ fr: 'Motif / précisions', en: 'Reason / details', ar: 'السبب / توضيحات' })} className="sm:col-span-2 lg:col-span-4">
+              {(p) => <Textarea {...p} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t({ fr: 'Contexte, besoins particuliers…', en: 'Context, special requirements…', ar: 'السياق، احتياجات خاصة…' })} />}
             </Field>
             <div className="flex flex-col gap-1.5 sm:col-span-2 lg:col-span-4">
-              <span className="text-[13px] font-medium text-ink-2">Équipements requis</span>
+              <span className="text-[13px] font-medium text-ink-2">{t({ fr: 'Équipements requis', en: 'Required equipment', ar: 'المعدات المطلوبة' })}</span>
               <EquipmentToggleList value={equipment} onChange={setEquipment} />
             </div>
           </div>
           {rule && (
             <p className="mt-4 text-xs text-muted">
-              {rule.label} : durée max. {Math.floor(rule.maxDurationMinutes / 60)} h
+              {rule.label} : {t({ fr: 'durée max.', en: 'max. duration', ar: 'المدة القصوى' })} {Math.floor(rule.maxDurationMinutes / 60)} h
               {rule.maxDurationMinutes % 60 ? ` ${rule.maxDurationMinutes % 60}` : ''}
-              {rule.requiresApproval ? ' · soumis à validation par un gestionnaire' : ' · confirmation immédiate si le créneau est libre'}
-              {rule.canTriggerArbitration ? ' · peut déclencher un arbitrage face à une réservation moins prioritaire' : ''}.
+              {rule.requiresApproval
+                ? t({ fr: ' · soumis à validation par un gestionnaire', en: ' · subject to approval by a room manager', ar: ' · خاضع لموافقة مسؤول القاعة' })
+                : t({ fr: ' · confirmation immédiate si le créneau est libre', en: ' · immediate confirmation if the slot is free', ar: ' · تأكيد فوري إذا كان الموعد شاغرًا' })}
+              {rule.canTriggerArbitration
+                ? t({
+                    fr: ' · peut déclencher un arbitrage face à une réservation moins prioritaire',
+                    en: ' · may trigger arbitration against a lower-priority booking',
+                    ar: ' · قد يؤدّي إلى تحكيم أمام حجز أقل أولوية',
+                  })
+                : ''}.
             </p>
           )}
         </Panel>
 
         <Panel
-          title="2. Salles compatibles"
-          description={validSlot ? `${formatSlot(startsAt, endsAt)}${people ? ` · ${people} personnes` : ''}` : 'Indiquez un créneau valide'}
+          title={t({ fr: '2. Salles compatibles', en: '2. Compatible rooms', ar: '2. القاعات المتوافقة' })}
+          description={
+            validSlot
+              ? `${formatSlot(startsAt, endsAt)}${people ? ` · ${people} ${t({ fr: 'personnes', en: 'people', ar: 'أشخاص' })}` : ''}`
+              : t({ fr: 'Indiquez un créneau valide', en: 'Enter a valid slot', ar: 'أدخل موعدًا صالحًا' })
+          }
           actions={search.isFetching ? <Spinner className="size-4 text-muted" /> : <Search className="size-4 text-faint" />}
           flush
         >
-          {errors.room && <p className="px-4 pt-3 text-xs text-danger-600">{errors.room}</p>}
+          {errors.room && <p className="px-4 pt-3 text-xs text-danger-700">{errors.room}</p>}
           {!validSlot ? null : search.isLoading ? (
-            <LoadingBlock label="Recherche des salles…" />
+            <LoadingBlock label={t({ fr: 'Recherche des salles…', en: 'Searching rooms…', ar: 'جارٍ البحث عن القاعات…' })} />
           ) : (
             <>
               <RoomChoices rooms={available} selectedId={roomId} onSelect={setRoomId} headcount={people} />
-              {!available.length && <p className="px-4 py-6 text-center text-sm text-muted">Aucune salle libre ne remplit tous les critères.</p>}
+              {!available.length && (
+                <p className="px-4 py-6 text-center text-sm text-muted">
+                  {t({ fr: 'Aucune salle libre ne remplit tous les critères.', en: 'No free room meets all the criteria.', ar: 'لا توجد قاعة متاحة تستوفي كل المعايير.' })}
+                </p>
+              )}
               {occupied.length > 0 && (
                 <details className="border-t border-line">
                   <summary className="cursor-pointer px-4 py-2.5 text-xs font-medium text-muted hover:text-ink">
-                    {occupied.length} salle(s) compatible(s) mais occupée(s) sur ce créneau
+                    {t(
+                      { fr: '{count} salle(s) compatible(s) mais occupée(s) sur ce créneau', en: '{count} compatible room(s) occupied for this slot', ar: '{count} قاعة متوافقة لكنها مشغولة في هذا الموعد' },
+                      { count: occupied.length },
+                    )}
                   </summary>
                   <p className="px-4 pb-2 text-xs text-muted">
-                    Une demande sur une salle occupée est refusée avec des alternatives, ou transmise en arbitrage si votre réservation est plus prioritaire.
+                    {t({
+                      fr: 'Une demande sur une salle occupée est refusée avec des alternatives, ou transmise en arbitrage si votre réservation est plus prioritaire.',
+                      en: 'A request for an occupied room is refused with alternatives, or sent to arbitration if your booking has higher priority.',
+                      ar: 'يُرفض الطلب على قاعة مشغولة مع اقتراح بدائل، أو يُحال إلى التحكيم إذا كان حجزك أعلى أولوية.',
+                    })}
                   </p>
                   <RoomChoices rooms={occupied} selectedId={roomId} onSelect={setRoomId} headcount={people} occupied />
                 </details>
@@ -253,56 +289,70 @@ function NewBookingForm() {
 
       {/* Summary */}
       <aside className="xl:sticky xl:top-20 xl:self-start">
-        <Panel title="3. Récapitulatif">
+        <Panel title={t({ fr: '3. Récapitulatif', en: '3. Summary', ar: '3. الملخّص' })}>
           {selected ? (
             <div className="space-y-3">
               <div>
-                <p className="text-base font-semibold text-ink">{selected.code}</p>
+                <p className="text-base font-semibold text-ink" dir="ltr">{selected.code}</p>
                 <p className="text-xs text-muted">
                   {selected.name} · {selected.buildingName}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Badge tone="neutral">
-                  <Users className="size-3" /> {selected.capacity} places
+                  <Users className="size-3" /> {selected.capacity} {m.common.seats}
                 </Badge>
                 {selectedAvailability === false ? (
                   <Badge tone="danger" dot>
-                    Occupée sur ce créneau
+                    {t({ fr: 'Occupée sur ce créneau', en: 'Occupied for this slot', ar: 'مشغولة في هذا الموعد' })}
                   </Badge>
                 ) : selectedAvailability ? (
                   <Badge tone="success" dot>
-                    Libre
+                    {t({ fr: 'Libre', en: 'Free', ar: 'متاحة' })}
                   </Badge>
                 ) : null}
               </div>
               <EquipmentIcons codes={selected.equipment.map((e) => e.code)} />
-              {people > selected.maxCapacity && <Alert tone="danger">Effectif supérieur à la capacité maximale ({selected.maxCapacity}).</Alert>}
+              {people > selected.maxCapacity && (
+                <Alert tone="danger">
+                  {t({ fr: 'Effectif supérieur à la capacité maximale ({count}).', en: 'Headcount above the maximum capacity ({count}).', ar: 'عدد الحضور يتجاوز السعة القصوى ({count}).' }, { count: selected.maxCapacity })}
+                </Alert>
+              )}
               {people > selected.capacity && people <= selected.maxCapacity && (
-                <Alert tone="warning">Effectif supérieur à la capacité nominale : places d’appoint nécessaires.</Alert>
+                <Alert tone="warning">
+                  {t({
+                    fr: 'Effectif supérieur à la capacité nominale : places d’appoint nécessaires.',
+                    en: 'Headcount above nominal capacity: extra seating required.',
+                    ar: 'عدد الحضور يتجاوز السعة الاسمية: يلزم توفير مقاعد إضافية.',
+                  })}
+                </Alert>
               )}
             </div>
           ) : (
-            <p className="text-sm text-muted">Sélectionnez une salle dans la liste.</p>
+            <p className="text-sm text-muted">{t({ fr: 'Sélectionnez une salle dans la liste.', en: 'Select a room from the list.', ar: 'اختر قاعة من القائمة.' })}</p>
           )}
           <dl className="mt-4 space-y-2 border-t border-line pt-3 text-sm">
             <div className="flex justify-between gap-2">
-              <dt className="text-muted">Créneau</dt>
-              <dd className="text-end text-ink">{validSlot ? formatSlot(startsAt, endsAt) : '—'}</dd>
+              <dt className="text-muted">{t({ fr: 'Créneau', en: 'Slot', ar: 'الموعد' })}</dt>
+              <dd className="text-end text-ink">{validSlot ? <span dir="ltr">{formatSlot(startsAt, endsAt)}</span> : '—'}</dd>
             </div>
             <div className="flex justify-between gap-2">
-              <dt className="text-muted">Type</dt>
+              <dt className="text-muted">{t({ fr: 'Type', en: 'Type', ar: 'النوع' })}</dt>
               <dd>{bookingType ? <BookingTypeTag type={bookingType} /> : '—'}</dd>
             </div>
             <div className="flex justify-between gap-2">
-              <dt className="text-muted">Effectif</dt>
-              <dd className="tabular">{people || '—'}</dd>
+              <dt className="text-muted">{t({ fr: 'Effectif', en: 'Headcount', ar: 'عدد الحضور' })}</dt>
+              <dd className="tabular" dir="ltr">{people || '—'}</dd>
             </div>
           </dl>
           <Button variant="primary" className="mt-4 w-full" loading={create.isPending && !pickingKey} onClick={() => submit()} disabled={!selected}>
-            {rule?.requiresApproval ? 'Envoyer la demande' : 'Confirmer la réservation'}
+            {rule?.requiresApproval
+              ? t({ fr: 'Envoyer la demande', en: 'Send the request', ar: 'إرسال الطلب' })
+              : t({ fr: 'Confirmer la réservation', en: 'Confirm the booking', ar: 'تأكيد الحجز' })}
           </Button>
-          <p className="mt-2 text-center text-[11px] text-muted">La disponibilité est revérifiée par le serveur au moment de l’envoi.</p>
+          <p className="mt-2 text-center text-[11px] text-muted">
+            {t({ fr: 'La disponibilité est revérifiée par le serveur au moment de l’envoi.', en: 'Availability is checked again by the server when the request is sent.', ar: 'يُعاد التحقق من التوفر لدى الخادم عند الإرسال.' })}
+          </p>
         </Panel>
       </aside>
     </div>
@@ -322,8 +372,9 @@ function RoomChoices({
   headcount: number;
   occupied?: boolean;
 }) {
+  const { m, t } = useI18n();
   return (
-    <ul className="grid gap-2 p-3 sm:grid-cols-2 2xl:grid-cols-3" role="radiogroup" aria-label="Salles">
+    <ul className="grid gap-2 p-3 sm:grid-cols-2 2xl:grid-cols-3" role="radiogroup" aria-label={t({ fr: 'Salles', en: 'Rooms', ar: 'القاعات' })}>
       {rooms.map((r) => {
         const active = r.id === selectedId;
         const fill = headcount ? Math.min(100, Math.round((headcount / r.capacity) * 100)) : null;
@@ -341,8 +392,8 @@ function RoomChoices({
               )}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-medium text-ink">{r.code}</span>
-                <span className="text-xs text-muted tabular">{r.capacity} pl.</span>
+                <span className="font-medium text-ink" dir="ltr">{r.code}</span>
+                <span className="text-xs text-muted tabular">{r.capacity} {t({ fr: 'pl.', en: 'seats', ar: 'مقعدًا' })}</span>
               </div>
               <p className="mt-0.5 truncate text-xs text-muted">
                 {m.roomType[r.type]} · {r.buildingName.split(' — ')[0]}
@@ -350,9 +401,13 @@ function RoomChoices({
               <div className="mt-2 flex items-center justify-between gap-2">
                 <EquipmentIcons codes={r.equipment.map((e) => e.code)} />
                 {occupied ? (
-                  <span className="text-[11px] font-medium text-danger-600">Occupée</span>
+                  <span className="text-[11px] font-medium text-danger-700">{t({ fr: 'Occupée', en: 'Occupied', ar: 'مشغولة' })}</span>
                 ) : (
-                  fill !== null && <span className="text-[11px] text-muted tabular">Remplissage {fill} %</span>
+                  fill !== null && (
+                    <span className="text-[11px] text-muted tabular">
+                      {t({ fr: 'Remplissage {percent} %', en: 'Fill {percent}%', ar: 'نسبة الامتلاء {percent}٪' }, { percent: fill })}
+                    </span>
+                  )
                 )}
               </div>
             </button>
@@ -372,13 +427,16 @@ function FailurePanel({
   onPick: (a: BookingAlternative) => void;
   pickingKey: string | null;
 }) {
+  const { m, t } = useI18n();
   const { conflicts, alternatives, missing, reason } = failure.details;
   return (
     <section className="animate-fade-in rounded-lg border border-danger-600/25 bg-surface shadow-xs" role="alert">
       <header className="flex items-start gap-3 border-b border-danger-600/15 bg-danger-50 px-4 py-3">
-        <TriangleAlert className="mt-0.5 size-5 shrink-0 text-danger-600" />
+        <TriangleAlert className="mt-0.5 size-5 shrink-0 text-danger-700" />
         <div>
-          <p className="text-sm font-semibold text-danger-700">{m.errors[failure.code] ?? 'Réservation impossible'}</p>
+          <p className="text-sm font-semibold text-danger-700">
+            {m.errors[failure.code] ?? t({ fr: 'Réservation impossible', en: 'Booking not possible', ar: 'تعذّر الحجز' })}
+          </p>
           <p className="text-[13px] text-danger-700/90">
             {failure.message}
             {reason ? ` — ${reason}` : ''}
@@ -388,14 +446,16 @@ function FailurePanel({
       <div className="space-y-4 p-4">
         {conflicts && conflicts.length > 0 && (
           <div>
-            <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted">Réservation(s) en place</p>
+            <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted">
+              {t({ fr: 'Réservation(s) en place', en: 'Existing booking(s)', ar: 'الحجوزات القائمة' })}
+            </p>
             <ul className="space-y-1.5">
               {conflicts.map((c) => (
                 <li key={c.id} className="flex flex-wrap items-center gap-2 text-sm">
                   <BookingTypeTag type={c.bookingType} />
                   <span className="font-medium text-ink">{c.title}</span>
                   <span className="text-xs text-muted">
-                    {formatSlot(c.startsAt, c.endsAt)} · priorité {c.priority}
+                    <span dir="ltr">{formatSlot(c.startsAt, c.endsAt)}</span> · {t({ fr: 'priorité', en: 'priority', ar: 'الأولوية' })} {c.priority}
                   </span>
                 </li>
               ))}
@@ -403,14 +463,19 @@ function FailurePanel({
           </div>
         )}
         {missing && missing.length > 0 && (
-          <p className="text-sm text-ink-2">Manquant : {missing.map((c) => m.equipment[c]).join(', ')}.</p>
+          <p className="text-sm text-ink-2">
+            {t({ fr: 'Manquant : {items}.', en: 'Missing: {items}.', ar: 'المفقود: {items}.' }, { items: missing.map((c) => m.equipment[c]).join(', ') })}
+          </p>
         )}
         {alternatives && (
           <div>
             <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted">
-              {alternatives.length} alternative(s) compatible(s) — réservation en un clic
+              {t(
+                { fr: '{count} alternative(s) compatible(s) — réservation en un clic', en: '{count} compatible alternative(s) — book in one click', ar: '{count} بديل متوافق — الحجز بنقرة واحدة' },
+                { count: alternatives.length },
+              )}
             </p>
-            <AlternativesList alternatives={alternatives} actionLabel="Réserver" onPick={onPick} pendingKey={pickingKey} />
+            <AlternativesList alternatives={alternatives} actionLabel={t({ fr: 'Réserver', en: 'Book', ar: 'حجز' })} onPick={onPick} pendingKey={pickingKey} />
           </div>
         )}
       </div>
@@ -419,15 +484,38 @@ function FailurePanel({
 }
 
 function BookingResult({ result, onReset }: { result: BookingCreateResult; onReset: () => void }) {
+  const { t } = useI18n();
   const b = result.booking;
   const conf = {
-    confirmed: { icon: CircleCheck, tone: 'text-success-600 bg-success-50', title: 'Réservation confirmée', text: 'La salle vous est réservée. Le calendrier de tous les utilisateurs est déjà à jour.' },
-    requested: { icon: Hourglass, tone: 'text-warning-700 bg-warning-50', title: 'Demande envoyée', text: 'Un gestionnaire de la salle doit valider votre demande. Vous serez notifié·e de sa décision.' },
+    confirmed: {
+      icon: CircleCheck,
+      tone: 'text-success-700 bg-success-50',
+      title: t({ fr: 'Réservation confirmée', en: 'Booking confirmed', ar: 'تم تأكيد الحجز' }),
+      text: t({
+        fr: 'La salle vous est réservée. Le calendrier de tous les utilisateurs est déjà à jour.',
+        en: 'The room is booked for you. Everyone’s calendar is already up to date.',
+        ar: 'القاعة محجوزة لك. رزنامة جميع المستخدمين محدَّثة بالفعل.',
+      }),
+    },
+    requested: {
+      icon: Hourglass,
+      tone: 'text-warning-700 bg-warning-50',
+      title: t({ fr: 'Demande envoyée', en: 'Request sent', ar: 'تم إرسال الطلب' }),
+      text: t({
+        fr: 'Un gestionnaire de la salle doit valider votre demande. Vous serez notifié·e de sa décision.',
+        en: 'A room manager must approve your request. You will be notified of the decision.',
+        ar: 'يجب أن يوافق مسؤول القاعة على طلبك. وسيُبلغك بالقرار.',
+      }),
+    },
     pending_arbitration: {
       icon: Scale,
-      tone: 'text-violet-700 bg-violet-50',
-      title: 'Arbitrage de priorité requis',
-      text: 'Le créneau est occupé par une réservation moins prioritaire. Elle n’est pas modifiée : un arbitre (doyen, rectorat ou chef de département) doit statuer. Les personnes concernées ont été notifiées.',
+      tone: 'text-warning-700 bg-warning-50',
+      title: t({ fr: 'Arbitrage de priorité requis', en: 'Priority arbitration required', ar: 'يلزم تحكيم الأولوية' }),
+      text: t({
+        fr: 'Le créneau est occupé par une réservation moins prioritaire. Elle n’est pas modifiée : un arbitre (doyen, rectorat ou chef de département) doit statuer. Les personnes concernées ont été notifiées.',
+        en: 'The slot is taken by a lower-priority booking. It is not changed: an arbitrator (dean, rectorate or department head) must rule. The people concerned have been notified.',
+        ar: 'الموعد مشغول بحجز أقل أولوية، وهو لا يُعدَّل: يجب أن يبتّ محكّم (العميد أو الأمانة العامة أو رئيس القسم). وقد أُبلغ المعنيون.',
+      }),
     },
   }[result.outcome];
   const Icon = conf.icon;
@@ -442,22 +530,22 @@ function BookingResult({ result, onReset }: { result: BookingCreateResult; onRes
         <div className="mt-5 w-full rounded-lg border border-line bg-subtle/50 p-4 text-start">
           <p className="font-medium text-ink">{b.title}</p>
           <p className="mt-0.5 text-sm text-ink-2">
-            {b.room.code} · {b.room.buildingName} — {formatSlot(b.startsAt, b.endsAt)}
+            <span dir="ltr">{b.room.code}</span> · {b.room.buildingName} — <span dir="ltr">{formatSlot(b.startsAt, b.endsAt)}</span>
           </p>
-          {result.arbitration && <p className="mt-2 text-xs text-violet-700">{result.arbitration.reason}</p>}
+          {result.arbitration && <p className="mt-2 text-xs text-warning-700">{result.arbitration.reason}</p>}
           {result.warnings.includes('OVER_NOMINAL_CAPACITY') && (
-            <p className="mt-2 text-xs text-warning-700">Effectif supérieur à la capacité nominale.</p>
+            <p className="mt-2 text-xs text-warning-700">{t({ fr: 'Effectif supérieur à la capacité nominale.', en: 'Headcount above nominal capacity.', ar: 'عدد الحضور يتجاوز السعة الاسمية.' })}</p>
           )}
         </div>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <Button onClick={onReset}>Nouvelle réservation</Button>
-          <ButtonLink href="/calendar">Voir le calendrier</ButtonLink>
+          <Button onClick={onReset}>{t({ fr: 'Nouvelle réservation', en: 'New booking', ar: 'حجز جديد' })}</Button>
+          <ButtonLink href="/calendar">{t({ fr: 'Voir le calendrier', en: 'View calendar', ar: 'عرض الرزنامة' })}</ButtonLink>
           <ButtonLink href={`/bookings/${b.id}`} variant="primary">
-            Ouvrir la réservation
+            {t({ fr: 'Ouvrir la réservation', en: 'Open the booking', ar: 'فتح الحجز' })}
           </ButtonLink>
         </div>
-        <Link href="/bookings" className="mt-4 text-xs text-brand-600 hover:underline">
-          Mes réservations
+        <Link href="/bookings" className="mt-4 text-xs text-brand-700 hover:underline dark:text-brand-300">
+          {t({ fr: 'Mes réservations', en: 'My bookings', ar: 'حجوزاتي' })}
         </Link>
       </div>
     </Panel>
@@ -465,12 +553,20 @@ function BookingResult({ result, onReset }: { result: BookingCreateResult; onRes
 }
 
 export default function NewBookingPage() {
+  const { t } = useI18n();
   return (
     <>
       <PageHeader
-        title="Réserver une salle"
-        breadcrumbs={[{ label: 'Mes réservations', href: '/bookings' }, { label: 'Nouvelle réservation' }]}
-        description="Décrivez votre besoin : les salles compatibles et libres s’affichent instantanément."
+        title={t({ fr: 'Réserver une salle', en: 'Book a room', ar: 'حجز قاعة' })}
+        breadcrumbs={[
+          { label: t({ fr: 'Mes réservations', en: 'My bookings', ar: 'حجوزاتي' }), href: '/bookings' },
+          { label: t({ fr: 'Nouvelle réservation', en: 'New booking', ar: 'حجز جديد' }) },
+        ]}
+        description={t({
+          fr: 'Décrivez votre besoin : les salles compatibles et libres s’affichent instantanément.',
+          en: 'Describe your needs: compatible free rooms appear instantly.',
+          ar: 'صف احتياجك: تظهر القاعات المتوافقة والمتاحة فورًا.',
+        })}
       />
       <RequireRole allow={can.book}>
         <Suspense fallback={<LoadingBlock />}>

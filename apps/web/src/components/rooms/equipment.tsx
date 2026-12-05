@@ -1,7 +1,9 @@
+'use client';
+
 import { Accessibility, Presentation, Projector, Snowflake, Video, Wifi, type LucideIcon } from 'lucide-react';
 import type { EquipmentCode } from '@r13/shared';
 import { EQUIPMENT_CODES } from '@r13/shared';
-import { m } from '@/lib/i18n';
+import { useI18n } from '@/providers/i18n-provider';
 import { cn } from '@/lib/utils';
 
 export const EQUIPMENT_ICONS: Record<EquipmentCode, LucideIcon> = {
@@ -15,13 +17,18 @@ export const EQUIPMENT_ICONS: Record<EquipmentCode, LucideIcon> = {
 
 /** Equipment shown as icons in a stable order; missing ones are omitted (or dimmed with `showMissing`). */
 export function EquipmentIcons({ codes, showMissing, className }: { codes: EquipmentCode[]; showMissing?: boolean; className?: string }) {
+  const { m, t } = useI18n();
   return (
     <span className={cn('inline-flex items-center gap-1.5', className)}>
       {EQUIPMENT_CODES.filter((c) => showMissing || codes.includes(c)).map((code) => {
         const Icon = EQUIPMENT_ICONS[code];
         const present = codes.includes(code);
         return (
-          <span key={code} title={`${m.equipment[code]}${present ? '' : ' (absent)'}`} aria-label={m.equipment[code]}>
+          <span
+            key={code}
+            title={`${m.equipment[code]}${present ? '' : ` ${t({ fr: '(absent)', en: '(not available)', ar: '(غير متوفر)' })}`}`}
+            aria-label={m.equipment[code]}
+          >
             <Icon className={cn('size-4', present ? 'text-ink-2' : 'text-line-strong')} />
           </span>
         );
@@ -38,6 +45,7 @@ export function EquipmentToggleList({
   value: EquipmentCode[];
   onChange: (codes: EquipmentCode[]) => void;
 }) {
+  const { m } = useI18n();
   return (
     <div className="flex flex-wrap gap-2">
       {EQUIPMENT_CODES.map((code) => {

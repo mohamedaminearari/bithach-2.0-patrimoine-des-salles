@@ -8,6 +8,7 @@ import { CalendarClock, CircleCheckBig, ClipboardCheck, Hammer, Paperclip, Play,
 import type { AffectedBooking, BookingAlternative, MaintenanceTicket, WorkflowStep } from '@r13/shared';
 import { useAssignableAgents, useTicket, useTicketActions } from '@/features/maintenance/api';
 import { useBookingAction } from '@/features/bookings/api';
+import { useI18n } from '@/providers/i18n-provider';
 import { alternativeKey, AlternativesList } from '@/components/bookings/alternatives-list';
 import { PhotoGallery, TicketStepper, TicketTimeline } from '@/components/maintenance/ticket-parts';
 import { Badge, BookingStatusBadge, MaintenanceStatusBadge, UrgencyBadge } from '@/components/ui/badge';
@@ -20,12 +21,13 @@ import { DescriptionList, Panel } from '@/components/ui/panel';
 import { LoadingBlock } from '@/components/ui/spinner';
 import { Alert, errorMessage, ErrorState } from '@/components/ui/states';
 import { useToast } from '@/components/ui/toast';
-import { m } from '@/lib/i18n';
+import type { Messages, Translate } from '@/lib/i18n';
 import { formatDateTime, formatMoney, formatSlot, fromLocalInput, fullName, toLocalInput } from '@/lib/utils';
 
 type ActionDialog = 'plan' | 'complete' | 'accept' | 'cancel' | null;
 
 function AffectedBookingItem({ item, onDone }: { item: AffectedBooking; onDone: () => void }) {
+  const { m, t } = useI18n();
   const actions = useBookingAction(item.booking.id);
   const toast = useToast();
   const [picking, setPicking] = useState<string | null>(null);
@@ -33,11 +35,24 @@ function AffectedBookingItem({ item, onDone }: { item: AffectedBooking; onDone: 
   const relocate = async (a: BookingAlternative) => {
     setPicking(alternativeKey(a));
     try {
-      await actions.relocate.mutateAsync({ roomId: a.room.id, note: 'Relogement suite à maintenance' });
-      toast({ title: `« ${b.title} » déplacée en ${a.room.code}`, tone: 'success' });
+      await actions.relocate.mutateAsync({
+        roomId: a.room.id,
+        note: t({ fr: 'Relogement suite à maintenance', en: 'Relocation due to maintenance', ar: 'إعادة توزيع بسبب الصيانة' }),
+      });
+      toast({
+        title: t(
+          { fr: '« {title} » déplacée en {room}', en: '“{title}” moved to {room}', ar: 'تم نقل «{title}» إلى {room}' },
+          { title: b.title, room: a.room.code },
+        ),
+        tone: 'success',
+      });
       onDone();
     } catch (err) {
-      toast({ title: 'Déplacement impossible', description: errorMessage(err), tone: 'error' });
+      toast({
+        title: t({ fr: 'Déplacement impossible', en: 'Unable to relocate', ar: 'تعذّر النقل' }),
+        description: errorMessage(err, m),
+        tone: 'error',
+      });
     } finally {
       setPicking(null);
     }
@@ -50,21 +65,27 @@ function AffectedBookingItem({ item, onDone }: { item: AffectedBooking; onDone: 
             {b.title}
           </Link>
           <p className="text-xs text-muted">
-            {formatSlot(b.startsAt, b.endsAt)} · {b.headcount} pers. · {fullName(b.requester)}
+            {formatSlot(b.startsAt, b.endsAt)} · {b.headcount} {m.common.people} · {fullName(b.requester)}
           </p>
         </div>
         <BookingStatusBadge status={b.status} short />
       </div>
       {item.alternatives.length ? (
-        <AlternativesList alternatives={item.alternatives} actionLabel="Reloger" onPick={relocate} pendingKey={picking} />
+        <AlternativesList
+          alternatives={item.alternatives}
+          actionLabel={t({ fr: 'Reloger', en: 'Relocate', ar: 'إعادة التوزيع' })}
+          onPick={relocate}
+          pendingKey={picking}
+        />
       ) : (
-        <p className="text-xs text-muted">Aucune salle équivalente libre sur ce créneau.</p>
+        <p className="text-xs text-muted">{t({ fr: 'Aucune salle équivalente libre sur ce créneau.', en: 'No equivalent room is free in this slot.', ar: 'لا توجد قاعة مكافئة متاحة في هذه الفترة.' })}</p>
       )}
     </li>
   );
 }
 
 function ManagementPanel({ ticket, onDialog }: { ticket: MaintenanceTicket; onDialog: (d: ActionDialog) => void }) {
+  const { m, t } = useI18n();
   const actions = useTicketActions(ticket.id);
   const agents = useAssignableAgents(ticket.room.id, ticket.canSupervise);
   const [blocking, setBlocking] = useState(ticket.isBlocking);
@@ -79,17 +100,25 @@ function ManagementPanel({ ticket, onDialog }: { ticket: MaintenanceTicket; onDi
       await fn();
       toast({ title: label, tone: 'success' });
     } catch (err) {
-      toast({ title: 'Action impossible', description: errorMessage(err), tone: 'error' });
+      toast({ title: t({ fr: 'Action impossible', en: 'Action failed', ar: 'تعذّر تنفيذ الإجراء' }), description: errorMessage(err, m), tone: 'error' });
     }
   };
 
   return (
     <Panel
-      title="Gestion du ticket"
+      title={t({ fr: 'Gestion du ticket', en: 'Ticket management', ar: 'إدارة التذكرة' })}
       description={
         ticket.canSupervise
-          ? 'Responsable maintenance : qualification, planification et réception (MA-02).'
-          : 'Agent de maintenance : démarrage, avancement et fin des travaux (MA-03).'
+          ? t({
+              fr: 'Responsable maintenance : qualification, planification et réception (MA-02).',
+              en: 'Maintenance manager: qualification, scheduling and acceptance (MA-02).',
+              ar: 'مسؤول الصيانة: التصنيف والجدولة والاستلام (MA-02).',
+            })
+          : t({
+              fr: 'Agent de maintenance : démarrage, avancement et fin des travaux (MA-03).',
+              en: 'Maintenance agent: starting, progressing and completing work (MA-03).',
+              ar: 'موظف الصيانة: بدء الأشغال وتتبع تقدمها وإنهاؤها (MA-03).',
+            })
       }
     >
       <div className="space-y-4">
@@ -98,8 +127,12 @@ function ManagementPanel({ ticket, onDialog }: { ticket: MaintenanceTicket; onDi
             <Checkbox
               checked={blocking}
               onChange={setBlocking}
-              label="Panne bloquante"
-              description="La salle ne peut plus accueillir de cours tant que la panne n'est pas traitée."
+              label={t({ fr: 'Panne bloquante', en: 'Blocking fault', ar: 'عطل حاجز' })}
+              description={t({
+                fr: "La salle ne peut plus accueillir de cours tant que la panne n'est pas traitée.",
+                en: 'The room cannot host classes until the fault is resolved.',
+                ar: 'لا يمكن للقاعة استقبال الدروس حتى تُعالج الأعطال.',
+              })}
             />
           </div>
         )}
@@ -108,39 +141,59 @@ function ManagementPanel({ ticket, onDialog }: { ticket: MaintenanceTicket; onDi
             <Button
               icon={<ClipboardCheck className="size-4" />}
               loading={actions.update.isPending}
-              onClick={() => run('Ticket qualifié', () => actions.update.mutateAsync({ status: 'qualified', isBlocking: blocking }))}
+              onClick={() =>
+                run(t({ fr: 'Ticket qualifié', en: 'Ticket qualified', ar: 'تم تصنيف التذكرة' }), () =>
+                  actions.update.mutateAsync({ status: 'qualified', isBlocking: blocking }),
+                )
+              }
             >
-              Qualifier
+              {t({ fr: 'Qualifier', en: 'Qualify', ar: 'تصنيف' })}
             </Button>
           )}
           {ticket.canSupervise && (s === 'reported' || s === 'qualified' || s === 'planned') && (
             <Button variant={s === 'planned' ? 'secondary' : 'primary'} icon={<CalendarClock className="size-4" />} onClick={() => onDialog('plan')}>
-              {s === 'planned' ? 'Replanifier' : 'Planifier l’intervention'}
+              {s === 'planned'
+                ? t({ fr: 'Replanifier', en: 'Reschedule', ar: 'إعادة الجدولة' })
+                : t({ fr: 'Planifier l’intervention', en: 'Schedule the intervention', ar: 'جدولة التدخل' })}
             </Button>
           )}
           {ticket.canWork && s === 'planned' && (
-            <Button variant="primary" icon={<Play className="size-4" />} loading={actions.start.isPending} onClick={() => run('Travaux démarrés — salle en maintenance', () => actions.start.mutateAsync(undefined))}>
-              Démarrer les travaux
+            <Button
+              variant="primary"
+              icon={<Play className="size-4" />}
+              loading={actions.start.isPending}
+              onClick={() =>
+                run(
+                  t({ fr: 'Travaux démarrés — salle en maintenance', en: 'Work started — room under maintenance', ar: 'بدأت الأشغال — القاعة قيد الصيانة' }),
+                  () => actions.start.mutateAsync(undefined),
+                )
+              }
+            >
+              {t({ fr: 'Démarrer les travaux', en: 'Start work', ar: 'بدء الأشغال' })}
             </Button>
           )}
           {ticket.canWork && s === 'in_progress' && (
             <Button variant="primary" icon={<Hammer className="size-4" />} onClick={() => onDialog('complete')}>
-              Marquer terminé
+              {t({ fr: 'Marquer terminé', en: 'Mark as complete', ar: 'وضع علامة مكتمل' })}
             </Button>
           )}
           {ticket.canSupervise && s === 'completed' && (
             <>
               <Button variant="primary" icon={<CircleCheckBig className="size-4" />} onClick={() => onDialog('accept')}>
-                Réceptionner les travaux
+                {t({ fr: 'Réceptionner les travaux', en: 'Accept the work', ar: 'استلام الأشغال' })}
               </Button>
-              <Button icon={<Undo2 className="size-4" />} loading={actions.update.isPending} onClick={() => run('Reprise demandée', () => actions.update.mutateAsync({ status: 'in_progress' }))}>
-                Demander une reprise
+              <Button
+                icon={<Undo2 className="size-4" />}
+                loading={actions.update.isPending}
+                onClick={() => run(t({ fr: 'Reprise demandée', en: 'Rework requested', ar: 'تم طلب إعادة العمل' }), () => actions.update.mutateAsync({ status: 'in_progress' }))}
+              >
+                {t({ fr: 'Demander une reprise', en: 'Request rework', ar: 'طلب إعادة العمل' })}
               </Button>
             </>
           )}
           {ticket.canSupervise && (s === 'reported' || s === 'qualified' || s === 'planned') && (
             <Button variant="ghost" icon={<X className="size-4" />} onClick={() => onDialog('cancel')}>
-              Annuler le ticket
+              {t({ fr: 'Annuler le ticket', en: 'Cancel the ticket', ar: 'إلغاء التذكرة' })}
             </Button>
           )}
         </div>
@@ -148,80 +201,113 @@ function ManagementPanel({ ticket, onDialog }: { ticket: MaintenanceTicket; onDi
         {ticket.canWork && s === 'in_progress' && (
           <div className="space-y-2 rounded-lg border border-line p-3">
             <div className="flex items-center justify-between text-[13px]">
-              <span className="font-medium text-ink-2">Avancement</span>
+              <span className="font-medium text-ink-2">{t({ fr: 'Avancement', en: 'Progress', ar: 'التقدم' })}</span>
               <span className="font-semibold tabular">{progress} %</span>
             </div>
-            <input type="range" min={0} max={100} step={5} value={progress} onChange={(e) => setProgress(Number(e.target.value))} className="w-full accent-brand-600" aria-label="Avancement" />
-            <Input value={progressNote} onChange={(e) => setProgressNote(e.target.value)} placeholder="Point d’étape (facultatif)" />
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={progress}
+              onChange={(e) => setProgress(Number(e.target.value))}
+              className="w-full accent-brand-600"
+              aria-label={t({ fr: 'Avancement', en: 'Progress', ar: 'التقدم' })}
+            />
+            <Input
+              value={progressNote}
+              onChange={(e) => setProgressNote(e.target.value)}
+              placeholder={t({ fr: 'Point d’étape (facultatif)', en: 'Progress note (optional)', ar: 'ملاحظة عن التقدم (اختياري)' })}
+            />
             <Button
               size="sm"
               loading={actions.update.isPending}
               onClick={() =>
-                run('Avancement mis à jour', async () => {
+                run(t({ fr: 'Avancement mis à jour', en: 'Progress updated', ar: 'تم تحديث التقدم' }), async () => {
                   await actions.update.mutateAsync({ progressPercent: progress, ...(progressNote ? { progressNote } : {}) });
                   setProgressNote('');
                 })
               }
             >
-              Enregistrer l’avancement
+              {t({ fr: 'Enregistrer l’avancement', en: 'Save progress', ar: 'حفظ التقدم' })}
             </Button>
           </div>
         )}
 
         {ticket.canSupervise && (
-        <Field label="Agent assigné">
-          {(p) => (
-            <Select
-              {...p}
-              value={ticket.assignedTo?.id ?? ''}
-              onChange={(e) => run('Assignation mise à jour', () => actions.update.mutateAsync({ assignedToId: e.target.value || null }))}
-            >
-              <option value="">Non assigné</option>
-              {agents.data?.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.firstName} {a.lastName}
-                </option>
-              ))}
-              {ticket.assignedTo && !agents.data?.some((a) => a.id === ticket.assignedTo?.id) && (
-                <option value={ticket.assignedTo.id}>{fullName(ticket.assignedTo)}</option>
-              )}
-            </Select>
-          )}
-        </Field>
-        )}
-
-        {ticket.canSupervise && (
-        <details className="rounded-lg border border-line">
-          <summary className="cursor-pointer px-3 py-2 text-[13px] font-medium text-ink-2">Prestataire & devis</summary>
-          <div className="grid gap-3 border-t border-line p-3 sm:grid-cols-2">
-            <Field label="Prestataire">{(p) => <Input {...p} value={provider.name} onChange={(e) => setProvider((v) => ({ ...v, name: e.target.value }))} />}</Field>
-            <Field label="Contact">{(p) => <Input {...p} value={provider.contact} onChange={(e) => setProvider((v) => ({ ...v, contact: e.target.value }))} />}</Field>
-            <Field label="Montant du devis (DZD)">{(p) => <Input {...p} type="number" min={0} value={provider.amount} onChange={(e) => setProvider((v) => ({ ...v, amount: e.target.value }))} />}</Field>
-            <Field label="Référence">{(p) => <Input {...p} value={provider.ref} onChange={(e) => setProvider((v) => ({ ...v, ref: e.target.value }))} />}</Field>
-            <div className="flex flex-wrap gap-2 sm:col-span-2">
-              <Button
-                size="sm"
-                onClick={() =>
-                  run('Prestataire et devis enregistrés', () =>
-                    actions.update.mutateAsync({
-                      providerName: provider.name || null,
-                      providerContact: provider.contact || null,
-                      quoteAmount: provider.amount ? Number(provider.amount) : null,
-                      quoteReference: provider.ref || null,
-                    }),
+          <Field label={t({ fr: 'Agent assigné', en: 'Assigned agent', ar: 'الموظف المكلّف' })}>
+            {(p) => (
+              <Select
+                {...p}
+                value={ticket.assignedTo?.id ?? ''}
+                onChange={(e) =>
+                  run(t({ fr: 'Assignation mise à jour', en: 'Assignment updated', ar: 'تم تحديث الإسناد' }), () =>
+                    actions.update.mutateAsync({ assignedToId: e.target.value || null }),
                   )
                 }
               >
-                Enregistrer
-              </Button>
-              {ticket.quoteAmount !== null && ticket.quoteApproved !== true && (
-                <Button size="sm" variant="subtle" onClick={() => run('Devis validé', () => actions.update.mutateAsync({ quoteApproved: true }))}>
-                  Valider le devis
+                <option value="">{t({ fr: 'Non assigné', en: 'Unassigned', ar: 'غير مسند' })}</option>
+                {agents.data?.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.firstName} {a.lastName}
+                  </option>
+                ))}
+                {ticket.assignedTo && !agents.data?.some((a) => a.id === ticket.assignedTo?.id) && (
+                  <option value={ticket.assignedTo.id}>{fullName(ticket.assignedTo)}</option>
+                )}
+              </Select>
+            )}
+          </Field>
+        )}
+
+        {ticket.canSupervise && (
+          <details className="rounded-lg border border-line">
+            <summary className="cursor-pointer px-3 py-2 text-[13px] font-medium text-ink-2">
+              {t({ fr: 'Prestataire & devis', en: 'Provider & quote', ar: 'المزوّد وعرض السعر' })}
+            </summary>
+            <div className="grid gap-3 border-t border-line p-3 sm:grid-cols-2">
+              <Field label={t({ fr: 'Prestataire', en: 'Provider', ar: 'المزوّد' })}>
+                {(p) => <Input {...p} value={provider.name} onChange={(e) => setProvider((v) => ({ ...v, name: e.target.value }))} />}
+              </Field>
+              <Field label={t({ fr: 'Contact', en: 'Contact', ar: 'جهة الاتصال' })}>
+                {(p) => <Input {...p} value={provider.contact} onChange={(e) => setProvider((v) => ({ ...v, contact: e.target.value }))} />}
+              </Field>
+              <Field label={t({ fr: 'Montant du devis (DZD)', en: 'Quote amount (DZD)', ar: 'مبلغ عرض السعر (دج)' })}>
+                {(p) => (
+                  <Input {...p} dir="ltr" type="number" min={0} value={provider.amount} onChange={(e) => setProvider((v) => ({ ...v, amount: e.target.value }))} />
+                )}
+              </Field>
+              <Field label={t({ fr: 'Référence', en: 'Reference', ar: 'المرجع' })}>
+                {(p) => <Input {...p} dir="ltr" value={provider.ref} onChange={(e) => setProvider((v) => ({ ...v, ref: e.target.value }))} />}
+              </Field>
+              <div className="flex flex-wrap gap-2 sm:col-span-2">
+                <Button
+                  size="sm"
+                  onClick={() =>
+                    run(t({ fr: 'Prestataire et devis enregistrés', en: 'Provider and quote saved', ar: 'تم حفظ المزوّد وعرض السعر' }), () =>
+                      actions.update.mutateAsync({
+                        providerName: provider.name || null,
+                        providerContact: provider.contact || null,
+                        quoteAmount: provider.amount ? Number(provider.amount) : null,
+                        quoteReference: provider.ref || null,
+                      }),
+                    )
+                  }
+                >
+                  {m.common.save}
                 </Button>
-              )}
+                {ticket.quoteAmount !== null && ticket.quoteApproved !== true && (
+                  <Button
+                    size="sm"
+                    variant="subtle"
+                    onClick={() => run(t({ fr: 'Devis validé', en: 'Quote approved', ar: 'تم اعتماد عرض السعر' }), () => actions.update.mutateAsync({ quoteApproved: true }))}
+                  >
+                    {t({ fr: 'Valider le devis', en: 'Approve the quote', ar: 'اعتماد عرض السعر' })}
+                  </Button>
+                )}
+              </div>
             </div>
-          </div>
-        </details>
+          </details>
         )}
       </div>
     </Panel>
@@ -233,6 +319,7 @@ function defaultPlanStart(): Date {
 }
 
 export default function TicketDetailsPage() {
+  const { m, t } = useI18n();
   const { id } = useParams<{ id: string }>();
   const ticket = useTicket(id);
   const actions = useTicketActions(id);
@@ -253,7 +340,7 @@ export default function TicketDetailsPage() {
 
   if (ticket.isLoading) return <LoadingBlock />;
   if (ticket.error || !ticket.data) return <ErrorState error={ticket.error} onRetry={() => ticket.refetch()} />;
-  const t = ticket.data;
+  const tk = ticket.data;
 
   const closeDialog = () => {
     setDialog(null);
@@ -275,70 +362,87 @@ export default function TicketDetailsPage() {
           blockRoom: plan.blockRoom,
         });
         toast({
-          title: 'Intervention planifiée',
-          description: plan.blockRoom ? `${t.room.code} bloquée · ${updated.affectedBookings.length} réservation(s) impactée(s) signalée(s)` : undefined,
+          title: t({ fr: 'Intervention planifiée', en: 'Intervention scheduled', ar: 'تمت جدولة التدخل' }),
+          description: plan.blockRoom
+            ? t(
+                {
+                  fr: '{room} bloquée · {count} réservation(s) impactée(s) signalée(s)',
+                  en: '{room} blocked · {count} affected booking(s) notified',
+                  ar: '{room} محجوبة · إشعار {count} من الحجوزات المتأثرة',
+                },
+                { room: tk.room.code, count: updated.affectedBookings.length },
+              )
+            : undefined,
           tone: 'success',
         });
       }
       if (dialog === 'complete') await actions.complete.mutateAsync(text);
       if (dialog === 'accept') {
         await actions.accept.mutateAsync({ note: text || undefined, finalCost: finalCost ? Number(finalCost) : undefined });
-        toast({ title: 'Travaux réceptionnés', description: `${t.room.code} est de nouveau disponible.`, tone: 'success' });
+        toast({
+          title: t({ fr: 'Travaux réceptionnés', en: 'Work accepted', ar: 'تم استلام الأشغال' }),
+          description: t({ fr: '{room} est de nouveau disponible.', en: '{room} is available again.', ar: '{room} متاحة من جديد.' }, { room: tk.room.code }),
+          tone: 'success',
+        });
       }
       if (dialog === 'cancel') await actions.update.mutateAsync({ status: 'cancelled', ...(text ? { cancellationReason: text } : {}) });
       closeDialog();
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorMessage(err, m));
     }
   }
 
   const busy = actions.plan.isPending || actions.complete.isPending || actions.accept.isPending || actions.update.isPending;
-  const openIntervention = t.interventions.find((i) => i.status === 'scheduled' || i.status === 'in_progress');
+  const openIntervention = tk.interventions.find((i) => i.status === 'scheduled' || i.status === 'in_progress');
 
   return (
     <>
       <PageHeader
-        breadcrumbs={[{ label: 'Maintenance', href: '/maintenance' }, { label: t.ticketNumber }]}
-        title={t.title}
+        breadcrumbs={[
+          { label: t({ fr: 'Maintenance', en: 'Maintenance', ar: 'الصيانة' }), href: '/maintenance' },
+          { label: tk.ticketNumber },
+        ]}
+        title={tk.title}
         meta={
           <>
-            <MaintenanceStatusBadge status={t.status} />
-            <UrgencyBadge urgency={t.urgency} />
-            {t.overdue && (
+            <MaintenanceStatusBadge status={tk.status} />
+            <UrgencyBadge urgency={tk.urgency} />
+            {tk.overdue && (
               <Badge tone="danger" dot>
-                Délai dépassé
+                {t({ fr: 'Délai dépassé', en: 'Deadline exceeded', ar: 'تم تجاوز الأجل' })}
               </Badge>
             )}
-            {t.escalationLevel > 0 && (
+            {tk.escalationLevel > 0 && (
               <Badge tone="danger">
-                <Siren className="size-3" aria-hidden /> Escalade niveau {t.escalationLevel}
+                <Siren className="size-3" aria-hidden />{' '}
+                {t({ fr: 'Escalade niveau {level}', en: 'Escalation level {level}', ar: 'مستوى التصعيد {level}' }, { level: tk.escalationLevel })}
               </Badge>
             )}
-            {t.isRecurrent && (
-              <Badge tone="orange">
-                <Repeat className="size-3" aria-hidden /> Panne récurrente
+            {tk.isRecurrent && (
+              <Badge tone="warning">
+                <Repeat className="size-3" aria-hidden /> {t({ fr: 'Panne récurrente', en: 'Recurring fault', ar: 'عطل متكرر' })}
               </Badge>
             )}
-            {t.isBlocking && <Badge tone="warning">Bloquante</Badge>}
+            {tk.isBlocking && <Badge tone="warning">{t({ fr: 'Bloquante', en: 'Blocking', ar: 'حاجز' })}</Badge>}
             <span className="text-xs text-muted">
-              {t.ticketNumber} · {m.category[t.category]} ·{' '}
-              <Link href={`/rooms/${t.room.id}`} className="font-medium text-brand-700 hover:underline">
-                {t.room.code}
+              {tk.ticketNumber} · {m.category[tk.category]} ·{' '}
+              <Link href={`/rooms/${tk.room.id}`} className="font-medium text-brand-700 hover:underline">
+                {tk.room.code}
               </Link>{' '}
-              ({t.room.buildingName})
+              ({tk.room.buildingName})
             </span>
           </>
         }
       />
 
       <div className="mb-6 rounded-lg border border-line bg-surface px-4 py-3 shadow-xs">
-        <TicketStepper status={t.status} />
-        {t.status === 'in_progress' && (
+        <TicketStepper status={tk.status} />
+        {tk.status === 'in_progress' && (
           <div className="mt-3 flex items-center gap-3">
             <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
-              <div className="h-full rounded-full bg-orange-600 transition-all" style={{ width: `${t.progressPercent}%` }} />
+              <div className="h-full rounded-full bg-warning-500 transition-all" style={{ width: `${tk.progressPercent}%` }} />
             </div>
-            <span className="text-xs font-medium tabular text-ink-2">{t.progressPercent} %</span>
+            <span className="text-xs font-medium tabular text-ink-2">{tk.progressPercent} %</span>
           </div>
         )}
       </div>
@@ -346,25 +450,35 @@ export default function TicketDetailsPage() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-6">
           {openIntervention && openIntervention.blocksRoom && (
-            <Alert tone="warning" icon={<TriangleAlert className="size-4" />} title={`${t.room.code} indisponible pendant l’intervention`}>
-              {formatSlot(openIntervention.scheduledStart, openIntervention.scheduledEnd)} — aucune nouvelle réservation n’est acceptée sur cette période.
+            <Alert
+              tone="warning"
+              icon={<TriangleAlert className="size-4" />}
+              title={t({ fr: '{room} indisponible pendant l’intervention', en: '{room} unavailable during the intervention', ar: '{room} غير متاحة أثناء التدخل' }, { room: tk.room.code })}
+            >
+              {formatSlot(openIntervention.scheduledStart, openIntervention.scheduledEnd)} —{' '}
+              {t({
+                fr: 'aucune nouvelle réservation n’est acceptée sur cette période.',
+                en: 'no new booking is accepted during this period.',
+                ar: 'لا تُقبل أي حجز جديد في هذه الفترة.',
+              })}
             </Alert>
           )}
 
-          <Panel title="W3 — Traitement d'une panne">
-            <WorkflowTimeline steps={ticketTimeline(t)} />
+          <Panel title={t({ fr: 'W3 — Traitement d’une panne', en: 'W3 — Fault handling', ar: 'W3 — معالجة عطل' })}>
+            <WorkflowTimeline steps={ticketTimeline(tk, m, t)} />
           </Panel>
 
-          <Panel title="Signalement">
-            <p className="whitespace-pre-line text-sm text-ink">{t.description}</p>
+          <Panel title={t({ fr: 'Signalement', en: 'Report', ar: 'البلاغ' })}>
+            <p className="whitespace-pre-line text-sm text-ink">{tk.description}</p>
             <div className="mt-4 border-t border-line pt-4">
               <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-muted">
-                <Paperclip className="size-3.5" /> Pièces jointes ({t.attachments.length})
+                <Paperclip className="size-3.5" />{' '}
+                {t({ fr: 'Pièces jointes ({count})', en: 'Attachments ({count})', ar: 'المرفقات ({count})' }, { count: tk.attachments.length })}
               </p>
-              <PhotoGallery attachments={t.attachments} />
-              {t.status !== 'accepted' && t.status !== 'cancelled' && (
-                <label className="mt-3 inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-brand-600 hover:underline">
-                  Ajouter des photos
+              <PhotoGallery attachments={tk.attachments} />
+              {tk.status !== 'accepted' && tk.status !== 'cancelled' && (
+                <label className="mt-3 inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-brand-700 hover:underline dark:text-brand-300">
+                  {t({ fr: 'Ajouter des photos', en: 'Add photos', ar: 'إضافة صور' })}
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp,image/heic,application/pdf"
@@ -377,9 +491,13 @@ export default function TicketDetailsPage() {
                       e.target.value = '';
                       try {
                         await actions.upload.mutateAsync(form);
-                        toast({ title: 'Pièce(s) jointe(s) ajoutée(s)', tone: 'success' });
+                        toast({ title: t({ fr: 'Pièce(s) jointe(s) ajoutée(s)', en: 'Attachment(s) added', ar: 'تمت إضافة المرفقات' }), tone: 'success' });
                       } catch (err) {
-                        toast({ title: 'Envoi impossible', description: errorMessage(err), tone: 'error' });
+                        toast({
+                          title: t({ fr: 'Envoi impossible', en: 'Upload failed', ar: 'تعذّر الإرسال' }),
+                          description: errorMessage(err, m),
+                          tone: 'error',
+                        });
                       }
                     }}
                   />
@@ -388,26 +506,32 @@ export default function TicketDetailsPage() {
             </div>
           </Panel>
 
-          {(t.affectedBookings.length > 0 || (openIntervention?.blocksRoom && t.canManage)) && (
+          {(tk.affectedBookings.length > 0 || (openIntervention?.blocksRoom && tk.canManage)) && (
             <Panel
-              title={`Réservations impactées (${t.affectedBookings.length})`}
-              description="Réservations chevauchant la période bloquée. Les demandeurs ont été notifiés avec des salles de remplacement."
+              title={t({ fr: 'Réservations impactées ({count})', en: 'Affected bookings ({count})', ar: 'الحجوزات المتأثرة ({count})' }, { count: tk.affectedBookings.length })}
+              description={t({
+                fr: 'Réservations chevauchant la période bloquée. Les demandeurs ont été notifiés avec des salles de remplacement.',
+                en: 'Bookings overlapping the blocked period. Requesters have been notified with replacement rooms.',
+                ar: 'الحجوزات المتقاطعة مع الفترة المحجوبة. تم إشعار أصحاب الطلبات بقاعات بديلة.',
+              })}
               flush
             >
-              {t.affectedBookings.length ? (
+              {tk.affectedBookings.length ? (
                 <ul className="divide-y divide-line">
-                  {t.affectedBookings.map((item) => (
+                  {tk.affectedBookings.map((item) => (
                     <AffectedBookingItem key={item.booking.id} item={item} onDone={() => ticket.refetch()} />
                   ))}
                 </ul>
               ) : (
-                <p className="px-4 py-6 text-center text-sm text-muted">Aucune réservation ne chevauche l’intervention.</p>
+                <p className="px-4 py-6 text-center text-sm text-muted">
+                  {t({ fr: 'Aucune réservation ne chevauche l’intervention.', en: 'No booking overlaps the intervention.', ar: 'لا يوجد أي حجز يتقاطع مع التدخل.' })}
+                </p>
               )}
             </Panel>
           )}
 
-          <Panel title="Chronologie">
-            <TicketTimeline events={t.events} />
+          <Panel title={t({ fr: 'Chronologie', en: 'Timeline', ar: 'التسلسل الزمني' })}>
+            <TicketTimeline events={tk.events} />
             <form
               className="mt-5 flex gap-2 border-t border-line pt-4"
               onSubmit={async (e) => {
@@ -417,60 +541,106 @@ export default function TicketDetailsPage() {
                   await actions.update.mutateAsync({ comment: comment.trim() });
                   setComment('');
                 } catch (err) {
-                  toast({ title: 'Commentaire non envoyé', description: errorMessage(err), tone: 'error' });
+                  toast({
+                    title: t({ fr: 'Commentaire non envoyé', en: 'Comment not sent', ar: 'لم يُرسل التعليق' }),
+                    description: errorMessage(err, m),
+                    tone: 'error',
+                  });
                 }
               }}
             >
-              <Input value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Ajouter un commentaire…" aria-label="Commentaire" />
+              <Input
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                placeholder={t({ fr: 'Ajouter un commentaire…', en: 'Add a comment…', ar: 'إضافة تعليق…' })}
+                aria-label={t({ fr: 'Commentaire', en: 'Comment', ar: 'تعليق' })}
+              />
               <Button type="submit" disabled={!comment.trim()} loading={actions.update.isPending && !!comment}>
-                Envoyer
+                {t({ fr: 'Envoyer', en: 'Send', ar: 'إرسال' })}
               </Button>
             </form>
           </Panel>
         </div>
 
         <div className="space-y-6">
-          {(t.canSupervise || t.canWork) && <ManagementPanel ticket={t} onDialog={setDialog} />}
-          <Panel title="Informations">
+          {(tk.canSupervise || tk.canWork) && <ManagementPanel ticket={tk} onDialog={setDialog} />}
+          <Panel title={t({ fr: 'Informations', en: 'Information', ar: 'المعلومات' })}>
             <DescriptionList
               className="sm:grid-cols-1"
               items={[
-                { label: 'Signalé par', value: `${fullName(t.reporter)} · ${formatDateTime(t.createdAt)}` },
-                { label: 'Agent assigné', value: t.assignedTo ? fullName(t.assignedTo) : 'Non assigné' },
+                { label: t({ fr: 'Signalé par', en: 'Reported by', ar: 'أبلغ عنه' }), value: `${fullName(tk.reporter)} · ${formatDateTime(tk.createdAt)}` },
                 {
-                  label: 'Délai d’intervention (RG-12)',
+                  label: t({ fr: 'Agent assigné', en: 'Assigned agent', ar: 'الموظف المكلّف' }),
+                  value: tk.assignedTo ? fullName(tk.assignedTo) : t({ fr: 'Non assigné', en: 'Unassigned', ar: 'غير مسند' }),
+                },
+                {
+                  label: t({ fr: 'Délai d’intervention (RG-12)', en: 'Intervention deadline (RG-12)', ar: 'أجل التدخل (RG-12)' }),
                   value: (
-                    <span className={t.overdue ? 'font-medium text-danger-700' : undefined}>
-                      {formatDateTime(t.dueAt)}
-                      {t.overdue ? ' — dépassé' : ''}
+                    <span className={tk.overdue ? 'font-medium text-danger-700' : undefined}>
+                      <span dir="ltr">{formatDateTime(tk.dueAt)}</span>
+                      {tk.overdue ? ` — ${t({ fr: 'dépassé', en: 'exceeded', ar: 'متجاوز' })}` : ''}
                     </span>
                   ),
                 },
-                { label: 'Équipement', value: t.equipmentCode ? m.equipment[t.equipmentCode] : '—' },
-                ...(t.inventoryAsset ? [{ label: 'Bien inventorié', value: `${t.inventoryAsset.inventoryNumber} — ${t.inventoryAsset.designation}` }] : []),
-                ...(t.providerName ? [{ label: 'Prestataire', value: `${t.providerName}${t.providerContact ? ` · ${t.providerContact}` : ''}` }] : []),
-                ...(t.canManage && t.quoteAmount !== null
-                  ? [{ label: 'Devis', value: `${formatMoney(t.quoteAmount)}${t.quoteReference ? ` · ${t.quoteReference}` : ''} — ${t.quoteApproved ? 'validé' : t.quoteApproved === false ? 'refusé' : 'en attente'}` }]
+                { label: t({ fr: 'Équipement', en: 'Equipment', ar: 'التجهيز' }), value: tk.equipmentCode ? m.equipment[tk.equipmentCode] : '—' },
+                ...(tk.inventoryAsset
+                  ? [
+                      {
+                        label: t({ fr: 'Bien inventorié', en: 'Inventoried asset', ar: 'أصل مدرج في الجرد' }),
+                        value: `${tk.inventoryAsset.inventoryNumber} — ${tk.inventoryAsset.designation}`,
+                      },
+                    ]
                   : []),
-                ...(t.resolutionNotes ? [{ label: 'Travaux réalisés', value: t.resolutionNotes }] : []),
-                ...(t.finalCost !== null ? [{ label: 'Coût final', value: formatMoney(t.finalCost) }] : []),
-                ...(t.acceptedAt ? [{ label: 'Réceptionné', value: `${t.acceptedBy ? fullName(t.acceptedBy) : ''} · ${formatDateTime(t.acceptedAt)}` }] : []),
-                ...(t.cancellationReason ? [{ label: 'Motif d’annulation', value: t.cancellationReason }] : []),
+                ...(tk.providerName
+                  ? [
+                      {
+                        label: t({ fr: 'Prestataire', en: 'Provider', ar: 'المزوّد' }),
+                        value: `${tk.providerName}${tk.providerContact ? ` · ${tk.providerContact}` : ''}`,
+                      },
+                    ]
+                  : []),
+                ...(tk.canManage && tk.quoteAmount !== null
+                  ? [
+                      {
+                        label: t({ fr: 'Devis', en: 'Quote', ar: 'عرض سعر' }),
+                        value: `${formatMoney(tk.quoteAmount)}${tk.quoteReference ? ` · ${tk.quoteReference}` : ''} — ${
+                          tk.quoteApproved
+                            ? t({ fr: 'validé', en: 'approved', ar: 'معتمد' })
+                            : tk.quoteApproved === false
+                              ? t({ fr: 'refusé', en: 'refused', ar: 'مرفوض' })
+                              : t({ fr: 'en attente', en: 'pending', ar: 'قيد الانتظار' })
+                        }`,
+                      },
+                    ]
+                  : []),
+                ...(tk.resolutionNotes ? [{ label: t({ fr: 'Travaux réalisés', en: 'Work carried out', ar: 'الأشغال المنجزة' }), value: tk.resolutionNotes }] : []),
+                ...(tk.finalCost !== null ? [{ label: t({ fr: 'Coût final', en: 'Final cost', ar: 'التكلفة النهائية' }), value: formatMoney(tk.finalCost) }] : []),
+                ...(tk.acceptedAt
+                  ? [
+                      {
+                        label: t({ fr: 'Réceptionné', en: 'Accepted', ar: 'تم الاستلام' }),
+                        value: `${tk.acceptedBy ? fullName(tk.acceptedBy) : ''} · ${formatDateTime(tk.acceptedAt)}`,
+                      },
+                    ]
+                  : []),
+                ...(tk.cancellationReason ? [{ label: t({ fr: 'Motif d’annulation', en: 'Cancellation reason', ar: 'سبب الإلغاء' }), value: tk.cancellationReason }] : []),
               ]}
             />
           </Panel>
-          {t.interventions.length > 0 && (
-            <Panel title="Interventions" flush>
+          {tk.interventions.length > 0 && (
+            <Panel title={t({ fr: 'Interventions', en: 'Interventions', ar: 'التدخلات' })} flush>
               <ul className="divide-y divide-line">
-                {t.interventions.map((i) => (
+                {tk.interventions.map((i) => (
                   <li key={i.id} className="px-4 py-3 text-sm">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-medium text-ink">{formatSlot(i.scheduledStart, i.scheduledEnd)}</span>
                       <span className="text-xs text-muted">{m.interventionStatus[i.status]}</span>
                     </div>
                     <p className="mt-0.5 text-xs text-muted">
-                      {[i.technicianName, i.providerName].filter(Boolean).join(' · ') || 'Équipe interne'}
-                      {i.blocksRoom ? ' · salle bloquée' : ' · sans blocage'}
+                      {[i.technicianName, i.providerName].filter(Boolean).join(' · ') || t({ fr: 'Équipe interne', en: 'In-house team', ar: 'الفريق الداخلي' })}
+                      {i.blocksRoom
+                        ? ` ${t({ fr: '· salle bloquée', en: '· room blocked', ar: '· القاعة محجوبة' })}`
+                        : ` ${t({ fr: '· sans blocage', en: '· no blocking', ar: '· دون حجز' })}`}
                     </p>
                     {i.notes && <p className="mt-1 text-xs text-ink-2">{i.notes}</p>}
                   </li>
@@ -487,18 +657,22 @@ export default function TicketDetailsPage() {
         size={dialog === 'plan' ? 'lg' : 'sm'}
         title={
           dialog === 'plan'
-            ? 'Planifier l’intervention'
+            ? t({ fr: 'Planifier l’intervention', en: 'Schedule the intervention', ar: 'جدولة التدخل' })
             : dialog === 'complete'
-              ? 'Travaux terminés'
+              ? t({ fr: 'Travaux terminés', en: 'Work completed', ar: 'اكتملت الأشغال' })
               : dialog === 'accept'
-                ? 'Réceptionner les travaux'
-                : 'Annuler le ticket'
+                ? t({ fr: 'Réceptionner les travaux', en: 'Accept the work', ar: 'استلام الأشغال' })
+                : t({ fr: 'Annuler le ticket', en: 'Cancel the ticket', ar: 'إلغاء التذكرة' })
         }
         description={
           dialog === 'plan'
-            ? 'La salle sera bloquée sur la période : les réservations concernées sont détectées et leurs demandeurs prévenus.'
+            ? t({
+                fr: 'La salle sera bloquée sur la période : les réservations concernées sont détectées et leurs demandeurs prévenus.',
+                en: 'The room will be blocked for the period: affected bookings are detected and their requesters notified.',
+                ar: 'ستُحجز القاعة خلال الفترة: تُحدَّد الحجوزات المتأثرة ويُبلَّغ أصحابها.',
+              })
             : dialog === 'accept'
-              ? `La salle ${t.room.code} redeviendra disponible immédiatement.`
+              ? t({ fr: 'La salle {room} redeviendra disponible immédiatement.', en: 'Room {room} will become available immediately.', ar: 'ستصبح القاعة {room} متاحة فورًا.' }, { room: tk.room.code })
               : undefined
         }
         footer={
@@ -515,35 +689,78 @@ export default function TicketDetailsPage() {
           </>
         }
       >
-        {error && <div className="mb-3"><Alert tone="danger">{error}</Alert></div>}
+        {error && (
+          <div className="mb-3">
+            <Alert tone="danger">{error}</Alert>
+          </div>
+        )}
         {dialog === 'plan' ? (
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Début" required>{(p) => <Input {...p} type="datetime-local" value={plan.start} onChange={(e) => setPlan((v) => ({ ...v, start: e.target.value }))} />}</Field>
-            <Field label="Fin" required>{(p) => <Input {...p} type="datetime-local" value={plan.end} onChange={(e) => setPlan((v) => ({ ...v, end: e.target.value }))} />}</Field>
-            <Field label="Prestataire">{(p) => <Input {...p} value={plan.provider} onChange={(e) => setPlan((v) => ({ ...v, provider: e.target.value }))} placeholder={t.providerName ?? 'Équipe interne'} />}</Field>
-            <Field label="Technicien">{(p) => <Input {...p} value={plan.technician} onChange={(e) => setPlan((v) => ({ ...v, technician: e.target.value }))} />}</Field>
-            <Field label="Notes" className="sm:col-span-2">{(p) => <Textarea {...p} rows={2} value={plan.notes} onChange={(e) => setPlan((v) => ({ ...v, notes: e.target.value }))} />}</Field>
+            <Field label={t({ fr: 'Début', en: 'Start', ar: 'البداية' })} required>
+              {(p) => <Input {...p} dir="ltr" type="datetime-local" value={plan.start} onChange={(e) => setPlan((v) => ({ ...v, start: e.target.value }))} />}
+            </Field>
+            <Field label={t({ fr: 'Fin', en: 'End', ar: 'النهاية' })} required>
+              {(p) => <Input {...p} dir="ltr" type="datetime-local" value={plan.end} onChange={(e) => setPlan((v) => ({ ...v, end: e.target.value }))} />}
+            </Field>
+            <Field label={t({ fr: 'Prestataire', en: 'Provider', ar: 'المزوّد' })}>
+              {(p) => (
+                <Input
+                  {...p}
+                  value={plan.provider}
+                  onChange={(e) => setPlan((v) => ({ ...v, provider: e.target.value }))}
+                  placeholder={tk.providerName ?? t({ fr: 'Équipe interne', en: 'In-house team', ar: 'الفريق الداخلي' })}
+                />
+              )}
+            </Field>
+            <Field label={t({ fr: 'Technicien', en: 'Technician', ar: 'الفني' })}>
+              {(p) => <Input {...p} value={plan.technician} onChange={(e) => setPlan((v) => ({ ...v, technician: e.target.value }))} />}
+            </Field>
+            <Field label={t({ fr: 'Notes', en: 'Notes', ar: 'ملاحظات' })} className="sm:col-span-2">
+              {(p) => <Textarea {...p} rows={2} value={plan.notes} onChange={(e) => setPlan((v) => ({ ...v, notes: e.target.value }))} />}
+            </Field>
             <div className="sm:col-span-2">
               <Checkbox
                 checked={plan.blockRoom}
                 onChange={(blockRoom) => setPlan((v) => ({ ...v, blockRoom }))}
-                label={`Bloquer ${t.room.code} pendant l’intervention`}
-                description="Recommandé dès que les travaux empêchent l’usage de la salle."
+                label={t({ fr: 'Bloquer {room} pendant l’intervention', en: 'Block {room} during the intervention', ar: 'حجب {room} أثناء التدخل' }, { room: tk.room.code })}
+                description={t({
+                  fr: 'Recommandé dès que les travaux empêchent l’usage de la salle.',
+                  en: 'Recommended as soon as the work prevents the use of the room.',
+                  ar: 'يُنصح بذلك ما إن تمنع الأشغال استخدام القاعة.',
+                })}
               />
             </div>
           </div>
         ) : (
           <>
-          {dialog === 'accept' && (
-            <div className="mb-3">
-              <Field label="Coût final (DZD)" hint="Ajouté au coût cumulé de la salle (tableau de bord maintenance).">
-                {(p) => <Input {...p} type="number" min={0} value={finalCost} onChange={(e) => setFinalCost(e.target.value)} placeholder={t.quoteAmount?.toString() ?? ''} />}
-              </Field>
-            </div>
-          )}
-          <Field label={dialog === 'complete' ? 'Travaux réalisés' : dialog === 'cancel' ? 'Motif d’annulation' : 'Observations (facultatif)'} required={dialog === 'complete'}>
-            {(p) => <Textarea {...p} rows={3} value={text} onChange={(e) => setText(e.target.value)} />}
-          </Field>
+            {dialog === 'accept' && (
+              <div className="mb-3">
+                <Field
+                  label={t({ fr: 'Coût final (DZD)', en: 'Final cost (DZD)', ar: 'التكلفة النهائية (دج)' })}
+                  hint={t({
+                    fr: 'Ajouté au coût cumulé de la salle (tableau de bord maintenance).',
+                    en: 'Added to the room’s cumulative cost (maintenance dashboard).',
+                    ar: 'يُضاف إلى التكلفة التراكمية للقاعة (لوحة الصيانة).',
+                  })}
+                >
+                  {(p) => (
+                    <Input {...p} dir="ltr" type="number" min={0} value={finalCost} onChange={(e) => setFinalCost(e.target.value)} placeholder={tk.quoteAmount?.toString() ?? ''} />
+                  )}
+                </Field>
+              </div>
+            )}
+            <Field
+              label={
+                dialog === 'complete'
+                  ? t({ fr: 'Travaux réalisés', en: 'Work carried out', ar: 'الأشغال المنجزة' })
+                  : dialog === 'cancel'
+                    ? t({ fr: 'Motif d’annulation', en: 'Cancellation reason', ar: 'سبب الإلغاء' })
+                    : t({ fr: 'Observations (facultatif)', en: 'Observations (optional)', ar: 'ملاحظات (اختياري)' })
+              }
+              required={dialog === 'complete'}
+            >
+              {(p) => <Textarea {...p} rows={3} value={text} onChange={(e) => setText(e.target.value)} />}
+            </Field>
           </>
         )}
       </Dialog>
@@ -552,44 +769,73 @@ export default function TicketDetailsPage() {
 }
 
 /** W3 timeline: report → manager notified → qualification → planning (bookings warned) → work → acceptance. */
-function ticketTimeline(t: MaintenanceTicket): WorkflowStep[] {
+function ticketTimeline(tk: MaintenanceTicket, m: Messages, t: Translate): WorkflowStep[] {
   const order = ['reported', 'qualified', 'planned', 'in_progress', 'completed', 'accepted'] as const;
   const reached = (status: (typeof order)[number]) =>
-    t.status !== 'cancelled' && order.indexOf(t.status as (typeof order)[number]) >= order.indexOf(status);
+    tk.status !== 'cancelled' && order.indexOf(tk.status as (typeof order)[number]) >= order.indexOf(status);
   const state = (status: (typeof order)[number]): WorkflowStep['state'] =>
-    reached(status) ? 'done' : order[order.indexOf(status) - 1] === t.status ? 'current' : 'upcoming';
-  const escalation = t.escalationLevel === 2 ? 'escalade au doyen / SG (délai doublé)' : t.escalationLevel === 1 ? 'escalade au responsable maintenance' : null;
+    reached(status) ? 'done' : order[order.indexOf(status) - 1] === tk.status ? 'current' : 'upcoming';
+  const escalation =
+    tk.escalationLevel === 2
+      ? t({ fr: 'escalade au doyen / SG (délai doublé)', en: 'escalation to the dean / secretary-general (deadline doubled)', ar: 'تصعيد إلى العميد / الأمين العام (مضاعفة الأجل)' })
+      : tk.escalationLevel === 1
+        ? t({ fr: 'escalade au responsable maintenance', en: 'escalation to the maintenance manager', ar: 'تصعيد إلى مسؤول الصيانة' })
+        : null;
   return [
-    { key: 'reported', label: 'Panne signalée', state: 'done', at: t.createdAt, detail: fullName(t.reporter) },
+    {
+      key: 'reported',
+      label: t({ fr: 'Panne signalée', en: 'Fault reported', ar: 'تم الإبلاغ عن العطل' }),
+      state: 'done',
+      at: tk.createdAt,
+      detail: fullName(tk.reporter),
+    },
     {
       key: 'notified',
-      label: 'Responsable maintenance et gestionnaire prévenus',
+      label: t({
+        fr: 'Responsable maintenance et gestionnaire prévenus',
+        en: 'Maintenance manager and property manager notified',
+        ar: 'تم إشعار مسؤول الصيانة ومدير الممتلكات',
+      }),
       state: 'done',
-      at: t.createdAt,
-      detail: t.isRecurrent ? 'Panne récurrente signalée (RG-13)' : null,
+      at: tk.createdAt,
+      detail: tk.isRecurrent ? t({ fr: 'Panne récurrente signalée (RG-13)', en: 'Recurring fault reported (RG-13)', ar: 'تم الإبلاغ عن عطل متكرر (RG-13)' }) : null,
     },
     {
       key: 'qualified',
-      label: 'Qualification (urgence, bloquante)',
+      label: t({ fr: 'Qualification (urgence, bloquante)', en: 'Qualification (urgency, blocking)', ar: 'التصنيف (الاستعجال، الحجب)' }),
       state: state('qualified'),
-      at: t.qualifiedAt,
-      detail: `${m.urgency[t.urgency]} · délai ${formatDateTime(t.dueAt)}${escalation ? ` · ${escalation}` : ''}`,
+      at: tk.qualifiedAt,
+      detail: t(
+        { fr: '{urgency} · délai {due}{escalation}', en: '{urgency} · deadline {due}{escalation}', ar: '{urgency} · الأجل {due}{escalation}' },
+        { urgency: m.urgency[tk.urgency], due: formatDateTime(tk.dueAt), escalation: escalation ? ` · ${escalation}` : '' },
+      ),
     },
     {
       key: 'planned',
-      label: 'Intervention planifiée, réservations impactées prévenues',
+      label: t({
+        fr: 'Intervention planifiée, réservations impactées prévenues',
+        en: 'Intervention scheduled, affected bookings notified',
+        ar: 'تمت جدولة التدخل وإشعار الحجوزات المتأثرة',
+      }),
       state: state('planned'),
-      at: t.plannedAt,
-      detail: t.affectedBookings.length ? `${t.affectedBookings.length} réservation(s) à reloger` : null,
+      at: tk.plannedAt,
+      detail: tk.affectedBookings.length
+        ? t({ fr: '{count} réservation(s) à reloger', en: '{count} booking(s) to relocate', ar: '{count} حجز بحاجة إلى إعادة توزيع' }, { count: tk.affectedBookings.length })
+        : null,
     },
-    { key: 'in_progress', label: 'Travaux', state: state('in_progress'), at: t.startedAt },
-    { key: 'completed', label: 'Fin des travaux', state: state('completed'), at: t.completedAt },
+    { key: 'in_progress', label: t({ fr: 'Travaux', en: 'Work', ar: 'الأشغال' }), state: state('in_progress'), at: tk.startedAt },
+    { key: 'completed', label: t({ fr: 'Fin des travaux', en: 'Work completed', ar: 'نهاية الأشغال' }), state: state('completed'), at: tk.completedAt },
     {
       key: 'accepted',
-      label: 'Réception et clôture (coût final)',
-      state: t.status === 'cancelled' ? 'upcoming' : state('accepted'),
-      at: t.acceptedAt,
-      detail: t.status === 'cancelled' ? 'Ticket annulé' : t.finalCost !== null ? formatMoney(t.finalCost) : null,
+      label: t({ fr: 'Réception et clôture (coût final)', en: 'Acceptance and closure (final cost)', ar: 'الاستلام والإغلاق (التكلفة النهائية)' }),
+      state: tk.status === 'cancelled' ? 'upcoming' : state('accepted'),
+      at: tk.acceptedAt,
+      detail:
+        tk.status === 'cancelled'
+          ? t({ fr: 'Ticket annulé', en: 'Ticket cancelled', ar: 'تم إلغاء التذكرة' })
+          : tk.finalCost !== null
+            ? formatMoney(tk.finalCost)
+            : null,
     },
   ];
 }

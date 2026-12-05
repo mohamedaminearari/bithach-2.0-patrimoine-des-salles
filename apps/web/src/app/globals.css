@@ -1,56 +1,79 @@
 @import 'tailwindcss';
 
+/* The theme is switched by the `.dark` class on <html>, not by the OS media query alone. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /*
- * R13 design tokens — restrained, light-first palette for an institutional tool.
- * One brand accent (deep university blue), semantic status colours, and a dedicated
- * palette for booking types used consistently in badges and the calendar.
+ * Bithach 2.0 design tokens — a three-colour university identity.
+ *
+ *   Green  → primary identity, positive actions, success, availability
+ *   Orange → pending, attention, intermediate states
+ *   Red    → errors, conflicts, critical warnings, destructive actions
+ *
+ * Neutral surfaces carry the interface; colour is used for accents, badges,
+ * icons and thin borders only. Every token is centralised here so Light and
+ * Dark mode, RTL and Arabic typography stay consistent across components.
  */
 @theme {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-arabic: 'Noto Naskh Arabic', 'Noto Sans Arabic', 'Segoe UI', Tahoma, 'Geeza Pro', Arial, sans-serif;
 
-  --color-canvas: #f5f6f8;
+  /* Main surfaces */
+  --color-canvas: #f7f9f8;
   --color-surface: #ffffff;
-  --color-subtle: #f0f2f5;
-  --color-line: #e2e5ea;
-  --color-line-strong: #cdd2da;
-  --color-ink: #121826;
-  --color-ink-2: #3a4253;
-  --color-muted: #667085;
-  --color-faint: #98a1b0;
+  --color-surface-2: #fbfcfb;
+  --color-subtle: #f1f5f2;
+  --color-line: #e3eae5;
+  --color-line-strong: #cbd8cf;
+  --color-ink: #202923;
+  --color-ink-2: #3e4a43;
+  --color-muted: #66736b;
+  --color-faint: #6b7971;
 
-  --color-brand-50: #eef2fd;
-  --color-brand-100: #dde5fb;
-  --color-brand-200: #bccbf6;
-  --color-brand-500: #3858d6;
-  --color-brand-600: #2c47bd;
-  --color-brand-700: #243a99;
-  --color-brand-900: #16234f;
+  /* Primary brand green */
+  --color-brand-50: #eaf8f0;
+  --color-brand-100: #d3f1e1;
+  --color-brand-200: #a9e4c4;
+  --color-brand-300: #6fd3a0;
+  --color-brand-400: #2fbf74;
+  --color-brand-500: #09b453;
+  --color-brand-600: #087a3a;
+  --color-brand-700: #06612e;
+  --color-brand-800: #054f26;
+  --color-brand-900: #04391b;
+  --color-brand-950: #032715;
 
-  --color-success-50: #e9f7f0;
-  --color-success-600: #0e8a5f;
-  --color-success-700: #0b6e4c;
-  --color-warning-50: #fdf5e4;
-  --color-warning-600: #b26b00;
-  --color-warning-700: #8f5600;
-  --color-danger-50: #fdeeec;
-  --color-danger-600: #c23a2b;
-  --color-danger-700: #9d2e22;
-  --color-violet-50: #f2eefd;
-  --color-violet-600: #6a45d8;
-  --color-violet-700: #5534b3;
-  --color-orange-50: #fff1e7;
-  --color-orange-600: #c55611;
+  /* Positive / available */
+  --color-success-50: #eaf8f0;
+  --color-success-100: #d3f1e1;
+  --color-success-500: #09b453;
+  --color-success-600: #0a8f4a;
+  --color-success-700: #087a3a;
 
-  /* Booking types (calendar & badges) */
-  --color-type-class: #3858d6;
-  --color-type-exam: #c8326b;
-  --color-type-event: #7048e8;
-  --color-type-meeting: #0b8199;
-  --color-type-free: #64748b;
-  --color-type-defense: #7c3aed;
-  --color-type-makeup: #b45309;
-  --color-type-maintenance: #c55611;
+  /* Pending / attention */
+  --color-warning-50: #fff4df;
+  --color-warning-100: #ffe8bf;
+  --color-warning-500: #f59e0b;
+  --color-warning-600: #b86b00;
+  --color-warning-700: #8a5000;
+
+  /* Critical / negative */
+  --color-danger-50: #fdecee;
+  --color-danger-100: #fad7db;
+  --color-danger-500: #dc3545;
+  --color-danger-600: #b42332;
+  --color-danger-700: #921b28;
+
+  /* Booking categories (calendar & badges) — shades of the three identity colours, always paired with a text label. */
+  --color-type-class: #087a3a;
+  --color-type-exam: #b42332;
+  --color-type-event: #b86b00;
+  --color-type-meeting: #66736b;
+  --color-type-free: #8c9a91;
+  --color-type-defense: #06612e;
+  --color-type-makeup: #f59e0b;
+  --color-type-maintenance: #b86b00;
 
   --radius-sm: 4px;
   --radius-md: 6px;
@@ -67,8 +90,8 @@
   --animate-slide-in: slide-in 0.22s ease-out;
 
   @keyframes flash {
-    0% { box-shadow: 0 0 0 3px rgb(56 88 214 / 0.55); }
-    100% { box-shadow: 0 0 0 0 rgb(56 88 214 / 0); }
+    0% { box-shadow: 0 0 0 3px rgb(9 180 83 / 0.45); }
+    100% { box-shadow: 0 0 0 0 rgb(9 180 83 / 0); }
   }
   @keyframes fade-in {
     from { opacity: 0; transform: translateY(2px); }
@@ -78,6 +101,73 @@
     from { opacity: 0; transform: translateX(12px); }
     to { opacity: 1; transform: none; }
   }
+  @keyframes slide-in-rtl {
+    from { opacity: 0; transform: translateX(-12px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+/*
+ * Dark mode — a layered charcoal with a green undertone. Cards and panels sit
+ * above the canvas, borders stay visible, and the palette keeps its meaning:
+ * green remains positive, orange stays cautionary, red stays critical.
+ */
+.dark {
+  --color-canvas: #0e1612;
+  --color-surface: #16211b;
+  --color-surface-2: #1a2620;
+  --color-subtle: #1c2a22;
+  --color-line: #2a3a31;
+  --color-line-strong: #3e5447;
+  --color-ink: #edf4ef;
+  --color-ink-2: #c8d5cc;
+  --color-muted: #9db0a3;
+  --color-faint: #7c9284;
+
+  --color-brand-50: #0f2a1d;
+  --color-brand-100: #143826;
+  --color-brand-200: #1c4b33;
+  /* 300 is used as emphasised brand *text* in dark mode, so it must stay light on the dark tints. */
+  --color-brand-300: #6ee7a8;
+  --color-brand-400: #1e9c58;
+  --color-brand-500: #34d07f;
+  --color-brand-600: #128a4c;
+  --color-brand-700: #1aa55c;
+  --color-brand-800: #0d3f26;
+  --color-brand-900: #0b3822;
+  --color-brand-950: #062115;
+
+  --color-success-50: #0f2a1d;
+  --color-success-100: #143826;
+  --color-success-500: #34d07f;
+  --color-success-600: #2bb96e;
+  --color-success-700: #6ee7a8;
+
+  --color-warning-50: #2e210a;
+  --color-warning-100: #3e2c0d;
+  --color-warning-500: #fbbf24;
+  --color-warning-600: #f59e0b;
+  --color-warning-700: #fcd34d;
+
+  --color-danger-50: #2e1316;
+  --color-danger-100: #3d171b;
+  --color-danger-500: #f87171;
+  --color-danger-600: #ef4444;
+  --color-danger-700: #fca5a5;
+
+  --color-type-class: #34d07f;
+  --color-type-exam: #f87171;
+  --color-type-event: #fbbf24;
+  --color-type-meeting: #9db0a3;
+  --color-type-free: #7c9284;
+  --color-type-defense: #6ee7a8;
+  --color-type-makeup: #fcd34d;
+  --color-type-maintenance: #fbbf24;
+
+  --shadow-xs: 0 1px 1px rgb(0 0 0 / 0.35);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4), 0 1px 1px rgb(0 0 0 / 0.25);
+  --shadow-md: 0 6px 16px -4px rgb(0 0 0 / 0.45), 0 2px 6px -2px rgb(0 0 0 / 0.3);
+  --shadow-lg: 0 22px 48px -16px rgb(0 0 0 / 0.6);
 }
 
 @layer base {
@@ -85,23 +175,67 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
   }
   body {
     background: var(--color-canvas);
     color: var(--color-ink);
     font-feature-settings: 'cv11', 'ss01';
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
   ::selection {
     background: var(--color-brand-100);
+    color: var(--color-ink);
   }
   :focus-visible {
     outline: 2px solid var(--color-brand-500);
     outline-offset: 2px;
   }
   dialog::backdrop {
-    background: rgb(18 24 38 / 0.45);
+    background: rgb(8 16 12 / 0.55);
     backdrop-filter: blur(1px);
   }
+  input,
+  select,
+  textarea {
+    color-scheme: inherit;
+  }
+}
+
+/* ------------------------------------------------------------------------- */
+/* Arabic / RTL                                                              */
+/* ------------------------------------------------------------------------- */
+html[dir='rtl'] body {
+  font-family: var(--font-arabic);
+  line-height: 1.75;
+}
+html[dir='rtl'] :where(h1, h2, h3, h4, h5, h6, p, span, a, button, td, th, label, input, select, textarea, li, dt, dd) {
+  letter-spacing: 0 !important;
+}
+html[dir='rtl'] .tracking-tight,
+html[dir='rtl'] .tracking-wide,
+html[dir='rtl'] .tracking-wider,
+html[dir='rtl'] .tracking-widest {
+  letter-spacing: 0;
+}
+html[dir='rtl'] .animate-slide-in {
+  animation-name: slide-in-rtl;
+}
+/* Keep map canvases LTR: Leaflet tiles and controls are Cartesian, not textual. */
+html[dir='rtl'] .campus-map,
+html[dir='rtl'] .leaflet-container {
+  direction: ltr;
+}
+html[dir='rtl'] .campus-tooltip {
+  direction: rtl;
+  text-align: right;
+}
+/* Directional chevrons follow reading direction; non-directional icons never flip. */
+html[dir='rtl'] .rtl-flip {
+  transform: scaleX(-1);
 }
 
 @layer components {
@@ -112,8 +246,8 @@
   .hatch {
     background-image: repeating-linear-gradient(
       -45deg,
-      rgb(197 86 17 / 0.14) 0 6px,
-      rgb(197 86 17 / 0.05) 6px 12px
+      color-mix(in srgb, var(--color-warning-500) 16%, transparent) 0 6px,
+      color-mix(in srgb, var(--color-warning-500) 6%, transparent) 6px 12px
     );
   }
   .scrollbar-thin {
@@ -141,18 +275,28 @@
 }
 .campus-map .leaflet-control-attribution {
   font-size: 11px;
+  background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+  color: var(--color-muted);
 }
 .campus-map .leaflet-bar a {
   color: var(--color-ink-2);
+  background: var(--color-surface);
+  border-bottom-color: var(--color-line);
 }
 .campus-map .leaflet-tooltip.campus-tooltip {
   padding: 6px 9px;
   border: 1px solid var(--color-line);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-md);
+  background: var(--color-surface);
   color: var(--color-ink);
   font-size: 12px;
   line-height: 1.4;
+}
+.campus-map .leaflet-popup-content-wrapper,
+.campus-map .leaflet-popup-tip {
+  background: var(--color-surface);
+  color: var(--color-ink);
 }
 .campus-map .leaflet-popup-content-wrapper {
   border-radius: var(--radius-lg);
@@ -171,8 +315,22 @@
   height: 42px;
   cursor: pointer;
 }
-.campus-pin[data-kind='amphi'] {
-  --pin-color: var(--color-violet-600);
+.campus-pin[data-kind='amphitheater'] {
+  --pin-color: var(--color-brand-500);
+}
+/* The brighter green needs dark lettering, in both themes. */
+.campus-pin[data-kind='amphitheater'] .campus-pin__body {
+  color: var(--color-brand-950);
+}
+/* Dark pins carry a light fill and dark lettering so the label stays readable. */
+html.dark .campus-pin {
+  --pin-color: var(--color-brand-500);
+}
+html.dark .campus-pin[data-kind='amphitheater'] {
+  --pin-color: var(--color-brand-300);
+}
+html.dark .campus-pin__body {
+  color: var(--color-brand-950);
 }
 .campus-pin__body {
   position: absolute;
@@ -180,7 +338,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 2px solid #fff;
+  border: 2px solid var(--color-surface);
   border-radius: 9px;
   background: var(--pin-color);
   color: #fff;
@@ -195,8 +353,8 @@
   left: 50%;
   width: 11px;
   height: 11px;
-  border-right: 2px solid #fff;
-  border-bottom: 2px solid #fff;
+  border-right: 2px solid var(--color-surface);
+  border-bottom: 2px solid var(--color-surface);
   background: var(--pin-color);
   transform: translateX(-50%) rotate(45deg);
 }
@@ -206,9 +364,9 @@
   right: -4px;
   width: 12px;
   height: 12px;
-  border: 2px solid #fff;
+  border: 2px solid var(--color-surface);
   border-radius: 999px;
-  background: var(--color-orange-600);
+  background: var(--color-warning-500);
 }
 .campus-pin__label {
   position: absolute;
@@ -217,7 +375,7 @@
   padding: 1px 7px;
   border: 1px solid var(--color-line);
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.94);
+  background: color-mix(in srgb, var(--color-surface) 94%, transparent);
   color: var(--color-ink);
   font-size: 12px;
   font-weight: 600;
@@ -262,14 +420,18 @@
   justify-content: center;
   border: 1.5px solid var(--color-line-strong);
   border-radius: 999px;
-  background: #fff;
+  background: var(--color-surface);
   color: var(--color-muted);
   box-shadow: var(--shadow-sm);
   cursor: pointer;
 }
 .campus-landmark[data-kind='amphitheater'] {
-  border-color: var(--color-violet-600);
-  color: var(--color-violet-600);
+  border-color: var(--color-brand-600);
+  color: var(--color-brand-600);
+}
+html.dark .campus-landmark[data-kind='amphitheater'] {
+  border-color: var(--color-brand-500);
+  color: var(--color-brand-500);
 }
 .campus-landmark svg {
   width: 14px;
@@ -284,7 +446,7 @@
   padding: 3px 10px 3px 8px;
   border: 1px solid var(--color-line-strong);
   border-radius: 999px;
-  background: #fff;
+  background: var(--color-surface);
   color: var(--color-ink);
   font-size: 12px;
   font-weight: 600;

@@ -7,6 +7,7 @@ import { ClipboardPlus, ExternalLink, FileText, MapPinned, PenLine, Trash2, Tria
 import { CONDITION_RATINGS, PROPERTY_DOCUMENT_KINDS, type ConditionRating, type PropertyDocumentKind, type PropertyFloor } from '@r13/shared';
 import { documentUrl, useBuildingActions, useCampuses, usePropertyBuilding } from '@/features/property/api';
 import { useCurrentUser } from '@/providers/auth-provider';
+import { useI18n } from '@/providers/i18n-provider';
 import { can } from '@/features/auth/permissions';
 import { OpeningHoursPanel } from '@/components/v2/opening-hours';
 import { ConditionBadge, ContractStateBadge } from '@/components/property/property-ui';
@@ -21,12 +22,12 @@ import { LoadingBlock } from '@/components/ui/spinner';
 import { EmptyState, ErrorState } from '@/components/ui/states';
 import { useToast } from '@/components/ui/toast';
 import { ApiError } from '@/lib/api-client';
-import { m } from '@/lib/i18n';
-import { floorLabel, formatBytes, formatDate } from '@/lib/utils';
+import { floorLabel, formatBytes, formatDate, formatNumber } from '@/lib/utils';
 
 type DialogKind = 'edit' | 'upload' | 'assessment' | { floor: PropertyFloor } | null;
 
 export default function PropertyBuildingPage() {
+  const { m, t } = useI18n();
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const user = useCurrentUser();
@@ -50,7 +51,7 @@ export default function PropertyBuildingPage() {
   const set = (k: string) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const onError = (err: unknown) => {
     if (err instanceof ApiError) setErrors(err.fieldErrors);
-    toast({ title: 'Enregistrement impossible', description: err instanceof Error ? err.message : undefined, tone: 'error' });
+    toast({ title: t({ fr: 'Enregistrement impossible', en: 'Unable to save', ar: 'تعذّر الحفظ' }), description: err instanceof Error ? err.message : undefined, tone: 'error' });
   };
 
   if (detail.isLoading) return <LoadingBlock />;
@@ -69,7 +70,7 @@ export default function PropertyBuildingPage() {
     <>
       <PageHeader
         breadcrumbs={[
-          { label: 'Patrimoine', href: '/property' },
+          { label: t({ fr: 'Patrimoine', en: 'Property', ar: 'الممتلكات' }), href: '/property' },
           ...(b.campus ? [{ label: b.campus.name, href: '/property' }] : []),
           { label: b.code },
         ]}
@@ -77,13 +78,13 @@ export default function PropertyBuildingPage() {
         meta={
           <>
             <Badge>{b.code}</Badge>
-            {b.campus ? <span className="text-xs text-muted">{b.campus.universityName} · {b.campus.name}</span> : <Badge tone="warning">Non rattaché à un campus</Badge>}
+            {b.campus ? <span className="text-xs text-muted">{b.campus.universityName} · {b.campus.name}</span> : <Badge tone="warning">{t({ fr: 'Non rattaché à un campus', en: 'Not attached to a campus', ar: 'غير مرتبط بحرم جامعي' })}</Badge>}
           </>
         }
         actions={
           <>
             <ButtonLink href={`/campus?building=${b.id}`} icon={<MapPinned className="size-4" />}>
-              Sur le plan
+              {t({ fr: 'Sur le plan', en: 'On the map', ar: 'على الخريطة' })}
             </ButtonLink>
             {d.canManage && (
               <>
@@ -101,7 +102,7 @@ export default function PropertyBuildingPage() {
                     })
                   }
                 >
-                  Modifier
+                  {t({ fr: 'Modifier', en: 'Edit', ar: 'تعديل' })}
                 </Button>
                 <Button
                   variant="primary"
@@ -111,7 +112,7 @@ export default function PropertyBuildingPage() {
                     open('assessment', { year: String(year), inspectionDate: new Date().toISOString().slice(0, 10), inspectorName: `${user.firstName} ${user.lastName}`, overallRating: 'good' });
                   }}
                 >
-                  État des lieux
+                  {t({ fr: 'État des lieux', en: 'Condition assessment', ar: 'تقييم الحالة' })}
                 </Button>
               </>
             )}
@@ -121,7 +122,7 @@ export default function PropertyBuildingPage() {
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-4">
-          <h2 className="text-sm font-semibold text-ink">Niveaux et inventaire des salles</h2>
+          <h2 className="text-sm font-semibold text-ink">{t({ fr: 'Niveaux et inventaire des salles', en: 'Floors and room inventory', ar: 'الطوابق وجرد القاعات' })}</h2>
           {d.floors.map((f) => (
             <Panel
               key={f.level}
@@ -131,11 +132,16 @@ export default function PropertyBuildingPage() {
                   {f.label && <span className="text-xs font-normal text-muted">({floorLabel(f.level)})</span>}
                 </span>
               }
-              description={[`${f.rooms.length} salle(s)`, `${f.totalCapacity} places`, f.areaM2 ? `${f.areaM2} m²` : null, f.documentCount ? `${f.documentCount} plan(s)` : null].filter(Boolean).join(' · ')}
+              description={[
+                t({ fr: '{count} salle(s)', en: '{count} room(s)', ar: '{count} قاعة' }, { count: f.rooms.length }),
+                t({ fr: '{count} places', en: '{count} seats', ar: '{count} مقعدًا' }, { count: f.totalCapacity }),
+                f.areaM2 ? t({ fr: '{area} m²', en: '{area} m²', ar: '{area} م²' }, { area: f.areaM2 }) : null,
+                f.documentCount ? t({ fr: '{count} plan(s)', en: '{count} plan(s)', ar: '{count} مخطط' }, { count: f.documentCount }) : null,
+              ].filter(Boolean).join(' · ')}
               actions={
                 d.canManage && (
                   <Button size="sm" variant="ghost" icon={<PenLine className="size-3.5" />} onClick={() => open({ floor: f }, { label: f.label ?? '', areaM2: f.areaM2 ? String(f.areaM2) : '', notes: f.notes ?? '' })}>
-                    Niveau
+                    {t({ fr: 'Niveau', en: 'Floor', ar: 'الطابق' })}
                   </Button>
                 )
               }
@@ -150,13 +156,13 @@ export default function PropertyBuildingPage() {
                         <tr key={r.id} className="hover:bg-subtle/50">
                           <td className="px-4 py-2">
                             <Link href={`/rooms/${r.id}`} className="font-medium text-ink hover:text-brand-700">
-                              {r.code}
+                              <span dir="ltr">{r.code}</span>
                             </Link>
                             <div className="text-xs text-muted">{r.name}</div>
                           </td>
                           <td className="px-4 py-2 text-xs text-ink-2">{m.roomType[r.type]}</td>
                           <td className="px-4 py-2 text-end text-xs text-ink-2 tabular">
-                            {r.capacity} pl.{r.areaM2 ? ` · ${r.areaM2} m²` : ''}
+                            <span dir="ltr">{t({ fr: '{count} pl.', en: '{count} seats', ar: '{count} مقعدًا' }, { count: r.capacity })}{r.areaM2 ? ` · ${r.areaM2} m²` : ''}</span>
                           </td>
                           <td className="hidden px-4 py-2 md:table-cell">
                             <EquipmentIcons codes={r.equipment} />
@@ -164,7 +170,7 @@ export default function PropertyBuildingPage() {
                           <td className="px-4 py-2 text-end">
                             <div className="inline-flex items-center gap-1.5">
                               {r.openTickets > 0 && (
-                                <Badge tone="orange">
+                                <Badge tone="warning">
                                   <Wrench className="size-3" /> {r.openTickets}
                                 </Badge>
                               )}
@@ -177,23 +183,23 @@ export default function PropertyBuildingPage() {
                   </table>
                 </div>
               ) : (
-                <p className="px-4 py-3 text-xs text-muted">Aucune salle répertoriée à ce niveau.</p>
+                <p className="px-4 py-3 text-xs text-muted">{t({ fr: 'Aucune salle répertoriée à ce niveau.', en: 'No room listed on this floor.', ar: 'لا توجد قاعة مسجلة في هذا الطابق.' })}</p>
               )}
             </Panel>
           ))}
         </div>
 
         <div className="space-y-6">
-          <Panel title="Fiche du bâtiment">
+          <Panel title={t({ fr: 'Fiche du bâtiment', en: 'Building record', ar: 'بطاقة المبنى' })}>
             <DescriptionList
               className="grid-cols-2 sm:grid-cols-2"
               items={[
-                { label: 'Propriétaire (RG-01)', value: b.facultyName ?? 'Rectorat — bâtiment central' },
-                { label: 'Niveaux déclarés', value: b.floors },
-                { label: 'Année de construction', value: b.constructionYear ?? '—' },
-                { label: 'Surface brute', value: b.grossAreaM2 ? `${b.grossAreaM2.toLocaleString('fr-FR')} m²` : '—' },
-                { label: 'Salles', value: `${b.roomCount} (${b.totalCapacity} places)` },
-                { label: 'Tickets ouverts', value: d.openTickets ? <Link className="text-brand-700 hover:underline" href="/maintenance">{d.openTickets}</Link> : '0' },
+                { label: t({ fr: 'Propriétaire (RG-01)', en: 'Owner (RG-01)', ar: 'المالك (RG-01)' }), value: b.facultyName ?? t({ fr: 'Rectorat — bâtiment central', en: 'Rectorate — central building', ar: 'رئاسة الجامعة — المبنى المركزي' }) },
+                { label: t({ fr: 'Niveaux déclarés', en: 'Declared floors', ar: 'الطوابق المعلنة' }), value: b.floors },
+                { label: t({ fr: 'Année de construction', en: 'Year of construction', ar: 'سنة البناء' }), value: b.constructionYear ?? '—' },
+                { label: t({ fr: 'Surface brute', en: 'Gross area', ar: 'المساحة الإجمالية' }), value: b.grossAreaM2 ? <span dir="ltr">{formatNumber(b.grossAreaM2)} m²</span> : '—' },
+                { label: t({ fr: 'Salles', en: 'Rooms', ar: 'القاعات' }), value: t({ fr: '{count} ({capacity} places)', en: '{count} ({capacity} seats)', ar: '{count} ({capacity} مقعدًا)' }, { count: b.roomCount, capacity: b.totalCapacity }) },
+                { label: t({ fr: 'Tickets ouverts', en: 'Open tickets', ar: 'التذاكر المفتوحة' }), value: d.openTickets ? <Link className="text-brand-700 hover:underline" href="/maintenance">{d.openTickets}</Link> : '0' },
               ]}
             />
             {b.address && <p className="mt-3 text-xs text-muted">{b.address}</p>}
@@ -204,8 +210,8 @@ export default function PropertyBuildingPage() {
 
           {d.canViewDocuments && (
             <Panel
-              title="Plans et documents"
-              actions={d.canManage && <Button size="sm" icon={<Upload className="size-3.5" />} onClick={() => open('upload', { kind: 'floor_plan', floorLevel: '' })}>Ajouter</Button>}
+              title={t({ fr: 'Plans et documents', en: 'Plans and documents', ar: 'المخططات والوثائق' })}
+              actions={d.canManage && <Button size="sm" icon={<Upload className="size-3.5" />} onClick={() => open('upload', { kind: 'floor_plan', floorLevel: '' })}>{t({ fr: 'Ajouter', en: 'Add', ar: 'إضافة' })}</Button>}
               flush
             >
               {d.documents.length ? (
@@ -223,17 +229,17 @@ export default function PropertyBuildingPage() {
                         </p>
                         {doc.isIllustrative && (
                           <Badge tone="warning" className="mt-1">
-                            <TriangleAlert className="size-3" /> Illustratif — non officiel
+                            <TriangleAlert className="size-3" /> {t({ fr: 'Illustratif — non officiel', en: 'Illustrative — unofficial', ar: 'توضيحي — غير رسمي' })}
                           </Badge>
                         )}
                       </div>
                       {d.canManage && (
                         <button
                           type="button"
-                          aria-label={`Supprimer ${doc.title}`}
-                          className="rounded p-1 text-faint hover:bg-subtle hover:text-danger-600"
+                          aria-label={t({ fr: 'Supprimer {title}', en: 'Delete {title}', ar: 'حذف {title}' }, { title: doc.title })}
+                          className="rounded p-1 text-faint hover:bg-subtle hover:text-danger-700"
                           onClick={() => {
-                            if (window.confirm(`Supprimer « ${doc.title} » ?`)) actions.removeDocument.mutate(doc.id, { onSuccess: () => toast({ title: 'Document supprimé', tone: 'success' }), onError });
+                            if (window.confirm(t({ fr: 'Supprimer « {title} » ?', en: 'Delete “{title}”?', ar: 'هل تريد حذف «{title}»؟' }, { title: doc.title }))) actions.removeDocument.mutate(doc.id, { onSuccess: () => toast({ title: t({ fr: 'Document supprimé', en: 'Document deleted', ar: 'تم حذف الوثيقة' }), tone: 'success' }), onError });
                           }}
                         >
                           <Trash2 className="size-3.5" />
@@ -243,13 +249,13 @@ export default function PropertyBuildingPage() {
                   ))}
                 </ul>
               ) : (
-                <EmptyState title="Aucun plan" description="Plans de bâtiment, plans d’étage et documents techniques." className="py-8" />
+                <EmptyState title={t({ fr: 'Aucun plan', en: 'No plan', ar: 'لا يوجد مخطط' })} description={t({ fr: 'Plans de bâtiment, plans d’étage et documents techniques.', en: 'Building plans, floor plans and technical documents.', ar: 'مخططات المباني ومخططات الطوابق والوثائق التقنية.' })} className="py-8" />
               )}
             </Panel>
           )}
 
           {d.assessments.length > 0 || d.canManage ? (
-            <Panel title="États des lieux annuels" flush>
+            <Panel title={t({ fr: 'États des lieux annuels', en: 'Annual condition assessments', ar: 'تقييمات الحالة السنوية' })} flush>
               {d.assessments.length ? (
                 <ul className="divide-y divide-line">
                   {d.assessments.map((a) => (
@@ -257,10 +263,13 @@ export default function PropertyBuildingPage() {
                       <Link href={`/property/assessments/${a.id}`} className="flex items-center justify-between gap-2 px-4 py-2.5 hover:bg-subtle/60">
                         <div>
                           <p className="text-[13px] font-medium text-ink">
-                            {a.year} {a.status === 'draft' && <span className="text-xs font-normal text-warning-700">· brouillon</span>}
+                            {a.year} {a.status === 'draft' && <span className="text-xs font-normal text-warning-700">{t({ fr: '· brouillon', en: '· draft', ar: '· مسودة' })}</span>}
                           </p>
                           <p className="text-[11px] text-muted">
-                            {a.findingCount} constat(s){a.highRiskFindingCount ? `, dont ${a.highRiskFindingCount} à risque élevé` : ''} · {a.linkedTicketCount} ticket(s)
+                            {t({ fr: '{count} constat(s)', en: '{count} finding(s)', ar: '{count} ملاحظة' }, { count: a.findingCount })}
+                            {a.highRiskFindingCount ? t({ fr: ', dont {count} à risque élevé', en: ', {count} high-risk', ar: '، منها {count} عالية الخطورة' }, { count: a.highRiskFindingCount }) : ''}
+                            {' · '}
+                            {t({ fr: '{count} ticket(s)', en: '{count} ticket(s)', ar: '{count} تذكرة' }, { count: a.linkedTicketCount })}
                           </p>
                         </div>
                         <ConditionBadge rating={a.overallRating} />
@@ -269,13 +278,13 @@ export default function PropertyBuildingPage() {
                   ))}
                 </ul>
               ) : (
-                <EmptyState title="Aucun état des lieux" className="py-8" />
+                <EmptyState title={t({ fr: 'Aucun état des lieux', en: 'No condition assessment', ar: 'لا يوجد تقييم للحالة' })} className="py-8" />
               )}
             </Panel>
           ) : null}
 
           {d.contracts.length > 0 && (
-            <Panel title="Contrats de maintenance" flush>
+            <Panel title={m.nav.contracts} flush>
               <ul className="divide-y divide-line">
                 {d.contracts.map((c) => (
                   <li key={c.id}>
@@ -296,7 +305,7 @@ export default function PropertyBuildingPage() {
         </div>
       </div>
 
-      <Dialog open={dialog === 'edit'} onClose={() => setDialog(null)} title="Modifier le bâtiment" size="md">
+      <Dialog open={dialog === 'edit'} onClose={() => setDialog(null)} title={t({ fr: 'Modifier le bâtiment', en: 'Edit the building', ar: 'تعديل المبنى' })} size="md">
         <form
           className="space-y-3"
           onSubmit={(e) => {
@@ -311,15 +320,15 @@ export default function PropertyBuildingPage() {
                 constructionYear: form.constructionYear ? Number(form.constructionYear) : null,
                 grossAreaM2: form.grossAreaM2 ? Number(form.grossAreaM2) : null,
               },
-              { onSuccess: () => { toast({ title: 'Bâtiment mis à jour', tone: 'success' }); setDialog(null); }, onError },
+              { onSuccess: () => { toast({ title: t({ fr: 'Bâtiment mis à jour', en: 'Building updated', ar: 'تم تحديث المبنى' }), tone: 'success' }); setDialog(null); }, onError },
             );
           }}
         >
-          <Field label="Nom" error={errors.name}>{(p) => <Input {...p} value={form.name ?? ''} onChange={set('name')} />}</Field>
-          <Field label="Campus" error={errors.campusId}>
+          <Field label={t({ fr: 'Nom', en: 'Name', ar: 'الاسم' })} error={errors.name}>{(p) => <Input {...p} value={form.name ?? ''} onChange={set('name')} />}</Field>
+          <Field label={t({ fr: 'Campus', en: 'Campus', ar: 'الحرم الجامعي' })} error={errors.campusId}>
             {(p) => (
               <Select {...p} value={form.campusId ?? ''} onChange={set('campusId')}>
-                <option value="">— Non rattaché —</option>
+                <option value="">{t({ fr: '— Non rattaché —', en: '— Not attached —', ar: '— غير مرتبط —' })}</option>
                 {campuses.data?.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -329,21 +338,21 @@ export default function PropertyBuildingPage() {
             )}
           </Field>
           <div className="grid grid-cols-3 gap-3">
-            <Field label="Niveaux" error={errors.floors}>{(p) => <Input {...p} type="number" min={1} value={form.floors ?? ''} onChange={set('floors')} />}</Field>
-            <Field label="Construction" error={errors.constructionYear}>{(p) => <Input {...p} type="number" min={1800} max={2200} value={form.constructionYear ?? ''} onChange={set('constructionYear')} />}</Field>
-            <Field label="Surface (m²)" error={errors.grossAreaM2}>{(p) => <Input {...p} type="number" min={1} value={form.grossAreaM2 ?? ''} onChange={set('grossAreaM2')} />}</Field>
+            <Field label={t({ fr: 'Niveaux', en: 'Floors', ar: 'الطوابق' })} error={errors.floors}>{(p) => <Input {...p} dir="ltr" type="number" min={1} value={form.floors ?? ''} onChange={set('floors')} />}</Field>
+            <Field label={t({ fr: 'Construction', en: 'Construction', ar: 'البناء' })} error={errors.constructionYear}>{(p) => <Input {...p} dir="ltr" type="number" min={1800} max={2200} value={form.constructionYear ?? ''} onChange={set('constructionYear')} />}</Field>
+            <Field label={t({ fr: 'Surface (m²)', en: 'Area (m²)', ar: 'المساحة (م²)' })} error={errors.grossAreaM2}>{(p) => <Input {...p} dir="ltr" type="number" min={1} value={form.grossAreaM2 ?? ''} onChange={set('grossAreaM2')} />}</Field>
           </div>
-          <Field label="Adresse">{(p) => <Input {...p} value={form.address ?? ''} onChange={set('address')} />}</Field>
-          <Field label="Description">{(p) => <Textarea {...p} rows={3} value={form.description ?? ''} onChange={set('description')} />}</Field>
+          <Field label={t({ fr: 'Adresse', en: 'Address', ar: 'العنوان' })}>{(p) => <Input {...p} value={form.address ?? ''} onChange={set('address')} />}</Field>
+          <Field label={t({ fr: 'Description', en: 'Description', ar: 'الوصف' })}>{(p) => <Textarea {...p} rows={3} value={form.description ?? ''} onChange={set('description')} />}</Field>
           <div className="flex justify-end">
             <Button type="submit" variant="primary" loading={actions.update.isPending}>
-              Enregistrer
+              {t({ fr: 'Enregistrer', en: 'Save', ar: 'حفظ' })}
             </Button>
           </div>
         </form>
       </Dialog>
 
-      <Dialog open={!!dialog && typeof dialog === 'object'} onClose={() => setDialog(null)} title={dialog && typeof dialog === 'object' ? `Niveau — ${floorLabel(dialog.floor.level)}` : ''} size="sm">
+      <Dialog open={!!dialog && typeof dialog === 'object'} onClose={() => setDialog(null)} title={dialog && typeof dialog === 'object' ? t({ fr: 'Niveau — {floor}', en: 'Floor — {floor}', ar: 'الطابق — {floor}' }, { floor: floorLabel(dialog.floor.level) }) : ''} size="sm">
         {dialog && typeof dialog === 'object' && (
           <form
             className="space-y-3"
@@ -351,29 +360,29 @@ export default function PropertyBuildingPage() {
               e.preventDefault();
               actions.updateFloor.mutate(
                 { level: dialog.floor.level, label: form.label || null, areaM2: form.areaM2 ? Number(form.areaM2) : null, notes: form.notes || null },
-                { onSuccess: () => { toast({ title: 'Niveau mis à jour', tone: 'success' }); setDialog(null); }, onError },
+                { onSuccess: () => { toast({ title: t({ fr: 'Niveau mis à jour', en: 'Floor updated', ar: 'تم تحديث الطابق' }), tone: 'success' }); setDialog(null); }, onError },
               );
             }}
           >
-            <Field label="Libellé" hint="ex. « 1er étage — aile nord »">{(p) => <Input {...p} value={form.label ?? ''} onChange={set('label')} />}</Field>
-            <Field label="Surface (m²)">{(p) => <Input {...p} type="number" min={1} value={form.areaM2 ?? ''} onChange={set('areaM2')} />}</Field>
-            <Field label="Notes">{(p) => <Textarea {...p} rows={2} value={form.notes ?? ''} onChange={set('notes')} />}</Field>
+            <Field label={t({ fr: 'Libellé', en: 'Label', ar: 'التسمية' })} hint={t({ fr: 'ex. « 1er étage — aile nord »', en: 'e.g. “1st floor — north wing”', ar: 'مثال: «الطابق الأول — الجناح الشمالي»' })}>{(p) => <Input {...p} value={form.label ?? ''} onChange={set('label')} />}</Field>
+            <Field label={t({ fr: 'Surface (m²)', en: 'Area (m²)', ar: 'المساحة (م²)' })}>{(p) => <Input {...p} dir="ltr" type="number" min={1} value={form.areaM2 ?? ''} onChange={set('areaM2')} />}</Field>
+            <Field label={t({ fr: 'Notes', en: 'Notes', ar: 'ملاحظات' })}>{(p) => <Textarea {...p} rows={2} value={form.notes ?? ''} onChange={set('notes')} />}</Field>
             <div className="flex justify-end">
               <Button type="submit" variant="primary" loading={actions.updateFloor.isPending}>
-                Enregistrer
+                {t({ fr: 'Enregistrer', en: 'Save', ar: 'حفظ' })}
               </Button>
             </div>
           </form>
         )}
       </Dialog>
 
-      <Dialog open={dialog === 'upload'} onClose={() => setDialog(null)} title="Ajouter un plan ou un document" size="md">
+      <Dialog open={dialog === 'upload'} onClose={() => setDialog(null)} title={t({ fr: 'Ajouter un plan ou un document', en: 'Add a plan or document', ar: 'إضافة مخطط أو وثيقة' })} size="md">
         <form
           className="space-y-3"
           onSubmit={(e) => {
             e.preventDefault();
             const file = fileRef.current?.files?.[0];
-            if (!file) return setErrors({ file: 'Fichier requis' });
+            if (!file) return setErrors({ file: t({ fr: 'Fichier requis', en: 'File required', ar: 'الملف مطلوب' }) });
             const fd = new FormData();
             fd.set('title', form.title ?? '');
             fd.set('kind', form.kind ?? 'other');
@@ -381,12 +390,12 @@ export default function PropertyBuildingPage() {
             fd.set('description', form.description ?? '');
             fd.set('isIllustrative', String(illustrative));
             fd.set('file', file);
-            actions.upload.mutate(fd, { onSuccess: () => { toast({ title: 'Document ajouté', tone: 'success' }); setDialog(null); }, onError });
+            actions.upload.mutate(fd, { onSuccess: () => { toast({ title: t({ fr: 'Document ajouté', en: 'Document added', ar: 'تمت إضافة الوثيقة' }), tone: 'success' }); setDialog(null); }, onError });
           }}
         >
-          <Field label="Titre" required error={errors.title}>{(p) => <Input {...p} value={form.title ?? ''} onChange={set('title')} placeholder="Plan du rez-de-chaussée" />}</Field>
+          <Field label={t({ fr: 'Titre', en: 'Title', ar: 'العنوان' })} required error={errors.title}>{(p) => <Input {...p} value={form.title ?? ''} onChange={set('title')} placeholder={t({ fr: 'Plan du rez-de-chaussée', en: 'Ground floor plan', ar: 'مخطط الطابق الأرضي' })} />}</Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Type">
+            <Field label={t({ fr: 'Type', en: 'Type', ar: 'النوع' })}>
               {(p) => (
                 <Select {...p} value={form.kind ?? 'other'} onChange={set('kind')}>
                   {PROPERTY_DOCUMENT_KINDS.map((k) => (
@@ -397,10 +406,10 @@ export default function PropertyBuildingPage() {
                 </Select>
               )}
             </Field>
-            <Field label="Niveau">
+            <Field label={t({ fr: 'Niveau', en: 'Floor', ar: 'الطابق' })}>
               {(p) => (
                 <Select {...p} value={form.floorLevel ?? ''} onChange={set('floorLevel')}>
-                  <option value="">Bâtiment entier</option>
+                  <option value="">{t({ fr: 'Bâtiment entier', en: 'Entire building', ar: 'المبنى بأكمله' })}</option>
                   {d.floors.map((f) => (
                     <option key={f.level} value={f.level}>
                       {f.label ?? floorLabel(f.level)}
@@ -410,25 +419,25 @@ export default function PropertyBuildingPage() {
               )}
             </Field>
           </div>
-          <Field label="Fichier (PDF, PNG, JPEG, WebP — 5 Mo max.)" error={errors.file}>
+          <Field label={t({ fr: 'Fichier (PDF, PNG, JPEG, WebP — 5 Mo max.)', en: 'File (PDF, PNG, JPEG, WebP — 5 MB max.)', ar: 'الملف (PDF، PNG، JPEG، WebP — 5 م.ب كحد أقصى)' })} error={errors.file}>
             {(p) => <input {...p} ref={fileRef} type="file" accept="application/pdf,image/png,image/jpeg,image/webp" className="block w-full text-sm text-ink-2 file:me-3 file:rounded-md file:border file:border-line-strong file:bg-surface file:px-3 file:py-1.5 file:text-sm" />}
           </Field>
-          <Field label="Description">{(p) => <Textarea {...p} rows={2} value={form.description ?? ''} onChange={set('description')} />}</Field>
+          <Field label={t({ fr: 'Description', en: 'Description', ar: 'الوصف' })}>{(p) => <Textarea {...p} rows={2} value={form.description ?? ''} onChange={set('description')} />}</Field>
           <Checkbox
             checked={illustrative}
             onChange={setIllustrative}
-            label="Plan illustratif / non officiel"
-            description="À décocher uniquement pour un plan officiel validé (relevé de géomètre, plan d’architecte)."
+            label={t({ fr: 'Plan illustratif / non officiel', en: 'Illustrative / unofficial plan', ar: 'مخطط توضيحي / غير رسمي' })}
+            description={t({ fr: 'À décocher uniquement pour un plan officiel validé (relevé de géomètre, plan d’architecte).', en: 'Uncheck only for an approved official plan (surveyor’s record, architect’s plan).', ar: 'ألغِ التحديد فقط للمخطط الرسمي المعتمد (محضر مساح، مخطط مهندس معماري).' })}
           />
           <div className="flex justify-end">
             <Button type="submit" variant="primary" loading={actions.upload.isPending} icon={<Upload className="size-4" />}>
-              Téléverser
+              {t({ fr: 'Téléverser', en: 'Upload', ar: 'رفع' })}
             </Button>
           </div>
         </form>
       </Dialog>
 
-      <Dialog open={dialog === 'assessment'} onClose={() => setDialog(null)} title="Nouvel état des lieux annuel" size="md">
+      <Dialog open={dialog === 'assessment'} onClose={() => setDialog(null)} title={t({ fr: 'Nouvel état des lieux annuel', en: 'New annual condition assessment', ar: 'تقييم حالة سنوي جديد' })} size="md">
         <form
           className="space-y-3"
           onSubmit={(e) => {
@@ -440,11 +449,11 @@ export default function PropertyBuildingPage() {
           }}
         >
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Année" error={errors.year}>{(p) => <Input {...p} type="number" value={form.year ?? ''} onChange={set('year')} />}</Field>
-            <Field label="Date d’inspection" error={errors.inspectionDate}>{(p) => <Input {...p} type="date" value={form.inspectionDate ?? ''} onChange={set('inspectionDate')} />}</Field>
+            <Field label={t({ fr: 'Année', en: 'Year', ar: 'السنة' })} error={errors.year}>{(p) => <Input {...p} dir="ltr" type="number" value={form.year ?? ''} onChange={set('year')} />}</Field>
+            <Field label={t({ fr: 'Date d’inspection', en: 'Inspection date', ar: 'تاريخ المعاينة' })} error={errors.inspectionDate}>{(p) => <Input {...p} dir="ltr" type="date" value={form.inspectionDate ?? ''} onChange={set('inspectionDate')} />}</Field>
           </div>
-          <Field label="Inspecteur responsable" error={errors.inspectorName}>{(p) => <Input {...p} value={form.inspectorName ?? ''} onChange={set('inspectorName')} />}</Field>
-          <Field label="État général">
+          <Field label={t({ fr: 'Inspecteur responsable', en: 'Lead inspector', ar: 'المفتش المسؤول' })} error={errors.inspectorName}>{(p) => <Input {...p} value={form.inspectorName ?? ''} onChange={set('inspectorName')} />}</Field>
+          <Field label={t({ fr: 'État général', en: 'Overall condition', ar: 'الحالة العامة' })}>
             {(p) => (
               <Select {...p} value={form.overallRating ?? 'good'} onChange={set('overallRating')}>
                 {CONDITION_RATINGS.map((r) => (
@@ -455,10 +464,10 @@ export default function PropertyBuildingPage() {
               </Select>
             )}
           </Field>
-          <Field label="Synthèse">{(p) => <Textarea {...p} rows={3} value={form.summary ?? ''} onChange={set('summary')} />}</Field>
+          <Field label={t({ fr: 'Synthèse', en: 'Summary', ar: 'الخلاصة' })}>{(p) => <Textarea {...p} rows={3} value={form.summary ?? ''} onChange={set('summary')} />}</Field>
           <div className="flex justify-end">
             <Button type="submit" variant="primary" loading={actions.createAssessment.isPending}>
-              Créer et saisir les constats
+              {t({ fr: 'Créer et saisir les constats', en: 'Create and enter findings', ar: 'إنشاء وإدخال الملاحظات' })}
             </Button>
           </div>
         </form>

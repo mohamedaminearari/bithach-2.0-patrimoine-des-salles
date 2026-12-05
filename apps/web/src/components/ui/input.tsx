@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 
 const control =
   'w-full rounded-md border border-line-strong bg-surface text-sm text-ink placeholder:text-faint shadow-xs ' +
-  'transition-colors focus:border-brand-500 focus:outline-none focus:ring-3 focus:ring-brand-100 ' +
+  'transition-colors focus:border-brand-500 focus:outline-none focus:ring-3 focus:ring-brand-100 dark:focus:ring-brand-500/30 ' +
   'disabled:cursor-not-allowed disabled:bg-subtle disabled:text-muted aria-[invalid=true]:border-danger-600 aria-[invalid=true]:ring-danger-50';
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input(
@@ -67,11 +67,11 @@ export function Field({
     <div className={cn('flex flex-col gap-1.5', className)}>
       <Label htmlFor={id}>
         {label}
-        {required && <span className="ms-0.5 text-danger-600">*</span>}
+        {required && <span className="ms-0.5 text-danger-700">*</span>}
       </Label>
       {children({ id, 'aria-invalid': error ? true : undefined, 'aria-describedby': describedBy })}
       {error ? (
-        <p id={`${id}-error`} className="text-xs text-danger-600">
+        <p id={`${id}-error`} className="text-xs text-danger-700">
           {error}
         </p>
       ) : hint ? (

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { useI18n } from '@/providers/i18n-provider';
 import { cn } from '@/lib/utils';
 
 /**
@@ -26,6 +27,7 @@ export function Dialog({
   size?: 'sm' | 'md' | 'lg';
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const { m } = useI18n();
 
   useEffect(() => {
     const el = ref.current;
@@ -63,7 +65,7 @@ export function Dialog({
               type="button"
               onClick={onClose}
               className="-me-1 rounded-md p-1 text-muted hover:bg-subtle hover:text-ink"
-              aria-label="Fermer"
+              aria-label={m.common.close}
             >
               <X className="size-4" />
             </button>

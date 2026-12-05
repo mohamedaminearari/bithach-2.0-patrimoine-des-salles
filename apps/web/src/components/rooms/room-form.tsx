@@ -3,8 +3,9 @@
 import { useState, type FormEvent } from 'react';
 import { ROOM_STATUSES, ROOM_TYPES, roomCreateSchema, type EquipmentCode, type Room, type RoomStatus, type RoomType } from '@r13/shared';
 import { useBuildings, useDepartments } from '@/features/rooms/api';
+import { useI18n } from '@/providers/i18n-provider';
 import { ApiError } from '@/lib/api-client';
-import { m } from '@/lib/i18n';
+import { localizeIssues } from '@/lib/i18n/validation';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select, Textarea } from '@/components/ui/input';
 import { Alert } from '@/components/ui/states';
@@ -36,6 +37,7 @@ export function RoomForm({
   onSubmit: (values: RoomFormValues) => Promise<unknown>;
   onCancel?: () => void;
 }) {
+  const { m, t } = useI18n();
   const buildings = useBuildings();
   const departments = useDepartments();
   const [v, setV] = useState({
@@ -76,7 +78,7 @@ export function RoomForm({
     };
     const parsed = roomCreateSchema.safeParse(values);
     if (!parsed.success) {
-      setErrors(Object.fromEntries(parsed.error.issues.map((i) => [String(i.path[0]), i.message])));
+      setErrors(localizeIssues(parsed.error.issues, t));
       return;
     }
     setErrors({});
@@ -86,8 +88,12 @@ export function RoomForm({
     } catch (err) {
       if (err instanceof ApiError) {
         setErrors(err.fieldErrors);
-        setFormError(err.code === 'CONFLICT' ? 'Ce code de salle existe déjà.' : err.message);
-      } else setFormError('Enregistrement impossible.');
+        setFormError(
+          err.code === 'CONFLICT'
+            ? t({ fr: 'Ce code de salle existe déjà.', en: 'This room code already exists.', ar: 'رمز القاعة هذا موجود بالفعل.' })
+            : err.message,
+        );
+      } else setFormError(t({ fr: 'Enregistrement impossible.', en: 'Unable to save.', ar: 'تعذّر الحفظ.' }));
     } finally {
       setSaving(false);
     }
@@ -97,16 +103,16 @@ export function RoomForm({
     <form onSubmit={submit} className="space-y-5" noValidate>
       {formError && <Alert tone="danger">{formError}</Alert>}
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Code" error={errors.code} hint="ex. B-207" required>
-          {(p) => <Input {...p} value={v.code} onChange={set('code')} />}
+        <Field label={t({ fr: 'Code', en: 'Code', ar: 'الرمز' })} error={errors.code} hint={t({ fr: 'ex. B-207', en: 'e.g. B-207', ar: 'مثال: B-207' })} required>
+          {(p) => <Input {...p} dir="ltr" value={v.code} onChange={set('code')} />}
         </Field>
-        <Field label="Nom" error={errors.name} required>
+        <Field label={t({ fr: 'Nom', en: 'Name', ar: 'الاسم' })} error={errors.name} required>
           {(p) => <Input {...p} value={v.name} onChange={set('name')} />}
         </Field>
-        <Field label="Bâtiment" error={errors.buildingId} required>
+        <Field label={t({ fr: 'Bâtiment', en: 'Building', ar: 'المبنى' })} error={errors.buildingId} required>
           {(p) => (
             <Select {...p} value={v.buildingId} onChange={set('buildingId')}>
-              <option value="">Choisir…</option>
+              <option value="">{t({ fr: 'Choisir…', en: 'Select…', ar: 'اختر…' })}</option>
               {buildings.data?.map((b) => (
                 <option key={b.id} value={b.id}>
                   {b.name}
@@ -115,24 +121,24 @@ export function RoomForm({
             </Select>
           )}
         </Field>
-        <Field label="Étage" error={errors.floor}>
-          {(p) => <Input {...p} type="number" value={v.floor} onChange={set('floor')} />}
+        <Field label={m.common.floor} error={errors.floor}>
+          {(p) => <Input {...p} type="number" dir="ltr" value={v.floor} onChange={set('floor')} />}
         </Field>
-        <Field label="Type" error={errors.type} required>
+        <Field label={t({ fr: 'Type', en: 'Type', ar: 'النوع' })} error={errors.type} required>
           {(p) => (
             <Select {...p} value={v.type} onChange={set('type')}>
-              {ROOM_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {m.roomType[t]}
+              {ROOM_TYPES.map((rt) => (
+                <option key={rt} value={rt}>
+                  {m.roomType[rt]}
                 </option>
               ))}
             </Select>
           )}
         </Field>
-        <Field label="Département gestionnaire" error={errors.departmentId}>
+        <Field label={t({ fr: 'Département gestionnaire', en: 'Managing department', ar: 'القسم المسيّر' })} error={errors.departmentId}>
           {(p) => (
             <Select {...p} value={v.departmentId} onChange={set('departmentId')}>
-              <option value="">Mutualisée (faculté)</option>
+              <option value="">{t({ fr: 'Mutualisée (faculté)', en: 'Shared (faculty)', ar: 'مشتركة (الكلية)' })}</option>
               {departments.data?.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name}
@@ -141,16 +147,25 @@ export function RoomForm({
             </Select>
           )}
         </Field>
-        <Field label="Capacité" error={errors.capacity} hint="Places assises nominales" required>
-          {(p) => <Input {...p} type="number" min={1} value={v.capacity} onChange={set('capacity')} />}
+        <Field
+          label={t({ fr: 'Capacité', en: 'Capacity', ar: 'السعة' })}
+          error={errors.capacity}
+          hint={t({ fr: 'Places assises nominales', en: 'Nominal seating capacity', ar: 'عدد المقاعد الاسمي' })}
+          required
+        >
+          {(p) => <Input {...p} type="number" min={1} dir="ltr" value={v.capacity} onChange={set('capacity')} />}
         </Field>
-        <Field label="Capacité maximale" error={errors.maxCapacity} hint="Limite de sécurité">
-          {(p) => <Input {...p} type="number" min={1} value={v.maxCapacity} onChange={set('maxCapacity')} />}
+        <Field
+          label={t({ fr: 'Capacité maximale', en: 'Maximum capacity', ar: 'السعة القصوى' })}
+          error={errors.maxCapacity}
+          hint={t({ fr: 'Limite de sécurité', en: 'Safety limit', ar: 'الحد الأمني' })}
+        >
+          {(p) => <Input {...p} type="number" min={1} dir="ltr" value={v.maxCapacity} onChange={set('maxCapacity')} />}
         </Field>
-        <Field label="Surface (m²)" error={errors.areaM2}>
-          {(p) => <Input {...p} type="number" min={1} value={v.areaM2} onChange={set('areaM2')} />}
+        <Field label={t({ fr: 'Surface (m²)', en: 'Area (m²)', ar: 'المساحة (م²)' })} error={errors.areaM2}>
+          {(p) => <Input {...p} type="number" min={1} dir="ltr" value={v.areaM2} onChange={set('areaM2')} />}
         </Field>
-        <Field label="État" error={errors.status}>
+        <Field label={t({ fr: 'État', en: 'Status', ar: 'الحالة' })} error={errors.status}>
           {(p) => (
             <Select {...p} value={v.status} onChange={set('status')}>
               {ROOM_STATUSES.map((s) => (
@@ -163,10 +178,10 @@ export function RoomForm({
         </Field>
       </div>
       <div className="flex flex-col gap-1.5">
-        <span className="text-[13px] font-medium text-ink-2">Équipements</span>
+        <span className="text-[13px] font-medium text-ink-2">{t({ fr: 'Équipements', en: 'Equipment', ar: 'العتاد' })}</span>
         <EquipmentToggleList value={v.equipment} onChange={(equipment) => setV((s) => ({ ...s, equipment }))} />
       </div>
-      <Field label="Description" error={errors.description}>
+      <Field label={t({ fr: 'Description', en: 'Description', ar: 'الوصف' })} error={errors.description}>
         {(p) => <Textarea {...p} value={v.description} onChange={set('description')} />}
       </Field>
       <div className="flex justify-end gap-2">

@@ -1,13 +1,16 @@
+'use client';
+
 import type { SeriesOccurrenceStatus, SeriesPreviewStatus, SeriesSummary } from '@r13/shared';
 import { Badge, type Tone } from '@/components/ui/badge';
-import { m } from '@/lib/i18n';
+import { useI18n } from '@/providers/i18n-provider';
+import type { Messages } from '@/lib/i18n';
 
 export const PREVIEW_TONE: Record<SeriesPreviewStatus, Tone> = {
   available: 'success',
   requires_approval: 'warning',
-  arbitration: 'violet',
+  arbitration: 'warning',
   conflict: 'danger',
-  blocked: 'orange',
+  blocked: 'warning',
   closed: 'neutral',
   past: 'neutral',
   excluded: 'neutral',
@@ -17,12 +20,13 @@ export const OCCURRENCE_TONE: Record<SeriesOccurrenceStatus, Tone> = {
   not_processed: 'neutral',
   confirmed: 'success',
   requested: 'warning',
-  pending_arbitration: 'violet',
+  pending_arbitration: 'warning',
   unresolved: 'danger',
   expired: 'neutral',
 };
 
 export function OccurrenceStatusBadge({ status }: { status: SeriesOccurrenceStatus }) {
+  const { m } = useI18n();
   return (
     <Badge tone={OCCURRENCE_TONE[status]} dot>
       {m.seriesOccurrenceStatus[status]}
@@ -31,18 +35,19 @@ export function OccurrenceStatusBadge({ status }: { status: SeriesOccurrenceStat
 }
 
 /** "Lun., Mer. · 10:00–11:30" */
-export function slotLabel(weekdays: number[], startTime: string, endTime: string): string {
+export function slotLabel(m: Messages, weekdays: number[], startTime: string, endTime: string): string {
   return `${weekdays.map((d) => m.weekdayShort[d]).join(', ')} · ${startTime}–${endTime}`;
 }
 
 /** Proportional bar of occurrence outcomes (confirmed / to approve / arbitration / not booked). */
 export function SummaryBar({ summary, className }: { summary: SeriesSummary; className?: string }) {
+  const { t } = useI18n();
   const parts: { key: keyof SeriesSummary; label: string; color: string }[] = [
-    { key: 'confirmed', label: 'Confirmées', color: 'var(--color-success-600)' },
-    { key: 'requested', label: 'À valider', color: 'var(--color-warning-600)' },
-    { key: 'pendingArbitration', label: 'En arbitrage', color: 'var(--color-violet-600)' },
-    { key: 'unresolved', label: 'Non réservées', color: 'var(--color-danger-600)' },
-    { key: 'expired', label: 'Passées sans réservation', color: 'var(--color-faint)' },
+    { key: 'confirmed', label: t({ fr: 'Confirmées', en: 'Confirmed', ar: 'مؤكدة' }), color: 'var(--color-success-600)' },
+    { key: 'requested', label: t({ fr: 'À valider', en: 'To approve', ar: 'بانتظار الموافقة' }), color: 'var(--color-warning-600)' },
+    { key: 'pendingArbitration', label: t({ fr: 'En arbitrage', en: 'In arbitration', ar: 'قيد التحكيم' }), color: 'var(--color-warning-700)' },
+    { key: 'unresolved', label: t({ fr: 'Non réservées', en: 'Not booked', ar: 'غير محجوزة' }), color: 'var(--color-danger-600)' },
+    { key: 'expired', label: t({ fr: 'Passées sans réservation', en: 'Past without booking', ar: 'ماضية دون حجز' }), color: 'var(--color-faint)' },
   ];
   const total = summary.total || 1;
   return (

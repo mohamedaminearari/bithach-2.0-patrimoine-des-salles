@@ -7,7 +7,8 @@ import { KeyRound } from 'lucide-react';
 import { loginSchema, type UserRole } from '@r13/shared';
 import { useAuth } from '@/providers/auth-provider';
 import { ApiError } from '@/lib/api-client';
-import { m } from '@/lib/i18n';
+import { localizeIssues } from '@/lib/i18n/validation';
+import { useI18n } from '@/providers/i18n-provider';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/input';
 import { Alert } from '@/components/ui/states';
@@ -35,6 +36,7 @@ function safeNext(next: string | null): string {
 
 function LoginForm() {
   const { login, status } = useAuth();
+  const { t, m } = useI18n();
   const router = useRouter();
   const params = useSearchParams();
   const next = safeNext(params.get('next'));
@@ -53,7 +55,7 @@ function LoginForm() {
     setFormError(null);
     const parsed = loginSchema.safeParse({ email, password });
     if (!parsed.success) {
-      setErrors(Object.fromEntries(parsed.error.issues.map((i) => [String(i.path[0]), i.message])));
+      setErrors(localizeIssues(parsed.error.issues, t));
       return;
     }
     setErrors({});
@@ -71,40 +73,48 @@ function LoginForm() {
   return (
     <>
       <div className="mb-8 lg:hidden">
-        <span className="flex size-9 items-center justify-center rounded-md bg-brand-600 text-sm font-bold text-white">R13</span>
+        <span className="flex size-9 items-center justify-center rounded-md bg-brand-600 text-sm font-bold text-white dark:bg-brand-500 dark:text-brand-950">R13</span>
       </div>
-      <h1 className="text-2xl font-semibold tracking-tight">Connexion</h1>
-      <p className="mt-1 text-sm text-muted">Accédez à la gestion des salles avec votre compte universitaire.</p>
+      <h1 className="text-2xl font-semibold tracking-tight">{t({ fr: 'Connexion', en: 'Sign in', ar: 'تسجيل الدخول' })}</h1>
+      <p className="mt-1 text-sm text-muted">
+        {t({
+          fr: 'Accédez à la gestion des salles avec votre compte universitaire.',
+          en: 'Access room management with your university account.',
+          ar: 'ادخل إلى إدارة القاعات بحسابك الجامعي.',
+        })}
+      </p>
 
       <form onSubmit={onSubmit} className="mt-8 space-y-4" noValidate>
         {formError && <Alert tone="danger">{formError}</Alert>}
-        <Field label="Adresse e-mail" error={errors.email} required>
+        <Field label={t({ fr: 'Adresse e-mail', en: 'Email address', ar: 'البريد الإلكتروني' })} error={errors.email} required>
           {(p) => (
-            <Input {...p} type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="prenom.nom@univ.dz" />
+            <Input {...p} type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="prenom.nom@univ.dz" dir="ltr" />
           )}
         </Field>
-        <Field label="Mot de passe" error={errors.password} required>
+        <Field label={t({ fr: 'Mot de passe', en: 'Password', ar: 'كلمة المرور' })} error={errors.password} required>
           {(p) => (
             <Input {...p} type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
           )}
         </Field>
         <Button type="submit" variant="primary" className="w-full" loading={submitting}>
-          Se connecter
+          {t({ fr: 'Se connecter', en: 'Sign in', ar: 'تسجيل الدخول' })}
         </Button>
       </form>
 
       <p className="mt-6 text-center text-sm text-muted">
-        Étudiant·e sans compte ?{' '}
-        <Link href="/register" className="font-medium text-brand-600 hover:text-brand-700">
-          Créer un compte
+        {t({ fr: 'Étudiant·e sans compte ?', en: 'Student without an account?', ar: 'طالب بدون حساب؟' })}{' '}
+        <Link href="/register" className="font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400">
+          {t({ fr: 'Créer un compte', en: 'Create an account', ar: 'إنشاء حساب' })}
         </Link>
       </p>
 
       {DEMO_MODE && (
         <div className="mt-8 rounded-lg border border-line bg-surface p-3">
           <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-ink-2">
-            <KeyRound className="size-3.5" /> Comptes de démonstration
-            <span className="font-normal text-muted">— mot de passe {DEMO_PASSWORD}</span>
+            <KeyRound className="size-3.5" /> {t({ fr: 'Comptes de démonstration', en: 'Demo accounts', ar: 'حسابات تجريبية' })}
+            <span className="font-normal text-muted">
+              — {t({ fr: 'mot de passe', en: 'password', ar: 'كلمة المرور' })} {DEMO_PASSWORD}
+            </span>
           </p>
           <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
             {DEMO_ACCOUNTS.map((a) => (

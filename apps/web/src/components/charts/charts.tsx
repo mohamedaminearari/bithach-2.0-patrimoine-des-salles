@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useRef, useState, type ReactNode } from 'react';
-import { cn } from '@/lib/utils';
+import { getLocaleConfig } from '@/lib/i18n';
+import { cn, getFormattingLocale } from '@/lib/utils';
 
 /**
  * Small, dependency-free charts in the app's design language:
@@ -12,12 +13,19 @@ import { cn } from '@/lib/utils';
  */
 
 export const SERIES = {
-  primary: '#3858d6',
-  secondary: '#0e9f8a',
+  primary: 'var(--color-brand-600)',
+  secondary: 'var(--color-brand-400)',
 } as const;
 
-/** Sequential single-hue ramp (light → dark) for magnitude (heatmaps). */
-const RAMP = ['#f0f2f5', '#dde5fb', '#bccbf6', '#7d95e6', '#3858d6', '#243a99'];
+/** Sequential single-hue ramp (light → dark) for magnitude — follows the theme tokens. */
+const RAMP = [
+  'var(--color-subtle)',
+  'var(--color-brand-100)',
+  'var(--color-brand-200)',
+  'var(--color-brand-300)',
+  'var(--color-brand-500)',
+  'var(--color-brand-800)',
+];
 export function rampColor(rate: number): string {
   if (rate <= 0) return RAMP[0];
   if (rate <= 0.1) return RAMP[1];
@@ -133,7 +141,7 @@ export function ColumnChart({
                       'block w-full max-w-6 rounded-t-[4px] transition-opacity group-hover:opacity-80 group-focus-visible:ring-2 group-focus-visible:ring-brand-500',
                       d.muted && 'opacity-35',
                     )}
-                    style={{ height: h, background: highlightKey === d.key ? '#243a99' : SERIES.primary }}
+                    style={{ height: h, background: highlightKey === d.key ? 'var(--color-brand-800)' : SERIES.primary }}
                   />
                 </button>
               );
@@ -363,7 +371,16 @@ export function StackedColumns({
   );
 }
 
-/** Rate with a fixed decimal and a narrow no-break space before %. */
+const intl = () => getLocaleConfig(getFormattingLocale()).intl;
+
+/** Locale-aware percentage (decimal separator and sign placement follow the language). */
 export const percent = (v: number | null | undefined, digits = 0) =>
-  v === null || v === undefined ? '—' : `${(v * 100).toFixed(digits).replace('.', ',')} %`;
-export const hours = (v: number) => `${v.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} h`;
+  v === null || v === undefined
+    ? '—'
+    : new Intl.NumberFormat(intl(), { style: 'percent', maximumFractionDigits: digits, minimumFractionDigits: digits }).format(v);
+
+/** Locale-aware duration label. */
+export const hours = (v: number) => {
+  const value = new Intl.NumberFormat(intl(), { maximumFractionDigits: 1 }).format(v);
+  return `${value} ${getFormattingLocale() === 'ar' ? 'س' : 'h'}`;
+};

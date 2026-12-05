@@ -17,6 +17,7 @@ import {
 import { useReportFault } from '@/features/maintenance/api';
 import { useBuildings, useRoom, useRooms } from '@/features/rooms/api';
 import { useInventory } from '@/features/v2/api';
+import { useI18n } from '@/providers/i18n-provider';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Field, Input, Select, Textarea } from '@/components/ui/input';
 import { PageHeader } from '@/components/ui/page-header';
@@ -24,7 +25,7 @@ import { Panel } from '@/components/ui/panel';
 import { LoadingBlock } from '@/components/ui/spinner';
 import { Alert, errorMessage } from '@/components/ui/states';
 import { ApiError } from '@/lib/api-client';
-import { m } from '@/lib/i18n';
+import { localizeIssues } from '@/lib/i18n/validation';
 import { cn, formatBytes } from '@/lib/utils';
 
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -36,6 +37,7 @@ const urgencyStyle: Record<MaintenanceUrgency, string> = {
 };
 
 function ReportForm() {
+  const { m, t } = useI18n();
   const params = useSearchParams();
   const report = useReportFault();
   const buildings = useBuildings();
@@ -66,7 +68,15 @@ function ReportForm() {
     if (!list) return;
     const incoming = Array.from(list);
     const rejected = incoming.filter((f) => !(ALLOWED_ATTACHMENT_MIME_TYPES as readonly string[]).includes(f.type) || f.size > MAX_BYTES);
-    if (rejected.length) setFormError(`Fichier(s) ignoré(s) : formats acceptés JPEG, PNG, WebP, HEIC ou PDF, 5 Mo maximum.`);
+    if (rejected.length) {
+      setFormError(
+        t({
+          fr: 'Fichier(s) ignoré(s) : formats acceptés JPEG, PNG, WebP, HEIC ou PDF, 5 Mo maximum.',
+          en: 'File(s) skipped: accepted formats are JPEG, PNG, WebP, HEIC or PDF, 5 MB maximum.',
+          ar: 'تم تجاهل بعض الملفات: الصيغ المقبولة هي JPEG أو PNG أو WebP أو HEIC أو PDF، بحد أقصى 5 م.ب.',
+        }),
+      );
+    }
     setFiles((cur) => [...cur, ...incoming.filter((f) => !rejected.includes(f))].slice(0, MAX_ATTACHMENTS_PER_UPLOAD));
   }
 
@@ -83,7 +93,7 @@ function ReportForm() {
       inventoryAssetId: inventoryAssetId || undefined,
     });
     if (!parsed.success) {
-      setErrors(Object.fromEntries(parsed.error.issues.map((i) => [String(i.path[0]), i.message])));
+      setErrors(localizeIssues(parsed.error.issues, t));
       return;
     }
     setErrors({});
@@ -95,7 +105,7 @@ function ReportForm() {
       window.scrollTo({ top: 0 });
     } catch (err) {
       if (err instanceof ApiError) setErrors(err.fieldErrors);
-      setFormError(errorMessage(err));
+      setFormError(errorMessage(err, m));
     }
   }
 
@@ -106,9 +116,15 @@ function ReportForm() {
           <span className="flex size-12 items-center justify-center rounded-full bg-success-50 text-success-600">
             <CircleCheck className="size-6" />
           </span>
-          <h2 className="mt-4 text-lg font-semibold">Signalement enregistré</h2>
+          <h2 className="mt-4 text-lg font-semibold">{t({ fr: 'Signalement enregistré', en: 'Report recorded', ar: 'تم تسجيل البلاغ' })}</h2>
           <p className="mt-1 text-sm text-muted">
-            Ticket <span className="font-semibold text-ink">{created.ticketNumber}</span> — {created.room.code}. Les agents de maintenance ont été notifiés ; vous suivrez chaque étape ici.
+            {t({ fr: 'Ticket', en: 'Ticket', ar: 'التذكرة' })}{' '}
+            <span className="font-semibold text-ink">{created.ticketNumber}</span> — {created.room.code}.{' '}
+            {t({
+              fr: 'Les agents de maintenance ont été notifiés ; vous suivrez chaque étape ici.',
+              en: 'Maintenance staff have been notified; you can follow every step here.',
+              ar: 'تم إشعار فريق الصيانة، ويمكنك متابعة كل مرحلة هنا.',
+            })}
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-2">
             <Button
@@ -119,10 +135,10 @@ function ReportForm() {
                 setFiles([]);
               }}
             >
-              Nouveau signalement
+              {t({ fr: 'Nouveau signalement', en: 'New report', ar: 'بلاغ جديد' })}
             </Button>
             <ButtonLink href={`/maintenance/${created.id}`} variant="primary">
-              Suivre le ticket
+              {t({ fr: 'Suivre le ticket', en: 'Track the ticket', ar: 'متابعة التذكرة' })}
             </ButtonLink>
           </div>
         </div>
@@ -133,9 +149,9 @@ function ReportForm() {
   return (
     <form onSubmit={submit} className="mx-auto max-w-2xl space-y-5" noValidate>
       {formError && <Alert tone="danger">{formError}</Alert>}
-      <Panel title="Où ?">
+      <Panel title={t({ fr: 'Où ?', en: 'Where?', ar: 'أين؟' })}>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Bâtiment" required>
+          <Field label={t({ fr: 'Bâtiment', en: 'Building', ar: 'المبنى' })} required>
             {(p) => (
               <Select
                 {...p}
@@ -145,7 +161,7 @@ function ReportForm() {
                   setRoomId('');
                 }}
               >
-                <option value="">Choisir…</option>
+                <option value="">{t({ fr: 'Choisir…', en: 'Choose…', ar: 'اختر…' })}</option>
                 {buildings.data?.map((b) => (
                   <option key={b.id} value={b.id}>
                     {b.name}
@@ -154,10 +170,10 @@ function ReportForm() {
               </Select>
             )}
           </Field>
-          <Field label="Salle" required error={errors.roomId}>
+          <Field label={t({ fr: 'Salle', en: 'Room', ar: 'القاعة' })} required error={errors.roomId}>
             {(p) => (
               <Select {...p} value={roomId} onChange={(e) => setRoomId(e.target.value)} disabled={!buildingId}>
-                <option value="">Choisir…</option>
+                <option value="">{t({ fr: 'Choisir…', en: 'Choose…', ar: 'اختر…' })}</option>
                 {rooms.data?.data.map((r) => (
                   <option key={r.id} value={r.id}>
                     {r.code} — {r.name}
@@ -169,10 +185,10 @@ function ReportForm() {
         </div>
       </Panel>
 
-      <Panel title="Quoi ?">
+      <Panel title={t({ fr: 'Quoi ?', en: 'What?', ar: 'ماذا؟' })}>
         <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Catégorie" required>
+            <Field label={t({ fr: 'Catégorie', en: 'Category', ar: 'الفئة' })} required>
               {(p) => (
                 <Select {...p} value={category} onChange={(e) => setCategory(e.target.value as typeof category)}>
                   {MAINTENANCE_CATEGORIES.map((c) => (
@@ -183,10 +199,10 @@ function ReportForm() {
                 </Select>
               )}
             </Field>
-            <Field label="Équipement concerné">
+            <Field label={t({ fr: 'Équipement concerné', en: 'Affected equipment', ar: 'التجهيز المعني' })}>
               {(p) => (
                 <Select {...p} value={equipmentCode} onChange={(e) => setEquipmentCode(e.target.value)}>
-                  <option value="">Aucun en particulier</option>
+                  <option value="">{t({ fr: 'Aucun en particulier', en: 'None in particular', ar: 'لا شيء على وجه الخصوص' })}</option>
                   {EQUIPMENT_CODES.map((c) => (
                     <option key={c} value={c}>
                       {m.equipment[c]}
@@ -195,10 +211,22 @@ function ReportForm() {
                 </Select>
               )}
             </Field>
-            <Field label="Bien inventorié (facultatif)" hint="Numéro d'inventaire commun avec R7 MGx." className="sm:col-span-2">
+            <Field
+              label={t({ fr: 'Bien inventorié (facultatif)', en: 'Inventoried asset (optional)', ar: 'أصل مدرج في الجرد (اختياري)' })}
+              hint={t({
+                fr: "Numéro d'inventaire commun avec R7 MGx.",
+                en: 'Inventory number shared with R7 MGx.',
+                ar: 'رقم الجرد المشترك مع R7 MGx.',
+              })}
+              className="sm:col-span-2"
+            >
               {(p) => (
                 <Select {...p} value={inventoryAssetId} onChange={(e) => setInventoryAssetId(e.target.value)} disabled={!roomId}>
-                  <option value="">{roomId ? 'Aucun bien en particulier' : 'Choisissez d’abord la salle'}</option>
+                  <option value="">
+                    {roomId
+                      ? t({ fr: 'Aucun bien en particulier', en: 'No particular asset', ar: 'لا يوجد أصل محدد' })
+                      : t({ fr: 'Choisissez d’abord la salle', en: 'Choose the room first', ar: 'اختر القاعة أولًا' })}
+                  </option>
                   {roomId &&
                     assets.data?.data.map((a) => (
                       <option key={a.id} value={a.id}>
@@ -210,14 +238,14 @@ function ReportForm() {
             </Field>
           </div>
           <fieldset>
-            <legend className="mb-1.5 text-[13px] font-medium text-ink-2">Urgence</legend>
+            <legend className="mb-1.5 text-[13px] font-medium text-ink-2">{t({ fr: 'Urgence', en: 'Urgency', ar: 'الاستعجال' })}</legend>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {MAINTENANCE_URGENCIES.map((u) => (
                 <label key={u} className="relative">
                   <input type="radio" name="urgency" value={u} checked={urgency === u} onChange={() => setUrgency(u)} className="peer sr-only" />
                   <span
                     className={cn(
-                      'flex h-10 cursor-pointer items-center justify-center rounded-md border border-line-strong bg-surface text-sm font-medium text-ink-2 transition-colors peer-focus-visible:ring-3 peer-focus-visible:ring-brand-100',
+                      'flex h-10 cursor-pointer items-center justify-center rounded-md border border-line-strong bg-surface text-sm font-medium text-ink-2 transition-colors peer-focus-visible:ring-3 peer-focus-visible:ring-brand-100 dark:peer-focus-visible:ring-brand-500/30',
                       urgencyStyle[u],
                     )}
                   >
@@ -227,16 +255,43 @@ function ReportForm() {
               ))}
             </div>
           </fieldset>
-          <Field label="Titre" required error={errors.title}>
-            {(p) => <Input {...p} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="ex. Climatisation en panne" maxLength={160} />}
+          <Field label={t({ fr: 'Titre', en: 'Title', ar: 'العنوان' })} required error={errors.title}>
+            {(p) => (
+              <Input
+                {...p}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder={t({ fr: 'ex. Climatisation en panne', en: 'e.g. Air conditioning out of order', ar: 'مثال: عطل في التكييف' })}
+                maxLength={160}
+              />
+            )}
           </Field>
-          <Field label="Description" required error={errors.description} hint="Ce que vous constatez, depuis quand, impact sur les cours.">
+          <Field
+            label={t({ fr: 'Description', en: 'Description', ar: 'الوصف' })}
+            required
+            error={errors.description}
+            hint={t({
+              fr: 'Ce que vous constatez, depuis quand, impact sur les cours.',
+              en: 'What you observe, since when, and the impact on classes.',
+              ar: 'ما تلاحظه، ومنذ متى، والأثر على الدروس.',
+            })}
+          >
             {(p) => <Textarea {...p} rows={4} value={description} onChange={(e) => setDescription(e.target.value)} />}
           </Field>
         </div>
       </Panel>
 
-      <Panel title="Photos" description={`Jusqu’à ${MAX_ATTACHMENTS_PER_UPLOAD} fichiers (JPEG, PNG, WebP, HEIC, PDF — 5 Mo max.)`}>
+      <Panel
+        title={t({ fr: 'Photos', en: 'Photos', ar: 'الصور' })}
+        description={t(
+          {
+            fr: 'Jusqu’à {count} fichiers (JPEG, PNG, WebP, HEIC, PDF — 5 Mo max.)',
+            en: 'Up to {count} files (JPEG, PNG, WebP, HEIC, PDF — 5 MB max.)',
+            ar: 'حتى {count} ملفات (JPEG أو PNG أو WebP أو HEIC أو PDF — بحد أقصى 5 م.ب)',
+          },
+          { count: MAX_ATTACHMENTS_PER_UPLOAD },
+        )}
+      >
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
           {previews.map((p, i) => (
             <div key={p.url} className="relative aspect-square overflow-hidden rounded-md border border-line bg-subtle">
@@ -249,18 +304,18 @@ function ReportForm() {
               <button
                 type="button"
                 onClick={() => setFiles((cur) => cur.filter((_, j) => j !== i))}
-                className="absolute end-1 top-1 rounded-full bg-ink/60 p-0.5 text-white"
-                aria-label={`Retirer ${p.file.name}`}
+                className="absolute end-1 top-1 rounded-full bg-black/60 p-0.5 text-white"
+                aria-label={t({ fr: 'Retirer {name}', en: 'Remove {name}', ar: 'إزالة {name}' }, { name: p.file.name })}
               >
                 <X className="size-3" />
               </button>
-              <span className="absolute inset-x-0 bottom-0 bg-ink/50 px-1 text-[9px] text-white">{formatBytes(p.file.size)}</span>
+              <span className="absolute inset-x-0 bottom-0 bg-black/50 px-1 text-[9px] text-white">{formatBytes(p.file.size)}</span>
             </div>
           ))}
           {files.length < MAX_ATTACHMENTS_PER_UPLOAD && (
             <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed border-line-strong text-xs text-muted hover:border-brand-500 hover:text-brand-700">
               <Camera className="size-5" />
-              Ajouter
+              {t({ fr: 'Ajouter', en: 'Add', ar: 'إضافة' })}
               <input
                 type="file"
                 accept={ALLOWED_ATTACHMENT_MIME_TYPES.join(',')}
@@ -279,7 +334,7 @@ function ReportForm() {
 
       <div className="sticky bottom-0 -mx-4 border-t border-line bg-canvas/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
         <Button type="submit" variant="primary" className="w-full sm:w-auto" loading={report.isPending}>
-          Envoyer le signalement
+          {t({ fr: 'Envoyer le signalement', en: 'Send the report', ar: 'إرسال البلاغ' })}
         </Button>
       </div>
     </form>
@@ -287,14 +342,25 @@ function ReportForm() {
 }
 
 export default function ReportFaultPage() {
+  const { t } = useI18n();
   return (
     <>
       <PageHeader
-        title="Signaler une panne"
-        breadcrumbs={[{ label: 'Maintenance', href: '/maintenance' }, { label: 'Nouveau signalement' }]}
+        title={t({ fr: 'Signaler une panne', en: 'Report a fault', ar: 'الإبلاغ عن عطل' })}
+        breadcrumbs={[
+          { label: t({ fr: 'Maintenance', en: 'Maintenance', ar: 'الصيانة' }), href: '/maintenance' },
+          { label: t({ fr: 'Nouveau signalement', en: 'New report', ar: 'بلاغ جديد' }) },
+        ]}
         description={
           <>
-            Le service technique est notifié immédiatement. <Link href="/maintenance" className="text-brand-600 hover:underline">Voir mes signalements</Link>
+            {t({
+              fr: 'Le service technique est notifié immédiatement.',
+              en: 'The technical service is notified immediately.',
+              ar: 'يتم إشعار المصلحة التقنية فورًا.',
+            })}{' '}
+            <Link href="/maintenance" className="text-brand-700 hover:underline dark:text-brand-300">
+              {t({ fr: 'Voir mes signalements', en: 'View my reports', ar: 'عرض بلاغاتي' })}
+            </Link>
           </>
         }
       />

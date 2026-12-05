@@ -5,6 +5,7 @@ import { USER_ROLES, type PriorityRule, type UserRole } from '@r13/shared';
 import { useAdminPriorityRules, useUpdatePriorityRules } from '@/hooks/use-admin';
 import { can } from '@/features/auth/permissions';
 import { useCurrentUser } from '@/providers/auth-provider';
+import { useI18n } from '@/providers/i18n-provider';
 import { AdminTabs } from '@/components/layout/admin-tabs';
 import { RequireRole } from '@/components/layout/require-role';
 import { BookingTypeTag } from '@/components/ui/badge';
@@ -16,10 +17,10 @@ import { LoadingBlock } from '@/components/ui/spinner';
 import { Alert, errorMessage, ErrorState } from '@/components/ui/states';
 import { Table, TD, TH, THead, TR } from '@/components/ui/table';
 import { useToast } from '@/components/ui/toast';
-import { m } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 export default function PriorityRulesPage() {
+  const { m, t } = useI18n();
   const me = useCurrentUser();
   const rules = useAdminPriorityRules();
   const save = useUpdatePriorityRules();
@@ -51,17 +52,29 @@ export default function PriorityRulesPage() {
           minNoticeMinutes: r.minNoticeMinutes,
         })),
       });
-      toast({ title: 'Règles de priorité enregistrées', description: 'Appliquées immédiatement aux nouvelles demandes.', tone: 'success' });
+      toast({
+        title: t({ fr: 'Règles de priorité enregistrées', en: 'Priority rules saved', ar: 'تم حفظ قواعد الأولوية' }),
+        description: t({
+          fr: 'Appliquées immédiatement aux nouvelles demandes.',
+          en: 'Applied immediately to new requests.',
+          ar: 'تُطبَّق فورًا على الطلبات الجديدة.',
+        }),
+        tone: 'success',
+      });
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorMessage(err, m));
     }
   }
 
   return (
     <RequireRole allow={can.administrate}>
       <PageHeader
-        title="Règles de priorité"
-        description="Priorité 1 = la plus haute. Une demande strictement plus prioritaire qu’une réservation en place ouvre un arbitrage — elle ne l’écrase jamais."
+        title={t({ fr: 'Règles de priorité', en: 'Priority rules', ar: 'قواعد الأولوية' })}
+        description={t({
+          fr: 'Priorité 1 = la plus haute. Une demande strictement plus prioritaire qu’une réservation en place ouvre un arbitrage — elle ne l’écrase jamais.',
+          en: 'Priority 1 = highest. A request strictly higher in priority than an existing booking opens arbitration — it never overrides it.',
+          ar: 'الأولوية 1 = الأعلى. الطلب ذو أولوية أعلى تمامًا من حجز قائم يفتح تحكيمًا — ولا يلغيه أبدًا.',
+        })}
         actions={
           editable && (
             <>
@@ -76,7 +89,17 @@ export default function PriorityRulesPage() {
         }
       />
       <AdminTabs />
-      {!editable && <div className="mb-4"><Alert tone="info">Consultation seule : seules les instances du rectorat modifient ces règles.</Alert></div>}
+      {!editable && (
+        <div className="mb-4">
+          <Alert tone="info">
+            {t({
+              fr: 'Consultation seule : seules les instances du rectorat modifient ces règles.',
+              en: 'Read-only: only rectorate bodies can change these rules.',
+              ar: 'للاستعلام فقط: لا تعدّل هذه القواعد إلا جهات الرئاسة الجامعية.',
+            })}
+          </Alert>
+        </div>
+      )}
       {error && <div className="mb-4"><Alert tone="danger">{error}</Alert></div>}
       <Panel flush>
         {rules.error ? (
@@ -87,13 +110,13 @@ export default function PriorityRulesPage() {
           <Table>
             <THead>
               <tr>
-                <TH>Type</TH>
-                <TH className="w-24">Priorité</TH>
-                <TH>Validation</TH>
-                <TH>Arbitrage</TH>
-                <TH className="w-28">Durée max. (min)</TH>
-                <TH className="w-28">Préavis (min)</TH>
-                <TH>Profils autorisés</TH>
+                <TH>{t({ fr: 'Type', en: 'Type', ar: 'النوع' })}</TH>
+                <TH className="w-24">{t({ fr: 'Priorité', en: 'Priority', ar: 'الأولوية' })}</TH>
+                <TH>{t({ fr: 'Validation', en: 'Approval', ar: 'الموافقة' })}</TH>
+                <TH>{t({ fr: 'Arbitrage', en: 'Arbitration', ar: 'التحكيم' })}</TH>
+                <TH className="w-28">{t({ fr: 'Durée max. (min)', en: 'Max duration (min)', ar: 'المدة القصوى (دقيقة)' })}</TH>
+                <TH className="w-28">{t({ fr: 'Préavis (min)', en: 'Notice (min)', ar: 'الإشعار المسبق (دقيقة)' })}</TH>
+                <TH>{t({ fr: 'Profils autorisés', en: 'Allowed profiles', ar: 'الملفات المسموح بها' })}</TH>
               </tr>
             </THead>
             <tbody>
@@ -107,19 +130,57 @@ export default function PriorityRulesPage() {
                       <p className="mt-0.5 max-w-56 text-xs text-muted">{r.description}</p>
                     </TD>
                     <TD>
-                      <Input type="number" min={1} max={99} value={r.priority} disabled={!editable} onChange={(e) => patch(i, { priority: Number(e.target.value) })} aria-label={`Priorité ${r.label}`} />
+                      <Input
+                        type="number"
+                        min={1}
+                        max={99}
+                        value={r.priority}
+                        disabled={!editable}
+                        onChange={(e) => patch(i, { priority: Number(e.target.value) })}
+                        aria-label={`${t({ fr: 'Priorité', en: 'Priority', ar: 'الأولوية' })} ${r.label}`}
+                      />
                     </TD>
                     <TD>
-                      <input type="checkbox" className="size-4 accent-brand-600" checked={r.requiresApproval} disabled={!editable} onChange={(e) => patch(i, { requiresApproval: e.target.checked })} aria-label="Validation requise" />
+                      <input
+                        type="checkbox"
+                        className="size-4 accent-brand-600"
+                        checked={r.requiresApproval}
+                        disabled={!editable}
+                        onChange={(e) => patch(i, { requiresApproval: e.target.checked })}
+                        aria-label={t({ fr: 'Validation requise', en: 'Approval required', ar: 'الموافقة مطلوبة' })}
+                      />
                     </TD>
                     <TD>
-                      <input type="checkbox" className="size-4 accent-brand-600" checked={r.canTriggerArbitration} disabled={!editable} onChange={(e) => patch(i, { canTriggerArbitration: e.target.checked })} aria-label="Peut déclencher un arbitrage" />
+                      <input
+                        type="checkbox"
+                        className="size-4 accent-brand-600"
+                        checked={r.canTriggerArbitration}
+                        disabled={!editable}
+                        onChange={(e) => patch(i, { canTriggerArbitration: e.target.checked })}
+                        aria-label={t({ fr: 'Peut déclencher un arbitrage', en: 'Can trigger arbitration', ar: 'يمكنه إطلاق تحكيم' })}
+                      />
                     </TD>
                     <TD>
-                      <Input type="number" min={15} step={15} value={r.maxDurationMinutes} disabled={!editable} onChange={(e) => patch(i, { maxDurationMinutes: Number(e.target.value) })} aria-label="Durée maximale" />
+                      <Input
+                        type="number"
+                        min={15}
+                        step={15}
+                        value={r.maxDurationMinutes}
+                        disabled={!editable}
+                        onChange={(e) => patch(i, { maxDurationMinutes: Number(e.target.value) })}
+                        aria-label={t({ fr: 'Durée maximale', en: 'Maximum duration', ar: 'المدة القصوى' })}
+                      />
                     </TD>
                     <TD>
-                      <Input type="number" min={0} step={15} value={r.minNoticeMinutes} disabled={!editable} onChange={(e) => patch(i, { minNoticeMinutes: Number(e.target.value) })} aria-label="Préavis minimal" />
+                      <Input
+                        type="number"
+                        min={0}
+                        step={15}
+                        value={r.minNoticeMinutes}
+                        disabled={!editable}
+                        onChange={(e) => patch(i, { minNoticeMinutes: Number(e.target.value) })}
+                        aria-label={t({ fr: 'Préavis minimal', en: 'Minimum notice', ar: 'أدنى إشعار مسبق' })}
+                      />
                     </TD>
                     <TD>
                       <div className="flex max-w-md flex-wrap gap-1">

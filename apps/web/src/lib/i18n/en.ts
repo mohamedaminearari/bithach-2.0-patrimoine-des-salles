@@ -56,6 +56,7 @@ export const en: Messages = {
     expandMenu: 'Expand menu',
     quickActions: 'Quick access',
     campusVision: 'Campus Vision',
+    prediction: 'Prediction'
   },
   common: {
     save: 'Save',

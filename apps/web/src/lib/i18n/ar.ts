@@ -56,6 +56,7 @@ export const ar: Messages = {
     expandMenu: 'توسيع القائمة',
     quickActions: 'وصول سريع',
     campusVision: 'Campus Vision',
+    prediction: 'Prediction'
   },
   common: {
     save: 'حفظ',

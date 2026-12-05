@@ -8,6 +8,7 @@ import type {
   BookingUsage,
   EquipmentCode,
   ErrorCode,
+  ExchangeStatus,
   InterventionStatus,
   MaintenanceCategory,
   MaintenanceStatus,
@@ -450,6 +451,25 @@ export interface Notification {
   data: Record<string, unknown>;
   readAt: ISODateString | null;
   createdAt: ISODateString;
+}
+
+// ---------------------------------------------------------------------------
+// Department ↔ faculty exchanges
+// ---------------------------------------------------------------------------
+export interface DepartmentExchange {
+  id: string;
+  departmentId: string;
+  departmentName: string;
+  facultyId: string;
+  facultyName: string;
+  author: { id: string; firstName: string; lastName: string };
+  hasIssue: boolean;
+  description: string | null;
+  response: string | null;
+  status: ExchangeStatus;
+  submittedAt: ISODateString;
+  respondedAt: ISODateString | null;
+  responder: { id: string; firstName: string; lastName: string } | null;
 }
 
 // ---------------------------------------------------------------------------

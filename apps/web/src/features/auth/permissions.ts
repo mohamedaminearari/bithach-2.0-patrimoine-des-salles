@@ -3,6 +3,9 @@ import {
   ASSIGNMENT_VIEWER_ROLES,
   BOOKING_ROLES,
   DASHBOARD_ROLES,
+  DEPARTMENT_EXCHANGE_AUTHOR_ROLES,
+  DEPARTMENT_EXCHANGE_RESPONDER_ROLES,
+  DEPARTMENT_EXCHANGE_VIEWER_ROLES,
   MAINTENANCE_MANAGER_ROLES,
   MAINTENANCE_SUPERVISOR_ROLES,
   MANAGER_ROLES,
@@ -37,6 +40,10 @@ export const can = {
   viewAssessments: (u: AuthUser) => MANAGER_ROLES.includes(u.role),
   /** Coordination workspace shared by department, faculty and rectorate managers. */
   viewTasks: (u: AuthUser) => MANAGER_ROLES.includes(u.role),
+  /** Department ↔ faculty exchange workspace (own department or own faculty). */
+  viewExchanges: (u: AuthUser) => DEPARTMENT_EXCHANGE_VIEWER_ROLES.includes(u.role),
+  submitExchange: (u: AuthUser) => DEPARTMENT_EXCHANGE_AUTHOR_ROLES.includes(u.role),
+  respondToExchange: (u: AuthUser) => DEPARTMENT_EXCHANGE_RESPONDER_ROLES.includes(u.role),
   viewOccupancyAnalytics: (u: AuthUser) => REPORT_VIEWER_ROLES.includes(u.role),
   manageCampuses: (u: AuthUser) => u.role === 'rectorate',
 };

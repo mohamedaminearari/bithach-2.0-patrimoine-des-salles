@@ -51,6 +51,7 @@ export const fr = {
     newBooking: 'Réserver une salle',
     myBookings: 'Mes réservations',
     manageBookings: 'Demandes',
+    departmentExchanges: 'Échanges',
     arbitration: 'Arbitrages',
     calendar: 'Calendrier',
     maintenance: 'Maintenance',

@@ -14,6 +14,7 @@ import { loadRootEnv, runMigrations } from '../migrate';
 import { createRng, DEMO_PASSWORD, type SeedContext } from './context';
 import { seedBuildings } from './buildings.seed';
 import { seedUsers, DEMO_API_KEYS } from './users.seed';
+import { seedExchanges } from './exchanges.seed';
 import { seedRooms } from './rooms.seed';
 import { seedMaintenance } from './maintenance.seed';
 import { seedBookings } from './bookings.seed';
@@ -21,6 +22,7 @@ import { seedPropertyExtras } from './property.seed';
 import { seedCalendar, seedInventory, seedPreviousAssignment, seedTimetableGrids } from './v2.seed';
 
 const BUSINESS_TABLES = [
+  'department_exchanges',
   'inventory_movements',
   'inventory_assets',
   'r2_call_events',
@@ -112,6 +114,7 @@ export async function seedDatabase(
     await client.query('BEGIN');
     await seedBuildings(client, ctx);
     await seedUsers(client, ctx);
+    await seedExchanges(client, ctx);
     await seedRooms(client, ctx);
     await seedCalendar(client, ctx);
     await seedTimetableGrids(client, ctx);

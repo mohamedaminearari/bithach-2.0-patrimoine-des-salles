@@ -4,6 +4,7 @@ import {
   BOOKING_STATUSES,
   BOOKING_TYPES,
   EQUIPMENT_CODES,
+  EXCHANGE_STATUSES,
   MAINTENANCE_CATEGORIES,
   MAINTENANCE_STATUSES,
   MAINTENANCE_URGENCIES,
@@ -530,3 +531,28 @@ export const occupancyReportQuerySchema = z
 export const notificationListQuerySchema = paginationQuerySchema.extend({
   unread: booleanFromQuery.optional(),
 });
+
+// ---------------------------------------------------------------------------
+// Department ↔ faculty exchanges
+// ---------------------------------------------------------------------------
+export const exchangeCreateSchema = z
+  .object({
+    hasIssue: z.boolean(),
+    description: trimmed(1, 2000).optional(),
+  })
+  .refine((d) => !d.hasIssue || (d.description !== undefined && d.description.length > 0), {
+    message: 'La description est requise lorsqu’un point est signalé',
+    path: ['description'],
+  });
+export type ExchangeCreateInput = z.infer<typeof exchangeCreateSchema>;
+
+export const exchangeListQuerySchema = paginationQuerySchema.extend({
+  status: z.enum(EXCHANGE_STATUSES).optional(),
+  q: z.string().trim().max(120).optional(),
+});
+export type ExchangeListQuery = z.infer<typeof exchangeListQuerySchema>;
+
+export const exchangeResponseSchema = z.object({
+  response: trimmed(1, 4000),
+});
+export type ExchangeResponseInput = z.infer<typeof exchangeResponseSchema>;

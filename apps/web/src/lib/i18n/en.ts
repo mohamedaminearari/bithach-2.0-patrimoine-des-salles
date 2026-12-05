@@ -26,6 +26,7 @@ export const en: Messages = {
     newBooking: 'Book a room',
     myBookings: 'My bookings',
     manageBookings: 'Requests',
+    departmentExchanges: 'Exchanges',
     arbitration: 'Arbitration',
     calendar: 'Calendar',
     maintenance: 'Maintenance',

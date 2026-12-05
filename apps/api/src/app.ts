@@ -35,6 +35,7 @@ import { assignmentsRouter } from './modules/assignments/assignments.routes';
 import { inventoryRouter } from './modules/inventory/inventory.routes';
 import { dashboardsRouter, occupancyRouter } from './modules/dashboards/dashboards.routes';
 import { exportsRouter } from './modules/exports/exports.routes';
+import { exchangesRouter } from './modules/exchanges/exchanges.routes';
 
 export function createApp(): Express {
   const app = express();
@@ -108,6 +109,7 @@ export function createApp(): Express {
   api.use('/dashboards', dashboardsRouter);
   api.use('/occupancy', occupancyRouter);
   api.use('/exports', exportsRouter);
+  api.use('/exchanges', exchangesRouter);
 
   const admin = Router();
   admin.use(authenticate);

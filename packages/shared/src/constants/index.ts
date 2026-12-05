@@ -82,6 +82,20 @@ export const DASHBOARD_ROLES: readonly UserRole[] = [
 ];
 
 // ---------------------------------------------------------------------------
+// Department ↔ faculty exchanges
+// ---------------------------------------------------------------------------
+/** Department heads report a point, the faculty head answers. */
+export const EXCHANGE_STATUSES = ['pending', 'answered'] as const;
+export type ExchangeStatus = (typeof EXCHANGE_STATUSES)[number];
+
+/** Roles that can read the exchange workspace (own department or own faculty). */
+export const DEPARTMENT_EXCHANGE_VIEWER_ROLES: readonly UserRole[] = ['department_head', 'faculty_head'];
+/** Roles that can submit a point to the faculty (own department only). */
+export const DEPARTMENT_EXCHANGE_AUTHOR_ROLES: readonly UserRole[] = ['department_head'];
+/** Roles that can answer a submission (own faculty only). */
+export const DEPARTMENT_EXCHANGE_RESPONDER_ROLES: readonly UserRole[] = ['faculty_head'];
+
+// ---------------------------------------------------------------------------
 // Rooms
 // ---------------------------------------------------------------------------
 export const ROOM_TYPES = [
@@ -291,6 +305,8 @@ export const NOTIFICATION_TYPES = [
   'maintenance_recurrent',
   'maintenance_updated',
   'maintenance_reminder',
+  'department_exchange_submitted',
+  'department_exchange_answered',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 

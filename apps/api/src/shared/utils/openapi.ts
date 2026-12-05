@@ -30,6 +30,8 @@ import {
   calendarImportSchema,
   clockAdvanceSchema,
   derogationCreateSchema,
+  exchangeCreateSchema,
+  exchangeResponseSchema,
   externalCancelSchema,
   inventoryCreateSchema,
   inventoryMoveSchema,
@@ -202,6 +204,7 @@ export function buildOpenApiDocument(serverUrl: string) {
       { name: 'Inventaire (RG-15)' },
       { name: 'Tableaux de bord (M9)' },
       { name: 'Éditions (M8)' },
+      { name: 'Échanges département / faculté' },
     ],
     paths: {
       '/auth/login': { post: op('Auth', 'Connexion (refresh token en cookie HttpOnly)', { auth: 'none', body: loginSchema, responses: { 200: 'Session ouverte', 401: 'INVALID_CREDENTIALS', 429: 'RATE_LIMITED' } }) },
@@ -511,6 +514,23 @@ export function buildOpenApiDocument(serverUrl: string) {
       '/exports/inventory': { get: op('Éditions (M8)', 'D-03 — inventaire d’un local ou d’un bâtiment (PDF / CSV)', { query: [...format, { name: 'roomId' }, { name: 'buildingId' }], file: true }) },
       '/exports/occupancy/monthly': { get: op('Éditions (M8)', 'D-04 — rapport mensuel d’occupation (PDF / CSV), dans le périmètre', { query: [...format, { name: 'month', required: true, description: 'AAAA-MM' }, { name: 'buildingId' }, { name: 'facultyId' }], file: true }) },
       '/exports/assignments/{id}': { get: op('Éditions (M8)', 'D-05 — tableau d’attribution du semestre (PDF / CSV)', { params: ['id'], query: format, file: true }) },
+
+      '/exchanges': {
+        get: op('Échanges département / faculté', 'Points transmis par les départements, dans le périmètre du compte', {
+          query: [...pagination, { name: 'status', description: 'pending,answered' }, { name: 'q' }],
+        }),
+        post: op('Échanges département / faculté', 'Transmettre un point à la faculté (chef de département)', {
+          body: exchangeCreateSchema,
+          responses: { 201: 'Point transmis', 400: 'VALIDATION_ERROR', 403: 'FORBIDDEN' },
+        }),
+      },
+      '/exchanges/{id}/response': {
+        patch: op('Échanges département / faculté', 'Répondre à un point (doyen de la faculté)', {
+          params: ['id'],
+          body: exchangeResponseSchema,
+          responses: { 200: 'Réponse enregistrée', 403: 'FORBIDDEN', 404: 'NOT_FOUND' },
+        }),
+      },
 
       '/users/me/dashboard': { get: op('Administration', 'Tableau de bord personnalisé') },
       '/admin/users': { get: op('Administration', 'Utilisateurs', { query: [...pagination, { name: 'q' }, { name: 'role' }] }) },

@@ -26,6 +26,7 @@ export const ar: Messages = {
     newBooking: 'حجز قاعة',
     myBookings: 'حجوزاتي',
     manageBookings: 'الطلبات',
+    departmentExchanges: 'التبادل',
     arbitration: 'التحكيم',
     calendar: 'التقويم',
     maintenance: 'الصيانة',

@@ -37,6 +37,7 @@ export interface Fixture {
 }
 
 const TABLES = [
+  'department_exchanges',
   'inventory_movements', 'inventory_assets', 'r2_call_events', 'email_outbox', 'calendar_derogations',
   'room_assignment_slots', 'room_assignments', 'room_assignment_plans', 'semesters', 'calendar_periods',
   'building_opening_hours', 'department_timetable_slots',

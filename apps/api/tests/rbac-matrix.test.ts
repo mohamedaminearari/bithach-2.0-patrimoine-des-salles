@@ -41,6 +41,8 @@ const MATRIX: Row[] = [
   { label: 'Attribution — consulter', method: 'get', path: () => '/api/v1/assignments/plans', allowed: ['roomManager', 'headInfo', 'dean', 'rector'] },
   { label: 'Attribution — préparer', method: 'post', path: () => '/api/v1/assignments/plans', body: () => ({}), allowed: ['roomManager', 'headInfo', 'dean', 'rector'] },
   { label: 'Attribution — publier (N2 / N3)', method: 'post', path: () => `/api/v1/assignments/plans/${fx.planId}/publish`, body: () => ({}), allowed: ['dean', 'rector'] },
+  { label: 'Échanges — consulter (N1 / N2)', method: 'get', path: () => '/api/v1/exchanges', allowed: ['headInfo', 'dean'] },
+  { label: 'Échanges — transmettre (N1)', method: 'post', path: () => '/api/v1/exchanges', body: () => ({}), allowed: ['headInfo'] },
   { label: 'Tableau de bord — faculté', method: 'get', path: () => `/api/v1/dashboards/faculty?${range()}`, allowed: ['roomManager', 'dean', 'rector'] },
   { label: 'Tableau de bord — département', method: 'get', path: () => `/api/v1/dashboards/department?${range()}&departmentId=${fx.departments.info}`, allowed: ['headInfo', 'dean', 'rector'] },
   { label: 'Tableau de bord — maintenance', method: 'get', path: () => '/api/v1/dashboards/maintenance', allowed: ['maintManager', 'ats', 'dean', 'rector'] },

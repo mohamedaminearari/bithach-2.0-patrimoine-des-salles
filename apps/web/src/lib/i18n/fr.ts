@@ -81,6 +81,7 @@ export const fr = {
     expandMenu: 'Agrandir le menu',
     quickActions: 'Accès rapide',
     campusVision: 'Campus Vision',
+    prediction: 'Prediction',
   },
   common: {
     save: 'Enregistrer',

@@ -122,6 +122,7 @@ export const NAV: NavGroup[] = [
     visible: can.administrate,
   },
   { id: 'vision', labelKey: 'campusVision', icon: Cctv, accent: 'rose', href: '/surveillance', visible: can.viewProperty },
+  { id: 'prediction', labelKey: 'prediction', icon: Cctv, accent: 'rose', href: '/prediction', visible: can.viewProperty },
 ];
 
 /** Tailwind classes per accent — written out in full so the compiler keeps them. */

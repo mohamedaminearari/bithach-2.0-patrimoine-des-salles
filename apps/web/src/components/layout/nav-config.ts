@@ -55,6 +55,7 @@ export interface NavGroup {
 
 export const NAV: NavGroup[] = [
   { id: 'home', labelKey: 'dashboard', icon: LayoutDashboard, accent: 'brand', href: '/dashboard' },
+  { id: 'tasks', labelKey: 'tasks', icon: ClipboardList, accent: 'brand', href: '/tasks', visible: can.viewTasks },
   {
     id: 'bookings',
     labelKey: 'groupBookings',

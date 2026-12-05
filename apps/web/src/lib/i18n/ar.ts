@@ -14,6 +14,7 @@ export const ar: Messages = {
   },
   nav: {
     dashboard: 'الرئيسية',
+    tasks: 'إدارة المهام',
     rooms: 'القاعات',
     campusMap: 'خريطة الحرم',
     property: 'العقار',

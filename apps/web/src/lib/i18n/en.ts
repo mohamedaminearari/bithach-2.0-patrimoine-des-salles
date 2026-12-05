@@ -14,6 +14,7 @@ export const en: Messages = {
   },
   nav: {
     dashboard: 'Home',
+    tasks: 'Task management',
     rooms: 'Rooms',
     campusMap: 'Campus map',
     property: 'Property',

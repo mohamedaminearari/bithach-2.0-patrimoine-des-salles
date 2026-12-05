@@ -35,6 +35,8 @@ export const can = {
   /** Building-level scope: registry metadata, plans, assessments, maintenance contracts and costs. */
   manageProperty: (u: AuthUser) => PROPERTY_MANAGER_ROLES.includes(u.role),
   viewAssessments: (u: AuthUser) => MANAGER_ROLES.includes(u.role),
+  /** Coordination workspace shared by department, faculty and rectorate managers. */
+  viewTasks: (u: AuthUser) => MANAGER_ROLES.includes(u.role),
   viewOccupancyAnalytics: (u: AuthUser) => REPORT_VIEWER_ROLES.includes(u.role),
   manageCampuses: (u: AuthUser) => u.role === 'rectorate',
 };

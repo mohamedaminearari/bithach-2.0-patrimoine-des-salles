@@ -39,6 +39,7 @@ export const fr = {
   },
   nav: {
     dashboard: 'Accueil',
+    tasks: 'Gestion des tâches',
     rooms: 'Salles',
     campusMap: 'Plan du campus',
     property: 'Patrimoine',

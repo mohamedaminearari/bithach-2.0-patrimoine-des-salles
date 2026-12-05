@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.env
+artifacts/*.joblib
+artifacts/*.pt
+artifacts/*.json
+!artifacts/.gitkeep

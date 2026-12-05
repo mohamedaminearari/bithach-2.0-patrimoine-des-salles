@@ -1,0 +1,5 @@
+# Optional deep-learning dependency for LSTM demand forecasting.
+# Only install once sufficient historical booking data has been collected
+# (minimum 180 daily observations / >= 2 academic semesters recommended)
+# and when using a PyTorch-supported Python version (Python 3.11 - 3.13).
+torch>=2.3.0,<3.0.0

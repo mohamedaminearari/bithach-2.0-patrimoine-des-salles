@@ -62,6 +62,21 @@ export function MapLegend({ showLandmarks, onToggleLandmarks }: { showLandmarks:
               {t({ fr: 'Salle(s) en maintenance', en: 'Room(s) under maintenance', ar: 'قاعات قيد الصيانة' })}
             </Row>
             <Row symbol={<Pin tone="building" ring />}>{t({ fr: 'Bâtiment sélectionné', en: 'Selected building', ar: 'المبنى المحدد' })}</Row>
+            <Row
+              symbol={
+                <span className="relative flex size-3.5 items-center justify-center" aria-hidden>
+                  <span className="size-2 rounded-full bg-brand-600 ring-2 ring-surface" />
+                </span>
+              }
+            >
+              {t({ fr: 'Votre position', en: 'Your position', ar: 'موقعك' })}
+            </Row>
+            <Row symbol={<span className="h-1 w-4 rounded-full bg-brand-600" aria-hidden />}>
+              {t({ fr: 'Itinéraire à pied', en: 'Walking route', ar: 'مسار سيرًا على الأقدام' })}
+            </Row>
+            <Row symbol={<span className="w-4 border-t-2 border-dashed border-brand-600" aria-hidden />}>
+              {t({ fr: 'Ligne directe (secours)', en: 'Direct line (fallback)', ar: 'خط مباشر (احتياطي)' })}
+            </Row>
             <Row symbol={<span className="size-3.5 rounded-full border-[1.5px] border-line-strong bg-surface" aria-hidden />}>
               {t({ fr: 'Repère OpenStreetMap', en: 'OpenStreetMap landmark', ar: 'معلم OpenStreetMap' })}
             </Row>

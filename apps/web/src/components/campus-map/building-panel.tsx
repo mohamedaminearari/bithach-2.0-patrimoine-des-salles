@@ -1,11 +1,12 @@
 'use client';
 
-import { ChevronLeft, MapPinOff, TriangleAlert } from 'lucide-react';
+import { ChevronLeft, MapPinOff, Navigation, TriangleAlert } from 'lucide-react';
 import type { Building, Room } from '@r13/shared';
 import { findPlacement } from '@/features/campus-map/campus-data';
 import { ROOM_STATE_TONE, roomState } from '@/features/campus-map/utils';
 import { EquipmentIcons } from '@/components/rooms/equipment';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Segmented } from '@/components/ui/misc';
 import { Skeleton } from '@/components/ui/spinner';
 import { EmptyState, ErrorState } from '@/components/ui/states';
@@ -14,14 +15,20 @@ import type { Translate } from '@/lib/i18n';
 import { cn, floorLabel } from '@/lib/utils';
 import { FloorSchematic, SchematicKey } from './floor-schematic';
 
-function MiniStat({ label, value, tone }: { label: string; value: number | string; tone?: 'success' | 'warning' }) {
+function Stat({ label, value, tone }: { label: string; value: number | string; tone?: 'success' | 'warning' }) {
   return (
-    <div className="rounded-md border border-line bg-surface px-2.5 py-2">
-      <div className="text-[11px] text-muted">{label}</div>
-      <div className={cn('text-lg font-semibold tabular', tone === 'success' ? 'text-success-700' : tone === 'warning' ? 'text-warning-700' : 'text-ink')}>
+    <span className="inline-flex items-baseline gap-1">
+      <span
+        className={cn(
+          'font-semibold tabular text-ink',
+          tone === 'success' && 'text-success-700',
+          tone === 'warning' && 'text-warning-700',
+        )}
+      >
         {value}
-      </div>
-    </div>
+      </span>
+      <span>{label}</span>
+    </span>
   );
 }
 
@@ -54,6 +61,8 @@ export function BuildingPanel({
   onSelectRoom,
   onBack,
   slotValid,
+  onNavigate,
+  navigating,
 }: {
   building: Building;
   rooms: Room[];
@@ -67,6 +76,9 @@ export function BuildingPanel({
   onSelectRoom: (id: string) => void;
   onBack: () => void;
   slotValid: boolean;
+  /** Starts GPS walking navigation to this building (only when it has a placement). */
+  onNavigate?: () => void;
+  navigating?: boolean;
 }) {
   const { m, t } = useI18n();
   const floorShort = (f: number) =>
@@ -107,33 +119,49 @@ export function BuildingPanel({
         placement.accuracy === 'approximate' && (
           <p className="mt-3 flex items-start gap-1.5 rounded-md bg-warning-50 px-2.5 py-2 text-[11px] leading-snug text-warning-700">
             <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
-            {t({ fr: 'Position approximative (démo).', en: 'Approximate position (demo).', ar: 'موقع تقريبي (عرض).' })}
+            {t({ fr: 'Position approximative.', en: 'Approximate position.', ar: 'موقع تقريبي.' })}
           </p>
         )
       ) : (
         <p className="mt-3 flex items-start gap-1.5 rounded-md bg-subtle px-2.5 py-2 text-[11px] leading-snug text-muted">
           <MapPinOff className="mt-px size-3.5 shrink-0" aria-hidden />
-          {t({
-            fr: 'Ce bâtiment n’a pas encore de position sur la carte.',
-            en: 'This building has no position on the map yet.',
-            ar: 'لا يمتلك هذا المبنى موقعًا على الخريطة بعد.',
-          })}
+          {t({ fr: 'Sans position sur la carte.', en: 'Not on the map.', ar: 'خارج الخريطة.' })}
         </p>
       )}
 
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <MiniStat label={t({ fr: 'Salles', en: 'Rooms', ar: 'القاعات' })} value={building.roomCount} />
-        <MiniStat
-          label={slotValid ? t({ fr: 'Libres sur le créneau', en: 'Free in this slot', ar: 'متاحة في هذه الفترة' }) : t({ fr: 'Disponibles', en: 'Available', ar: 'متوفرة' })}
+      {placement && onNavigate && (
+        <Button
+          variant="subtle"
+          size="sm"
+          className="mt-3 w-full"
+          icon={<Navigation className="size-4" />}
+          loading={navigating}
+          onClick={onNavigate}
+        >
+          {t({ fr: 'Itinéraire', en: 'Directions', ar: 'المسار' })}
+        </Button>
+      )}
+
+      <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs text-muted">
+        <Stat label={t({ fr: 'salles', en: 'rooms', ar: 'قاعات' })} value={building.roomCount} />
+        <span aria-hidden className="text-line-strong">·</span>
+        <Stat
+          label={t({ fr: 'libres', en: 'free', ar: 'متاحة' })}
           value={freeCount ?? building.availableRoomCount}
           tone="success"
         />
-        <MiniStat
-          label={t({ fr: 'En maintenance', en: 'Under maintenance', ar: 'قيد الصيانة' })}
-          value={building.maintenanceRoomCount}
-          tone={building.maintenanceRoomCount ? 'warning' : undefined}
-        />
-        <MiniStat label={t({ fr: 'Capacité totale', en: 'Total capacity', ar: 'السعة الإجمالية' })} value={building.totalCapacity} />
+        {building.maintenanceRoomCount > 0 && (
+          <>
+            <span aria-hidden className="text-line-strong">·</span>
+            <Stat
+              label={t({ fr: 'maint.', en: 'maint.', ar: 'صيانة' })}
+              value={building.maintenanceRoomCount}
+              tone="warning"
+            />
+          </>
+        )}
+        <span aria-hidden className="text-line-strong">·</span>
+        <Stat label={t({ fr: 'places', en: 'seats', ar: 'مقعدًا' })} value={building.totalCapacity} />
       </div>
 
       <div className="mt-5">

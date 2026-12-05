@@ -12,7 +12,7 @@ const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 export function buildingIcon(b: MapBuilding, selected: boolean): L.DivIcon {
-  const kind = b.amphitheaterCount > 0 ? 'amphi' : 'building';
+  const kind = b.amphitheaterCount > 0 ? 'amphitheater' : 'building';
   const alert = b.maintenanceRoomCount > 0 ? '<span class="campus-pin__alert" aria-hidden="true"></span>' : '';
   return L.divIcon({
     className: 'campus-marker',
@@ -59,5 +59,20 @@ export function siteIcon(name: string, active: boolean): L.DivIcon {
     iconSize: [0, 0],
     iconAnchor: [0, 0],
     html: `<div class="campus-site" data-active="${active}"><span class="campus-site__dot" aria-hidden="true"></span>${escapeHtml(name)}</div>`,
+  });
+}
+
+/** Live GPS position: a pulsing blue dot (styles in globals.css, "Campus map" section). */
+export function userIcon(): L.DivIcon {
+  return L.divIcon({
+    className: 'campus-marker',
+    iconSize: [18, 18],
+    iconAnchor: [9, 9],
+    tooltipAnchor: [0, -12],
+    html:
+      '<div class="campus-user">' +
+      '<span class="campus-user__pulse" aria-hidden="true"></span>' +
+      '<span class="campus-user__dot" aria-hidden="true"></span>' +
+      '</div>',
   });
 }

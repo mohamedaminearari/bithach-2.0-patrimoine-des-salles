@@ -9,15 +9,19 @@ import {
   CAMPUS_SITES,
   DEFAULT_SITE_ID,
   UNIVERSITY_NAME,
+  findPlacement,
   findSite,
   type CampusSiteId,
 } from '@/features/campus-map/campus-data';
-import { buildingFloors, shortBuildingName, toMapBuildings, type Slot } from '@/features/campus-map/utils';
+import { directRoute, fetchWalkingRoute, googleMapsWalkingUrl, type WalkingRoute } from '@/features/campus-map/routing';
+import { useGeolocation, type GeoPosition } from '@/features/campus-map/use-geolocation';
+import { buildingFloors, shortBuildingName, toMapBuildings, type MapBuilding, type Slot } from '@/features/campus-map/utils';
 import { BuildingPanel } from '@/components/campus-map/building-panel';
 import { CampusMapView, type MapFocus } from '@/components/campus-map/campus-map-view';
 import { CampusOverview } from '@/components/campus-map/campus-overview';
 import { FloorSchematic } from '@/components/campus-map/floor-schematic';
 import { MapLegend } from '@/components/campus-map/map-legend';
+import { MapNavigationBar } from '@/components/campus-map/map-navigation-bar';
 import { RoomPanel } from '@/components/campus-map/room-panel';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/input';
@@ -71,6 +75,15 @@ function CampusExplorer() {
   }, [amphitheaters.data]);
   const { placed, unplaced } = useMemo(() => toMapBuildings(buildings.data ?? [], amphiCounts), [buildings.data, amphiCounts]);
 
+  // Searchable destinations: name/code from the directory, routability from the map placements.
+  const destinationOptions = useMemo(() => {
+    const placedById = new Map(placed.map((b) => [b.id, b]));
+    return (buildings.data ?? []).map((b) => {
+      const mapped = placedById.get(b.id);
+      return { id: b.id, code: b.code, name: b.name, routable: !!mapped };
+    });
+  }, [buildings.data, placed]);
+
   // A `?room=` deep link without `?building=` resolves its building from the room record.
   const linkedRoom = useRoom(roomParam && !buildingParam ? roomParam : undefined);
   const selectedBuildingId = buildingParam ?? linkedRoom.data?.buildingId ?? null;
@@ -114,9 +127,22 @@ function CampusExplorer() {
   const onTileError = useCallback(() => setTileError(true), []);
   const onTileLoad = useCallback(() => setTileError(false), []);
 
+  // ---- GPS walking navigation (client-only; the watch starts only on user action)
+  const { status: geoStatus, position: geoPosition, start: startGps, stop: stopGpsWatch } = useGeolocation();
+  const [navActive, setNavActive] = useState(false);
+  const [route, setRoute] = useState<WalkingRoute | null>(null);
+  const [routeLoading, setRouteLoading] = useState(false);
+  const [routeNonce, setRouteNonce] = useState(0);
+  const positionRef = useRef<GeoPosition | null>(null);
+  const firstFixDone = useRef(false);
+  const mapRef = useRef<HTMLDivElement>(null);
+  const hasFix = geoPosition !== null;
+
   // Fly to the selected building once per selection (also covers deep links).
+  // While navigating, the route fit owns the viewport instead.
   const focusedBuilding = useRef<string | null>(null);
   useEffect(() => {
+    if (navActive) return;
     if (!selectedPlaced) {
       if (!selectedBuildingId) focusedBuilding.current = null;
       return;
@@ -124,7 +150,56 @@ function CampusExplorer() {
     if (focusedBuilding.current === selectedPlaced.id) return;
     focusedBuilding.current = selectedPlaced.id;
     setFocus({ center: selectedPlaced.position, zoom: 17 });
-  }, [selectedPlaced, selectedBuildingId]);
+  }, [selectedPlaced, selectedBuildingId, navActive]);
+
+  // The route effect reads the latest fix from a ref, so a GPS tick never triggers a request.
+  useEffect(() => {
+    positionRef.current = geoPosition;
+  }, [geoPosition]);
+
+  // Centre on the first fix once, unless a building is already framing the map.
+  useEffect(() => {
+    if (geoStatus !== 'active' || !geoPosition || firstFixDone.current) return;
+    firstFixDone.current = true;
+    if (!selectedBuildingId) setFocus({ center: [geoPosition.lat, geoPosition.lng], zoom: 17 });
+  }, [geoStatus, geoPosition, selectedBuildingId]);
+
+  const targetId = selectedPlaced?.id ?? null;
+  const targetLat = selectedPlaced?.position[0];
+  const targetLng = selectedPlaced?.position[1];
+
+  useEffect(() => {
+    if (!navActive || !hasFix || !targetId || targetLat === undefined || targetLng === undefined) {
+      setRoute(null);
+      setRouteLoading(false);
+      return;
+    }
+    const fix = positionRef.current;
+    if (!fix) return;
+
+    const controller = new AbortController();
+    // Small debounce: also absorbs React StrictMode's development double-mount.
+    const timer = window.setTimeout(() => {
+      setRoute(null);
+      setRouteLoading(true);
+      fetchWalkingRoute([fix.lat, fix.lng], [targetLat, targetLng], controller.signal)
+        .then((next) => {
+          if (controller.signal.aborted) return;
+          setRoute(next);
+          setRouteLoading(false);
+        })
+        .catch(() => {
+          if (controller.signal.aborted) return;
+          setRoute(directRoute([fix.lat, fix.lng], [targetLat, targetLng]));
+          setRouteLoading(false);
+        });
+    }, 200);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [navActive, hasFix, targetId, targetLat, targetLng, routeNonce]);
 
   /** On stacked (mobile/tablet) layouts, bring the details panel into view after a selection. */
   const revealPanel = useCallback(() => {
@@ -140,6 +215,11 @@ function CampusExplorer() {
     const s = findSite(id);
     setSiteId(id);
     setFocus({ center: s.center, zoom: s.zoom });
+    // A route to another campus would be misleading: leave navigation on a site change.
+    setNavActive(false);
+    setRoute(null);
+    setRouteLoading(false);
+    firstFixDone.current = false;
   }, []);
 
   const selectBuilding = useCallback(
@@ -169,6 +249,55 @@ function CampusExplorer() {
     setParams({ building: null, room: null });
     selectSite(DEFAULT_SITE_ID);
   }, [setParams, selectSite]);
+
+  /** On stacked layouts, bring the map into view when navigation starts. */
+  const revealMap = useCallback(() => {
+    const el = mapRef.current;
+    if (!el || window.matchMedia('(min-width: 1280px)').matches) return;
+    requestAnimationFrame(() => {
+      const top = el.getBoundingClientRect().top;
+      if (top < 64 || top > window.innerHeight * 0.5) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }, []);
+
+  const beginNavigation = useCallback(
+    (target: MapBuilding) => {
+      const placement = findPlacement(target.code);
+      if (!placement) return;
+      if (placement.campusId !== siteId) {
+        setSiteId(placement.campusId);
+        focusedBuilding.current = null;
+      }
+      setNavActive(true);
+      if (geoStatus !== 'active' && geoStatus !== 'locating') startGps();
+      setRouteNonce((n) => n + 1);
+      revealMap();
+    },
+    [siteId, geoStatus, startGps, revealMap],
+  );
+
+  const startNavigation = useCallback(() => {
+    if (selectedPlaced) beginNavigation(selectedPlaced);
+  }, [selectedPlaced, beginNavigation]);
+
+  /** Choosing a search result selects it and starts directions immediately. */
+  const navigateToBuilding = useCallback(
+    (id: string) => {
+      setParams({ building: id, room: null });
+      const target = placed.find((b) => b.id === id);
+      if (target) beginNavigation(target);
+      else revealPanel();
+    },
+    [setParams, placed, beginNavigation, revealPanel],
+  );
+
+  const stopNavigation = useCallback(() => {
+    setNavActive(false);
+    setRoute(null);
+    setRouteLoading(false);
+    firstFixDone.current = false;
+    stopGpsWatch();
+  }, [stopGpsWatch]);
 
   // ---- Panel content
   let panelTitle = t({ fr: 'Vue d’ensemble', en: 'Overview', ar: 'نظرة عامة' });
@@ -219,6 +348,8 @@ function CampusExplorer() {
         onSelectRoom={selectRoom}
         onBack={resetView}
         slotValid={!!slotWindow}
+        onNavigate={selectedPlaced ? startNavigation : undefined}
+        navigating={routeLoading}
       />
     );
   } else {
@@ -310,8 +441,30 @@ function CampusExplorer() {
         </p>
       </div>
 
+      <MapNavigationBar
+        geoStatus={geoStatus}
+        position={geoPosition}
+        navActive={navActive}
+        destinations={destinationOptions}
+        selectedDestinationId={selectedBuildingId}
+        canRoute={!!selectedPlaced}
+        route={route}
+        routeLoading={routeLoading}
+        onStartGps={startGps}
+        onStopGps={stopNavigation}
+        onNavigate={startNavigation}
+        onRefresh={() => setRouteNonce((n) => n + 1)}
+        onSelectDestination={navigateToBuilding}
+        mapsUrl={
+          selectedPlaced
+            ? googleMapsWalkingUrl(geoPosition ? [geoPosition.lat, geoPosition.lng] : null, selectedPlaced.position)
+            : null
+        }
+      />
+
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
         <div
+          ref={mapRef}
           role="region"
           aria-label={t({ fr: 'Carte interactive du campus', en: 'Interactive campus map', ar: 'خريطة تفاعلية للحرم الجامعي' })}
           className="relative isolate h-[58vh] min-h-[340px] overflow-hidden rounded-lg border border-line bg-subtle shadow-xs xl:sticky xl:top-20 xl:h-[calc(100dvh-7.5rem)] xl:self-start"
@@ -326,6 +479,9 @@ function CampusExplorer() {
             activeSiteId={siteId}
             showLandmarks={showLandmarks}
             focus={focus}
+            userLocation={geoPosition ? { position: [geoPosition.lat, geoPosition.lng], accuracy: geoPosition.accuracy } : null}
+            route={route}
+            routeDestination={selectedPlaced ? { position: selectedPlaced.position, name: selectedPlaced.name } : null}
             onTileError={onTileError}
             onTileLoad={onTileLoad}
           />

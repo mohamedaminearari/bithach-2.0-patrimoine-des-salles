@@ -6,7 +6,20 @@
  */
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useMemo, useState } from 'react';
-import { MapContainer, Marker, Polygon, Popup, ScaleControl, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
+import {
+  Circle,
+  CircleMarker,
+  MapContainer,
+  Marker,
+  Polygon,
+  Polyline,
+  Popup,
+  ScaleControl,
+  TileLayer,
+  Tooltip,
+  useMap,
+  useMapEvents,
+} from 'react-leaflet';
 import {
   CAMPUS_SITES,
   OSM_ATTRIBUTION,
@@ -20,13 +33,25 @@ import {
   type OsmLandmark,
 } from '@/features/campus-map/campus-data';
 import type { MapBuilding } from '@/features/campus-map/utils';
+import type { WalkingRoute } from '@/features/campus-map/routing';
 import { useI18n } from '@/providers/i18n-provider';
 import type { Translate, Tri } from '@/lib/i18n';
-import { buildingIcon, landmarkIcon, siteIcon } from './map-icons';
+import { buildingIcon, landmarkIcon, siteIcon, userIcon } from './map-icons';
 
 export interface MapFocus {
   center: LatLng;
   zoom: number;
+}
+
+export interface MapUserLocation {
+  position: LatLng;
+  /** Accuracy radius in metres. */
+  accuracy: number;
+}
+
+export interface MapRouteDestination {
+  position: LatLng;
+  name: string;
 }
 
 export interface CampusMapProps {
@@ -40,6 +65,12 @@ export interface CampusMapProps {
   showLandmarks: boolean;
   /** A new object triggers a (reduced-motion aware) fly-to. */
   focus: MapFocus | null;
+  /** Live GPS position (dot + accuracy circle). */
+  userLocation?: MapUserLocation | null;
+  /** Walking route to draw; a new object also refits the viewport. */
+  route?: WalkingRoute | null;
+  /** Selected building, marked at the end of the route. */
+  routeDestination?: MapRouteDestination | null;
   onTileError?: () => void;
   onTileLoad?: () => void;
 }
@@ -91,6 +122,107 @@ function FocusController({ focus }: { focus: MapFocus | null }) {
     else map.flyTo(focus.center, focus.zoom, { duration: 0.7 });
   }, [map, focus]);
   return null;
+}
+
+/** Frames the whole walking route. Rendered after `FocusController` so a fresh route wins. */
+function RouteFitter({ route }: { route: WalkingRoute | null }) {
+  const map = useMap();
+  useEffect(() => {
+    if (!route) return;
+    if (route.points.length < 2) {
+      const last = route.points[route.points.length - 1];
+      if (last) map.setView(last, 18);
+      return;
+    }
+    map.fitBounds(route.points, {
+      padding: [48, 48],
+      maxZoom: 18,
+      animate: !prefersReducedMotion(),
+    });
+  }, [map, route]);
+  return null;
+}
+
+/** Brand colours resolved from CSS tokens: Leaflet writes SVG attributes, not CSS declarations. */
+function brandColors() {
+  const fallback = { line: '#2563eb', fill: '#3b82f6', casing: '#ffffff' };
+  if (typeof window === 'undefined') return fallback;
+  const tokens = getComputedStyle(document.documentElement);
+  return {
+    line: tokens.getPropertyValue('--color-brand-600').trim() || fallback.line,
+    fill: tokens.getPropertyValue('--color-brand-500').trim() || fallback.fill,
+    casing: tokens.getPropertyValue('--color-surface').trim() || fallback.casing,
+  };
+}
+
+function RouteLayer({ route, destination }: { route: WalkingRoute; destination: MapRouteDestination | null }) {
+  const colors = useMemo(() => brandColors(), []);
+  const dashed = route.source === 'direct';
+  return (
+    <>
+      <Polyline
+        positions={route.points}
+        pathOptions={{ color: colors.casing, weight: 9, opacity: 0.9, lineCap: 'round', lineJoin: 'round', interactive: false }}
+      />
+      <Polyline
+        positions={route.points}
+        pathOptions={{
+          color: colors.line,
+          weight: 4,
+          opacity: 0.95,
+          lineCap: 'round',
+          lineJoin: 'round',
+          ...(dashed ? { dashArray: '8 10' } : {}),
+          interactive: false,
+        }}
+      />
+      {destination && (
+        <CircleMarker
+          center={destination.position}
+          radius={7}
+          pathOptions={{ color: colors.casing, weight: 3, fillColor: colors.line, fillOpacity: 1, interactive: false }}
+        >
+          <Tooltip className="campus-tooltip" direction="top">
+            {destination.name}
+          </Tooltip>
+        </CircleMarker>
+      )}
+    </>
+  );
+}
+
+function UserLocationMarker({ user }: { user: MapUserLocation }) {
+  const { t } = useI18n();
+  const icon = useMemo(() => userIcon(), []);
+  const colors = useMemo(() => brandColors(), []);
+  const label = t(
+    { fr: 'Vous êtes ici (±{m} m)', en: 'You are here (±{m} m)', ar: 'أنت هنا (±{m} م)' },
+    { m: Math.round(user.accuracy) },
+  );
+  return (
+    <>
+      {/* A 5 km circle would cover the whole map: hide the radius when the fix is very imprecise. */}
+      {user.accuracy <= 1000 && (
+        <Circle
+          center={user.position}
+          radius={Math.max(user.accuracy, 10)}
+          pathOptions={{
+            color: colors.fill,
+            weight: 1,
+            opacity: 0.4,
+            fillColor: colors.fill,
+            fillOpacity: 0.12,
+            interactive: false,
+          }}
+        />
+      )}
+      <Marker position={user.position} icon={icon} zIndexOffset={2000} title={label}>
+        <Tooltip className="campus-tooltip" direction="top">
+          {label}
+        </Tooltip>
+      </Marker>
+    </>
+  );
 }
 
 /** Leaflet must be told when its container is resized by the responsive layout. */
@@ -230,7 +362,17 @@ function MapLayers({
   );
 }
 
-export default function CampusMap({ initialCenter, initialZoom, focus, onTileError, onTileLoad, ...layers }: CampusMapProps) {
+export default function CampusMap({
+  initialCenter,
+  initialZoom,
+  focus,
+  userLocation,
+  route,
+  routeDestination,
+  onTileError,
+  onTileLoad,
+  ...layers
+}: CampusMapProps) {
   const tileHandlers = useMemo(
     () => ({ tileerror: () => onTileError?.(), tileload: () => onTileLoad?.() }),
     [onTileError, onTileLoad],
@@ -252,6 +394,9 @@ export default function CampusMap({ initialCenter, initialZoom, focus, onTileErr
       <FocusController focus={focus} />
       <ResizeWatcher />
       <MapLayers initialZoom={initialZoom} {...layers} />
+      {route && <RouteLayer route={route} destination={routeDestination ?? null} />}
+      {userLocation && <UserLocationMarker user={userLocation} />}
+      <RouteFitter route={route ?? null} />
     </MapContainer>
   );
 }

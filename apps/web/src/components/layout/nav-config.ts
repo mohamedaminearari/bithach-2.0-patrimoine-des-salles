@@ -17,6 +17,7 @@ import {
   MapIcon,
   MessageSquare,
   Repeat,
+  Scale,
   ScanLine,
   ShieldCheck,
   Split,
@@ -99,6 +100,7 @@ export const NAV: NavGroup[] = [
     accent: 'violet',
     items: [
       { href: '/bookings/manage', labelKey: 'manageBookings', icon: ClipboardCheck, visible: can.manageBookings },
+      { href: '/bookings/arbitration', labelKey: 'arbitration', icon: Scale, visible: can.arbitrate },
       { href: '/exchanges', labelKey: 'departmentExchanges', icon: MessageSquare, visible: can.viewExchanges },
       { href: '/assignments', labelKey: 'assignments', icon: Split, visible: can.viewAssignments },
       { href: '/dashboards', labelKey: 'roleDashboards', icon: Gauge, visible: can.viewDashboards },

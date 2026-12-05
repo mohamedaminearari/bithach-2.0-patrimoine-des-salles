@@ -10,11 +10,7 @@ export default function CalendarPage() {
     <>
       <PageHeader
         title={m.nav.calendar}
-        description={t({
-          fr: 'Occupation des salles par jour, semaine ou mois. Les changements apparaissent instantanément sur tous les écrans connectés.',
-          en: 'Room occupancy by day, week or month. Changes appear instantly on every connected screen.',
-          ar: 'إشغال القاعات حسب اليوم أو الأسبوع أو الشهر. تظهر التغييرات فورًا على جميع الشاشات المتصلة.',
-        })}
+        description={t({ fr: 'Occupation en temps réel, par jour, semaine ou mois.', en: 'Live occupancy by day, week or month.', ar: 'الإشغال مباشرة، يوميًا أو أسبوعيًا أو شهريًا.' })}
       />
       <OccupancyCalendar />
     </>

@@ -119,7 +119,7 @@ export default function AssessmentPage() {
                 icon={<Lock className="size-4" />}
                 loading={actions.complete.isPending}
                 onClick={() => {
-                  if (window.confirm(t({ fr: 'Clôturer cet état des lieux ? Il ne pourra plus être modifié (les tickets restent possibles).', en: 'Close this condition assessment? It can no longer be edited (tickets remain possible).', ar: 'هل تريد إغلاق تقييم الحالة هذا؟ لن يكون قابلًا للتعديل بعد ذلك (تبقى التذاكر ممكنة).' }))) {
+                  if (window.confirm(t({ fr: 'Clôturer ? Il ne sera plus modifiable.', en: 'Close it? It can’t be edited afterwards.', ar: 'إغلاق؟ لن يمكن تعديله لاحقًا.' }))) {
                     actions.complete.mutate(undefined, { onSuccess: () => toast({ title: t({ fr: 'État des lieux clôturé', en: 'Condition assessment closed', ar: 'تم إغلاق تقييم الحالة' }), tone: 'success' }), onError });
                   }
                 }}
@@ -221,12 +221,12 @@ export default function AssessmentPage() {
               <p className="flex items-center gap-2 text-sm text-ink-2">
                 {a.previous.year} : <ConditionBadge rating={a.previous.overallRating} /> <span className="inline-block rtl:rotate-180" aria-hidden>→</span> {a.year} : <ConditionBadge rating={a.overallRating} />
               </p>
-              <Link href={`/property/assessments/${a.previous.id}`} className="mt-2 inline-block text-xs font-medium text-brand-700 hover:underline dark:text-brand-300">
+              <Link href={`/property/assessments/${a.previous.id}`} className="mt-2 inline-block text-xs font-medium text-brand-700 hover:underline">
                 {t({ fr: 'Voir l’état des lieux {year}', en: 'View the {year} condition assessment', ar: 'عرض تقييم حالة {year}' }, { year: a.previous.year })}
               </Link>
             </Panel>
           )}
-          {!a.canEdit && <Alert tone="info">{t({ fr: 'Consultation seule : ce bâtiment est hors de votre périmètre de gestion.', en: 'Read-only: this building is outside your management scope.', ar: 'للعرض فقط: هذا المبنى خارج نطاق إدارتك.' })}</Alert>}
+          {!a.canEdit && <Alert tone="info">{t({ fr: 'Lecture seule : hors de votre périmètre.', en: 'Read-only: outside your scope.', ar: 'للاطلاع فقط: خارج نطاقك.' })}</Alert>}
         </div>
       </div>
 
@@ -306,7 +306,7 @@ export default function AssessmentPage() {
       <Dialog open={!!ticketFor} onClose={() => setTicketFor(null)} title={t({ fr: 'Créer un ticket de maintenance', en: 'Create a maintenance ticket', ar: 'إنشاء تذكرة صيانة' })} size="sm">
         {ticketFor && (
           <div className="space-y-3">
-            <p className="text-sm text-ink-2">{t({ fr: 'Le ticket suit le circuit de maintenance habituel (qualification, planification, intervention, réception).', en: 'The ticket follows the usual maintenance workflow (qualification, planning, intervention, acceptance).', ar: 'تتبع التذكرة مسار الصيانة المعتاد (التصنيف، التخطيط، التدخل، الاستلام).' })}</p>
+            <p className="text-sm text-ink-2">{t({ fr: 'Le ticket suit le circuit de maintenance.', en: 'The ticket follows the maintenance workflow.', ar: 'تتبع التذكرة مسار الصيانة.' })}</p>
             <Field label={t({ fr: 'Salle', en: 'Room', ar: 'القاعة' })}>
               {(p) => (
                 <Select {...p} value={ticketRoom} onChange={(e) => setTicketRoom(e.target.value)}>

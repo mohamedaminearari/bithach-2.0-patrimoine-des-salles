@@ -47,11 +47,7 @@ function Costs() {
           { label: t({ fr: 'Historique des coûts', en: 'Cost history', ar: 'سجل التكاليف' }) },
         ]}
         title={t({ fr: 'Historique des coûts de maintenance', en: 'Maintenance cost history', ar: 'سجل تكاليف الصيانة' })}
-        description={t({
-          fr: 'Dépenses enregistrées (contrats, interventions, fournitures) et devis approuvés des tickets réalisés sans dépense saisie — chaque ticket n’est compté qu’une fois.',
-          en: 'Recorded expenses (contracts, interventions, supplies) and approved quotes for completed tickets with no expense entered — each ticket is counted only once.',
-          ar: 'النفقات المسجّلة (العقود والتدخلات واللوازم) وعروض الأسعار المعتمدة للتذاكر المنجزة دون تسجيل نفقة — تُحتسب كل تذكرة مرة واحدة فقط.',
-        })}
+        description={t({ fr: 'Dépenses et devis approuvés, sans double compte.', en: 'Spending and approved quotes, counted once.', ar: 'النفقات وعروض الأسعار المعتمدة دون تكرار.' })}
         actions={
           <>
             {s && s.entries.length > 0 && (

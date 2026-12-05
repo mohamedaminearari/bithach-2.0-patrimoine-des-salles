@@ -9,7 +9,7 @@ export type Tone = 'neutral' | 'brand' | 'success' | 'warning' | 'danger';
 
 const tones: Record<Tone, string> = {
   neutral: 'bg-subtle text-ink-2 ring-line',
-  brand: 'bg-brand-50 text-brand-700 ring-brand-200 dark:text-brand-300',
+  brand: 'bg-brand-50 text-brand-700 ring-brand-200',
   success: 'bg-success-50 text-success-700 ring-success-600/20',
   warning: 'bg-warning-50 text-warning-700 ring-warning-600/25',
   danger: 'bg-danger-50 text-danger-700 ring-danger-600/20',

@@ -17,11 +17,7 @@ export function RequireRole({ allow, children }: { allow: (u: AuthUser) => boole
       <EmptyState
         icon={<Lock className="size-5" />}
         title={t({ fr: 'Accès restreint', en: 'Restricted access', ar: 'وصول مقيّد' })}
-        description={t({
-          fr: 'Cette page est réservée aux profils disposant des droits de gestion correspondants.',
-          en: 'This page is reserved for profiles with the corresponding management rights.',
-          ar: 'هذه الصفحة مخصّصة للملفات التي تملك صلاحيات الإدارة المطلوبة.',
-        })}
+        description={t({ fr: 'Page réservée aux gestionnaires.', en: 'Managers only.', ar: 'للمسيّرين فقط.' })}
         action={<ButtonLink href="/dashboard">{t({ fr: 'Retour au tableau de bord', en: 'Back to dashboard', ar: 'العودة إلى لوحة التحكم' })}</ButtonLink>}
       />
     );

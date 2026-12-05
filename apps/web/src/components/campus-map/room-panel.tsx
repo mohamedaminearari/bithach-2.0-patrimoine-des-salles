@@ -51,7 +51,7 @@ function DaySchedule({ events, loading }: { events: CalendarEvent[]; loading: bo
             </div>
           </div>
           {e.kind === 'booking' && e.isMine && (
-            <Link href={`/bookings/${e.id}`} className="self-center text-xs font-medium text-brand-700 hover:underline dark:text-brand-300">
+            <Link href={`/bookings/${e.id}`} className="self-center text-xs font-medium text-brand-700 hover:underline">
               {t({ fr: 'Voir', en: 'View', ar: 'عرض' })}
             </Link>
           )}
@@ -203,11 +203,7 @@ export function RoomPanel({
             icon={<Wrench className="size-4" />}
             title={t({ fr: 'Salle en maintenance', en: 'Room under maintenance', ar: 'قاعة قيد الصيانة' })}
           >
-            {t({
-              fr: 'Elle ne peut pas être réservée tant que l’intervention n’est pas réceptionnée.',
-              en: 'It cannot be booked until the intervention has been signed off.',
-              ar: 'لا يمكن حجزها إلى أن يتم استلام التدخل.',
-            })}
+            {t({ fr: 'Non réservable avant la fin de l’intervention.', en: 'Not bookable until the repair is signed off.', ar: 'غير قابلة للحجز قبل انتهاء التدخل.' })}
           </Alert>
         </div>
       )}
@@ -276,11 +272,7 @@ export function RoomPanel({
         )}
         {bookable && state === 'busy' && (
           <p className="text-center text-[11px] text-muted">
-            {t({
-              fr: 'Occupée sur ce créneau : le formulaire proposera des créneaux ou salles alternatifs.',
-              en: 'In use for this slot: the form will suggest alternative slots or rooms.',
-              ar: 'مشغولة في هذه الفترة: سيقترح النموذج فترات أو قاعات بديلة.',
-            })}
+            {t({ fr: 'Occupée : des alternatives seront proposées.', en: 'Taken: alternatives will be offered.', ar: 'مشغولة: ستُقترح بدائل.' })}
           </p>
         )}
         <div className="grid grid-cols-2 gap-2">

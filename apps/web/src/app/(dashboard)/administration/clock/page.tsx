@@ -8,6 +8,7 @@ import { useI18n } from '@/providers/i18n-provider';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/input';
+import { AdminTabs } from '@/components/layout/admin-tabs';
 import { PageHeader } from '@/components/ui/page-header';
 import { DescriptionList, Panel } from '@/components/ui/panel';
 import { LoadingBlock } from '@/components/ui/spinner';
@@ -38,22 +39,15 @@ export default function CalendarAndClockPage() {
 
   return (
     <>
+      <AdminTabs />
       <PageHeader
         title={t({ fr: 'Calendrier, règles et horloge', en: 'Calendar, rules and clock', ar: 'التقويم والقواعد والساعة' })}
-        description={t({
-          fr: 'Calendrier universitaire du rectorat (commun avec R2), valeurs chiffrées des règles et horloge de démonstration.',
-          en: 'Rectorate university calendar (shared with R2), numeric rule values and the demonstration clock.',
-          ar: 'التقويم الجامعي للرئاسة الجامعية (مشترك مع R2)، والقيم الرقمية للقواعد، وساعة العرض التجريبي.',
-        })}
+        description={t({ fr: 'Calendrier universitaire, règles et horloge de démo.', en: 'University calendar, rules and demo clock.', ar: 'التقويم الجامعي والقواعد وساعة العرض.' })}
       />
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel
           title={t({ fr: "Horloge de l'application", en: 'Application clock', ar: 'ساعة التطبيق' })}
-          description={t({
-            fr: 'Elle pilote les relances à 48 h et les escalades de maintenance. Les contrôles de réservation utilisent l’heure réelle.',
-            en: 'It drives the 48-hour reminders and maintenance escalations. Booking checks use the real time.',
-            ar: 'تشغّل التذكيرات بعد 48 ساعة وتصعيد الصيانة. تستخدم عمليات التحقق من الحجز الوقت الفعلي.',
-          })}
+          description={t({ fr: 'Déclenche relances 48 h et escalades. Les réservations utilisent l’heure réelle.', en: 'Drives 48 h reminders and escalations. Bookings use real time.', ar: 'تشغّل تذكيرات 48 سا والتصعيد. الحجوزات تعتمد الوقت الفعلي.' })}
         >
           {clock.data ? (
             <div className="flex flex-col gap-3">
@@ -177,11 +171,7 @@ export default function CalendarAndClockPage() {
         className="mt-4"
         flush
         title={t({ fr: 'Calendrier universitaire (RG-04)', en: 'University calendar (RG-04)', ar: 'التقويم الجامعي (RG-04)' })}
-        description={t({
-          fr: 'Jours fériés et vacances : réservation refusée sauf dérogation du doyen / SG ; les séries R2 les sautent.',
-          en: 'Public holidays and vacations: booking refused unless granted a derogation by the dean / secretary-general; R2 series skip them.',
-          ar: 'العطل الرسمية والعطل الجامعية: يُرفض الحجز ما لم يمنح العميد / الأمين العام استثناءً؛ تتجاوزها سلاسل R2.',
-        })}
+        description={t({ fr: 'Fériés et vacances : réservation refusée sauf dérogation.', en: 'Holidays: booking refused unless waived.', ar: 'العطل: يُرفض الحجز إلا باستثناء.' })}
       >
         {calendar.data ? (
           <Table>

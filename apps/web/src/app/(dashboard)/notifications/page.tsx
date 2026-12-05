@@ -67,11 +67,7 @@ export default function NotificationsPage() {
     <>
       <PageHeader
         title={m.nav.notifications}
-        description={t({
-          fr: 'Décisions sur vos demandes, arbitrages, impacts de maintenance et suivi de vos signalements — en temps réel.',
-          en: 'Decisions on your requests, arbitration, maintenance impacts and progress on your reports — in real time.',
-          ar: 'القرارات المتعلقة بطلباتك والتحكيم وآثار الصيانة ومتابعة بلاغاتك — في الوقت الحقيقي.',
-        })}
+        description={t({ fr: 'Vos alertes en temps réel.', en: 'Your live alerts.', ar: 'تنبيهاتك مباشرة.' })}
         actions={
           <Button icon={<CheckCheck className="size-4" />} disabled={!unread} loading={markAll.isPending} onClick={() => markAll.mutate()}>
             {t({ fr: 'Tout marquer comme lu', en: 'Mark all as read', ar: 'تعليم الكل كمقروء' })}

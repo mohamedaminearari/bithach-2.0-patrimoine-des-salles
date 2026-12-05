@@ -159,7 +159,7 @@ export default function RoomDetailsPage() {
                       {`${r.buildingName} — ${floorLabel(r.floor)}`}
                       <Link
                         href={`/campus?building=${r.buildingId}&room=${r.id}`}
-                        className="mt-1 flex w-fit items-center gap-1 text-xs font-medium text-brand-700 hover:text-brand-800 dark:text-brand-300 dark:hover:text-brand-200"
+                        className="mt-1 flex w-fit items-center gap-1 text-xs font-medium text-brand-700 hover:text-brand-800"
                       >
                         <MapPin className="size-3.5" aria-hidden /> {t({ fr: 'Localiser sur le plan du campus', en: 'Locate on the campus map', ar: 'تحديد الموقع على خريطة الحرم' })}
                       </Link>
@@ -186,7 +186,7 @@ export default function RoomDetailsPage() {
                       <span className="text-xs text-muted tabular">×{item.quantity}</span>
                     ) : r.canManage ? (
                       <button
-                        className="text-xs font-medium text-brand-700 hover:underline dark:text-brand-300"
+                        className="text-xs font-medium text-brand-700 hover:underline"
                         onClick={() =>
                           updateEquipment.mutate([...r.equipment.map((e) => ({ code: e.code, quantity: e.quantity })), { code, quantity: 1 }], {
                             onSuccess: () => {
@@ -218,7 +218,7 @@ export default function RoomDetailsPage() {
               ar: 'أرقام الجرد المشتركة مع R7 MGx (RG-15).',
             })}
             actions={
-              <Link href="/inventory" className="flex items-center gap-1 text-xs font-medium text-brand-700 hover:text-brand-800 dark:text-brand-300 dark:hover:text-brand-200">
+              <Link href="/inventory" className="flex items-center gap-1 text-xs font-medium text-brand-700 hover:text-brand-800">
                 <Boxes className="size-3.5" aria-hidden /> {t({ fr: 'Tout l’inventaire', en: 'All inventory', ar: 'كل الجرد' })}
               </Link>
             }

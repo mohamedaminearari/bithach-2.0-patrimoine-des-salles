@@ -70,11 +70,7 @@ export default function PriorityRulesPage() {
     <RequireRole allow={can.administrate}>
       <PageHeader
         title={t({ fr: 'Règles de priorité', en: 'Priority rules', ar: 'قواعد الأولوية' })}
-        description={t({
-          fr: 'Priorité 1 = la plus haute. Une demande strictement plus prioritaire qu’une réservation en place ouvre un arbitrage — elle ne l’écrase jamais.',
-          en: 'Priority 1 = highest. A request strictly higher in priority than an existing booking opens arbitration — it never overrides it.',
-          ar: 'الأولوية 1 = الأعلى. الطلب ذو أولوية أعلى تمامًا من حجز قائم يفتح تحكيمًا — ولا يلغيه أبدًا.',
-        })}
+        description={t({ fr: '1 = priorité la plus haute. Une demande prioritaire ouvre un arbitrage, sans rien écraser.', en: '1 = highest priority. A higher request opens an arbitration, never overrides.', ar: '1 = الأولوية القصوى. الطلب الأعلى يفتح تحكيمًا دون إلغاء شيء.' })}
         actions={
           editable && (
             <>
@@ -92,11 +88,7 @@ export default function PriorityRulesPage() {
       {!editable && (
         <div className="mb-4">
           <Alert tone="info">
-            {t({
-              fr: 'Consultation seule : seules les instances du rectorat modifient ces règles.',
-              en: 'Read-only: only rectorate bodies can change these rules.',
-              ar: 'للاستعلام فقط: لا تعدّل هذه القواعد إلا جهات الرئاسة الجامعية.',
-            })}
+            {t({ fr: 'Lecture seule : modifiable par le rectorat.', en: 'Read-only: editable by the rectorate.', ar: 'للاطلاع فقط: تعدّلها رئاسة الجامعة.' })}
           </Alert>
         </div>
       )}

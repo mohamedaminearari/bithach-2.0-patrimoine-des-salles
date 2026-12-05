@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 
 const control =
   'w-full rounded-md border border-line-strong bg-surface text-sm text-ink placeholder:text-faint shadow-xs ' +
-  'transition-colors focus:border-brand-500 focus:outline-none focus:ring-3 focus:ring-brand-100 dark:focus:ring-brand-500/30 ' +
+  'transition-colors focus:border-brand-500 focus:outline-none focus:ring-3 focus:ring-brand-100 ' +
   'disabled:cursor-not-allowed disabled:bg-subtle disabled:text-muted aria-[invalid=true]:border-danger-600 aria-[invalid=true]:ring-danger-50';
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input(

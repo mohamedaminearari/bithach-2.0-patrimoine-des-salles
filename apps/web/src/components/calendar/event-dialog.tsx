@@ -97,20 +97,12 @@ export function EventDialog({
       {event.flagged && (
         <p className="mt-4 flex items-center gap-2 rounded-md bg-warning-50 px-3 py-2 text-[13px] text-warning-700">
           <TriangleAlert className="size-4" />
-          {t({
-            fr: 'Cette réservation chevauche une intervention de maintenance planifiée.',
-            en: 'This booking overlaps a scheduled maintenance intervention.',
-            ar: 'يتقاطع هذا الحجز مع تدخل صيانة مبرمج.',
-          })}
+          {t({ fr: 'Chevauche une maintenance planifiée.', en: 'Overlaps planned maintenance.', ar: 'يتداخل مع صيانة مبرمجة.' })}
         </p>
       )}
       {!maintenance && !event.isMine && (
         <p className="mt-4 text-xs text-muted">
-          {t({
-            fr: 'Les détails complets sont visibles par le demandeur et les gestionnaires de la salle.',
-            en: 'Full details are visible to the requester and the room managers.',
-            ar: 'تظهر التفاصيل الكاملة لمقدّم الطلب ومسؤولي القاعة.',
-          })}
+          {t({ fr: 'Détails visibles par le demandeur et les gestionnaires.', en: 'Details visible to the requester and managers.', ar: 'التفاصيل متاحة للطالب والمسيّرين.' })}
         </p>
       )}
     </Dialog>

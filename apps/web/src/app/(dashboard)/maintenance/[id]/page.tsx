@@ -109,16 +109,8 @@ function ManagementPanel({ ticket, onDialog }: { ticket: MaintenanceTicket; onDi
       title={t({ fr: 'Gestion du ticket', en: 'Ticket management', ar: 'إدارة التذكرة' })}
       description={
         ticket.canSupervise
-          ? t({
-              fr: 'Responsable maintenance : qualification, planification et réception (MA-02).',
-              en: 'Maintenance manager: qualification, scheduling and acceptance (MA-02).',
-              ar: 'مسؤول الصيانة: التصنيف والجدولة والاستلام (MA-02).',
-            })
-          : t({
-              fr: 'Agent de maintenance : démarrage, avancement et fin des travaux (MA-03).',
-              en: 'Maintenance agent: starting, progressing and completing work (MA-03).',
-              ar: 'موظف الصيانة: بدء الأشغال وتتبع تقدمها وإنهاؤها (MA-03).',
-            })
+          ? t({ fr: 'Responsable : qualifier, planifier, réceptionner.', en: 'Manager: qualify, schedule, sign off.', ar: 'المسؤول: تصنيف وجدولة واستلام.' })
+          : t({ fr: 'Agent : démarrer, avancer, terminer.', en: 'Technician: start, update, finish.', ar: 'العون: بدء ومتابعة وإنهاء.' })
       }
     >
       <div className="space-y-4">
@@ -128,11 +120,7 @@ function ManagementPanel({ ticket, onDialog }: { ticket: MaintenanceTicket; onDi
               checked={blocking}
               onChange={setBlocking}
               label={t({ fr: 'Panne bloquante', en: 'Blocking fault', ar: 'عطل حاجز' })}
-              description={t({
-                fr: "La salle ne peut plus accueillir de cours tant que la panne n'est pas traitée.",
-                en: 'The room cannot host classes until the fault is resolved.',
-                ar: 'لا يمكن للقاعة استقبال الدروس حتى تُعالج الأعطال.',
-              })}
+              description={t({ fr: 'Salle indisponible jusqu’à réparation.', en: 'Room unavailable until fixed.', ar: 'القاعة غير متاحة حتى الإصلاح.' })}
             />
           </div>
         )}
@@ -477,7 +465,7 @@ export default function TicketDetailsPage() {
               </p>
               <PhotoGallery attachments={tk.attachments} />
               {tk.status !== 'accepted' && tk.status !== 'cancelled' && (
-                <label className="mt-3 inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-brand-700 hover:underline dark:text-brand-300">
+                <label className="mt-3 inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-brand-700 hover:underline">
                   {t({ fr: 'Ajouter des photos', en: 'Add photos', ar: 'إضافة صور' })}
                   <input
                     type="file"
@@ -509,11 +497,7 @@ export default function TicketDetailsPage() {
           {(tk.affectedBookings.length > 0 || (openIntervention?.blocksRoom && tk.canManage)) && (
             <Panel
               title={t({ fr: 'Réservations impactées ({count})', en: 'Affected bookings ({count})', ar: 'الحجوزات المتأثرة ({count})' }, { count: tk.affectedBookings.length })}
-              description={t({
-                fr: 'Réservations chevauchant la période bloquée. Les demandeurs ont été notifiés avec des salles de remplacement.',
-                en: 'Bookings overlapping the blocked period. Requesters have been notified with replacement rooms.',
-                ar: 'الحجوزات المتقاطعة مع الفترة المحجوبة. تم إشعار أصحاب الطلبات بقاعات بديلة.',
-              })}
+              description={t({ fr: 'Réservations impactées. Les demandeurs ont reçu des alternatives.', en: 'Affected bookings. Requesters got alternatives.', ar: 'حجوزات متأثرة. تلقّى أصحابها بدائل.' })}
               flush
             >
               {tk.affectedBookings.length ? (
@@ -666,11 +650,7 @@ export default function TicketDetailsPage() {
         }
         description={
           dialog === 'plan'
-            ? t({
-                fr: 'La salle sera bloquée sur la période : les réservations concernées sont détectées et leurs demandeurs prévenus.',
-                en: 'The room will be blocked for the period: affected bookings are detected and their requesters notified.',
-                ar: 'ستُحجز القاعة خلال الفترة: تُحدَّد الحجوزات المتأثرة ويُبلَّغ أصحابها.',
-              })
+            ? t({ fr: 'La salle sera bloquée ; les demandeurs concernés seront prévenus.', en: 'The room will be blocked; affected requesters are notified.', ar: 'ستُحجب القاعة ويُبلَّغ المعنيون.' })
             : dialog === 'accept'
               ? t({ fr: 'La salle {room} redeviendra disponible immédiatement.', en: 'Room {room} will become available immediately.', ar: 'ستصبح القاعة {room} متاحة فورًا.' }, { room: tk.room.code })
               : undefined
@@ -723,11 +703,7 @@ export default function TicketDetailsPage() {
                 checked={plan.blockRoom}
                 onChange={(blockRoom) => setPlan((v) => ({ ...v, blockRoom }))}
                 label={t({ fr: 'Bloquer {room} pendant l’intervention', en: 'Block {room} during the intervention', ar: 'حجب {room} أثناء التدخل' }, { room: tk.room.code })}
-                description={t({
-                  fr: 'Recommandé dès que les travaux empêchent l’usage de la salle.',
-                  en: 'Recommended as soon as the work prevents the use of the room.',
-                  ar: 'يُنصح بذلك ما إن تمنع الأشغال استخدام القاعة.',
-                })}
+                description={t({ fr: 'Conseillé si la salle est inutilisable.', en: 'Advised if the room is unusable.', ar: 'يُنصح به إن تعذّر استعمال القاعة.' })}
               />
             </div>
           </div>
@@ -737,11 +713,7 @@ export default function TicketDetailsPage() {
               <div className="mb-3">
                 <Field
                   label={t({ fr: 'Coût final (DZD)', en: 'Final cost (DZD)', ar: 'التكلفة النهائية (دج)' })}
-                  hint={t({
-                    fr: 'Ajouté au coût cumulé de la salle (tableau de bord maintenance).',
-                    en: 'Added to the room’s cumulative cost (maintenance dashboard).',
-                    ar: 'يُضاف إلى التكلفة التراكمية للقاعة (لوحة الصيانة).',
-                  })}
+                  hint={t({ fr: 'Ajouté au coût cumulé de la salle.', en: 'Added to the room’s total cost.', ar: 'يُضاف إلى التكلفة الإجمالية للقاعة.' })}
                 >
                   {(p) => (
                     <Input {...p} dir="ltr" type="number" min={0} value={finalCost} onChange={(e) => setFinalCost(e.target.value)} placeholder={tk.quoteAmount?.toString() ?? ''} />

@@ -61,11 +61,7 @@ function Assignments() {
     <>
       <PageHeader
         title={t({ fr: 'Attribution des salles par semestre', en: 'Room allocation by semester', ar: 'تخصيص القاعات حسب السداسي' })}
-        description={t({
-          fr: 'La faculté attribue chaque salle à un département ou la garde ; un amphi peut être partagé par créneaux hebdomadaires. Après publication, l’EDT (R2) n’utilise que les salles du département.',
-          en: 'The faculty allocates each room to a department or keeps it; a lecture hall can be shared through weekly slots. After publication, the timetable (R2) only uses the department’s rooms.',
-          ar: 'تخصص الكلية كل قاعة لقسم ما أو تحتفظ بها؛ ويمكن مشاركة مدرج عبر فترات أسبوعية. بعد النشر، لا يستعمل الجدول الزمني (R2) إلا قاعات القسم.',
-        })}
+        description={t({ fr: 'Attribuez chaque salle à un département. Les amphis peuvent être partagés.', en: 'Assign each room to a department. Lecture halls can be shared.', ar: 'خصّص كل قاعة لقسم. يمكن تقاسم المدرجات.' })}
       />
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <Field label={t({ fr: 'Semestre', en: 'Semester', ar: 'السداسي' })} className="w-72">

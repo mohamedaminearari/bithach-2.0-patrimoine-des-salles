@@ -34,11 +34,7 @@ function AssessmentList() {
           { label: t({ fr: 'États des lieux', en: 'Condition assessments', ar: 'تقييمات الحالة' }) },
         ]}
         title={t({ fr: 'États des lieux annuels', en: 'Annual condition assessments', ar: 'تقييمات الحالة السنوية' })}
-        description={t({
-          fr: 'Inspections annuelles de l’état des bâtiments de votre périmètre : constats, risques, actions recommandées et tickets de maintenance associés.',
-          en: 'Annual inspections of the condition of buildings in your scope: findings, risks, recommended actions and linked maintenance tickets.',
-          ar: 'معاينات سنوية لحالة المباني ضمن نطاقك: الملاحظات والمخاطر والإجراءات الموصى بها وتذاكر الصيانة المرتبطة.',
-        })}
+        description={t({ fr: 'Inspections annuelles des bâtiments.', en: 'Yearly building inspections.', ar: 'المعاينات السنوية للمباني.' })}
         actions={
           !!list.data?.length && (
             <Button
@@ -90,11 +86,7 @@ function AssessmentList() {
         ) : !list.data?.length ? (
           <EmptyState
             title={t({ fr: 'Aucun état des lieux', en: 'No condition assessment', ar: 'لا يوجد تقييم للحالة' })}
-            description={t({
-              fr: 'Créez-en un depuis la fiche d’un bâtiment (Patrimoine → bâtiment → État des lieux).',
-              en: 'Create one from a building record (Property → building → Condition assessment).',
-              ar: 'أنشئ واحدًا من بطاقة المبنى (الممتلكات ← المبنى ← تقييم الحالة).',
-            })}
+            description={t({ fr: 'Créez-en un depuis la fiche d’un bâtiment.', en: 'Create one from a building page.', ar: 'أنشئه من صفحة المبنى.' })}
           />
         ) : (
           <div className="overflow-x-auto">

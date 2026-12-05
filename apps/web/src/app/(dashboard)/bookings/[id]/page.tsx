@@ -184,7 +184,7 @@ export default function BookingDetailsPage() {
                     {b.flaggedTicketNumber}
                   </Link>{' '}
                   {t(
-                    { fr: 'bloque {room} pendant ce créneau. Choisissez une salle de remplacement.', en: 'blocks {room} during this slot. Choose a replacement room.', ar: 'يُغلق {room} خلال هذا الموعد. اختر قاعة بديلة.' },
+                    { fr: 'bloque {room} sur ce créneau. Choisissez une autre salle.', en: 'blocks {room} for this slot. Pick another room.', ar: 'تحجب {room} في هذه الفترة. اختر قاعة أخرى.' },
                     { room: b.room.code },
                   )}
                 </>
@@ -200,11 +200,7 @@ export default function BookingDetailsPage() {
                     actionLabel={t({ fr: 'Déplacer ici', en: 'Move here', ar: 'نقل إلى هنا' })}
                     onPick={relocate}
                     pendingKey={picking}
-                    emptyText={t({
-                      fr: 'Aucune salle équivalente libre sur ce créneau. Contactez le service de scolarité.',
-                      en: 'No free equivalent room for this slot. Contact the student affairs office.',
-                      ar: 'لا توجد قاعة مكافئة متاحة في هذا الموعد. تواصل مع مصلحة شؤون الطلبة.',
-                    })}
+                    emptyText={t({ fr: 'Aucune salle équivalente libre. Contactez la scolarité.', en: 'No equivalent room free. Contact the registrar.', ar: 'لا قاعة مماثلة متاحة. اتصل بمصلحة التمدرس.' })}
                   />
                 )
               ) : (
@@ -217,11 +213,7 @@ export default function BookingDetailsPage() {
 
           {b.status === 'pending_arbitration' && (
             <Alert tone="warning" icon={<Scale className="size-4" />} title={t({ fr: 'Arbitrage de priorité en cours', en: 'Priority arbitration in progress', ar: 'تحكيم الأولوية جارٍ' })}>
-              {t({
-                fr: 'Cette demande est plus prioritaire qu’une réservation déjà confirmée sur le créneau. Aucune réservation n’est modifiée tant qu’un arbitre n’a pas statué.',
-                en: 'This request has higher priority than a booking already confirmed for the slot. No booking is changed until an arbitrator rules.',
-                ar: 'هذا الطلب أعلى أولوية من حجز مؤكد بالفعل في هذا الموعد. لا يُعدَّل أي حجز إلى أن يبتّ المحكّم.',
-              })}
+              {t({ fr: 'Demande prioritaire sur un créneau déjà pris : en attente d’un arbitre.', en: 'Higher-priority request on a taken slot: awaiting an arbiter.', ar: 'طلب ذو أولوية على فترة محجوزة: بانتظار المحكّم.' })}
             </Alert>
           )}
 
@@ -355,11 +347,7 @@ function RelocatePanel({ id, onPick, picking }: { id: string; onPick: (a: Bookin
   return (
     <Panel
       title={t({ fr: 'Changer de salle', en: 'Change room', ar: 'تغيير القاعة' })}
-      description={t({
-        fr: 'Salles compatibles (capacité, équipements) et libres sur le même créneau',
-        en: 'Compatible rooms (capacity, equipment) that are free for the same slot',
-        ar: 'قاعات متوافقة (السعة، المعدات) ومتاحة في الموعد نفسه',
-      })}
+      description={t({ fr: 'Salles compatibles et libres sur ce créneau', en: 'Compatible rooms free on this slot', ar: 'قاعات مناسبة ومتاحة في هذه الفترة' })}
       actions={
         !open && (
           <Button size="sm" icon={<ArrowRightLeft className="size-3.5" />} onClick={() => setOpen(true)}>
@@ -370,11 +358,7 @@ function RelocatePanel({ id, onPick, picking }: { id: string; onPick: (a: Bookin
     >
       {!open ? (
         <p className="text-sm text-muted">
-          {t({
-            fr: 'Besoin d’une salle plus grande ou mieux équipée ? Le déplacement conserve votre créneau.',
-            en: 'Need a larger or better-equipped room? Moving keeps your slot.',
-            ar: 'تحتاج إلى قاعة أكبر أو أفضل تجهيزًا؟ النقل يحافظ على موعدك.',
-          })}
+          {t({ fr: 'Besoin d’une autre salle ? Votre créneau est conservé.', en: 'Need another room? Your slot is kept.', ar: 'تحتاج قاعة أخرى؟ تُحفظ فترتك.' })}
         </p>
       ) : alternatives.isLoading ? (
         <LoadingBlock className="py-6" />
@@ -407,11 +391,7 @@ function bookingTimeline(b: Booking, m: Messages, t: Translate): WorkflowStep[] 
     },
     {
       key: 'checks',
-      label: t({
-        fr: 'Contrôles automatiques (conflits, capacité, type, calendrier, ouverture, délais)',
-        en: 'Automatic checks (conflicts, capacity, type, calendar, opening hours, notice)',
-        ar: 'الفحوص الآلية (التعارضات، السعة، النوع، الرزنامة، ساعات العمل، الآجال)',
-      }),
+      label: t({ fr: 'Contrôles automatiques', en: 'Automatic checks', ar: 'فحوص تلقائية' }),
       state: 'done',
       at: b.createdAt,
     },

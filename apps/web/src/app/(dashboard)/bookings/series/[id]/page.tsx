@@ -54,7 +54,7 @@ function CancelOccurrence({ occurrence, onDone }: { occurrence: SemesterSeriesOc
     <div className="space-y-3">
       <p className="text-sm text-ink-2">
         {t(
-          { fr: 'Séance du {date} ({start}–{end}). Les autres séances ne sont pas modifiées.', en: 'Session on {date} ({start}–{end}). The other sessions are unchanged.', ar: 'حصة يوم {date} ({start}–{end}). لا تتغيّر الحصص الأخرى.' },
+          { fr: 'Séance du {date} ({start}–{end}) uniquement.', en: 'Session of {date} ({start}–{end}) only.', ar: 'حصة {date} ({start}–{end}) فقط.' },
           {
             date: formatDate(occurrence.startsAt, 'EEEE d MMMM'),
             start: formatTime(occurrence.startsAt),
@@ -181,11 +181,7 @@ export default function SeriesDetailPage() {
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
         <Panel
           title={t({ fr: 'Séances ({count})', en: 'Sessions ({count})', ar: 'الحصص ({count})' }, { count: s.occurrences.length })}
-          description={t({
-            fr: 'Chaque séance est une réservation à part entière : elle peut être consultée, annulée ou réservée à nouveau individuellement.',
-            en: 'Each session is a booking in its own right: it can be viewed, cancelled or rebooked individually.',
-            ar: 'كل حصة حجز قائم بذاته: يمكن الاطلاع عليها أو إلغاؤها أو إعادة حجزها بشكل فردي.',
-          })}
+          description={t({ fr: 'Chaque séance se gère individuellement.', en: 'Each session is managed on its own.', ar: 'تُدار كل حصة على حدة.' })}
           flush
         >
           <div className="overflow-x-auto">
@@ -318,11 +314,7 @@ export default function SeriesDetailPage() {
           {s.summary.requested > 0 && !p.canApprove && (
             <Alert tone="warning" title={t({ fr: 'En attente de validation', en: 'Awaiting approval', ar: 'بانتظار الموافقة' })}>
               {t(
-                {
-                  fr: '{count} séance(s) attendent la décision d’un gestionnaire de la salle. Les QR codes sont délivrés dès la confirmation.',
-                  en: '{count} session(s) await a room manager’s decision. QR codes are issued on confirmation.',
-                  ar: '{count} حصة بانتظار قرار مسؤول القاعة. تُصدر رموز QR فور التأكيد.',
-                },
+                { fr: '{count} séance(s) en attente de validation.', en: '{count} session(s) awaiting approval.', ar: '{count} حصة بانتظار المصادقة.' },
                 { count: s.summary.requested },
               )}
             </Alert>
@@ -352,11 +344,7 @@ export default function SeriesDetailPage() {
       <Dialog open={dialog === 'cancel'} onClose={close} title={t({ fr: 'Annuler la série', en: 'Cancel the series', ar: 'إلغاء السلسلة' })} size="sm">
         <div className="space-y-3">
           <p className="text-sm text-ink-2">
-            {t({
-              fr: 'Les séances à venir sont annulées (les séances passées sont conservées). Laissez la date vide pour tout annuler à partir d’aujourd’hui.',
-              en: 'Upcoming sessions are cancelled (past sessions are kept). Leave the date empty to cancel everything from today.',
-              ar: 'تُلغى الحصص القادمة (وتُحفظ الحصص الماضية). اترك التاريخ فارغًا لإلغاء كل شيء ابتداءً من اليوم.',
-            })}
+            {t({ fr: 'Annule les séances à venir. Date vide = dès aujourd’hui.', en: 'Cancels upcoming sessions. Empty date = from today.', ar: 'يلغي الحصص القادمة. تاريخ فارغ = من اليوم.' })}
           </p>
           <Field label={t({ fr: 'À partir du', en: 'From', ar: 'ابتداءً من' })}>{(f) => <Input {...f} type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />}</Field>
           <Field label={t({ fr: 'Motif', en: 'Reason', ar: 'السبب' })}>{(f) => <Textarea {...f} rows={2} value={note} onChange={(e) => setNote(e.target.value)} />}</Field>
@@ -375,11 +363,7 @@ export default function SeriesDetailPage() {
       <Dialog open={dialog === 'relocate'} onClose={close} title={t({ fr: 'Déplacer la série dans une autre salle', en: 'Move the series to another room', ar: 'نقل السلسلة إلى قاعة أخرى' })} size="sm">
         <div className="space-y-3">
           <p className="text-sm text-ink-2">
-            {t({
-              fr: 'Chaque séance à venir est déplacée si la salle cible est libre et compatible (capacité, équipements, maintenance).',
-              en: 'Each upcoming session is moved if the target room is free and compatible (capacity, equipment, maintenance).',
-              ar: 'تُنقل كل حصة قادمة إذا كانت القاعة المستهدفة متاحة ومتوافقة (السعة، المعدات، الصيانة).',
-            })}
+            {t({ fr: 'Déplace les séances à venir si la salle est libre et compatible.', en: 'Moves upcoming sessions if the room is free and compatible.', ar: 'ينقل الحصص القادمة إن كانت القاعة متاحة ومناسبة.' })}
           </p>
           <RoomSelect value={roomId} onChange={setRoomId} exclude={s.room.id} />
           <Field label={t({ fr: 'À partir du', en: 'From', ar: 'ابتداءً من' })}>{(f) => <Input {...f} type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />}</Field>
@@ -399,11 +383,7 @@ export default function SeriesDetailPage() {
       <Dialog open={!!dialog && typeof dialog === 'object' && 'rebook' in dialog} onClose={close} title={t({ fr: 'Réserver à nouveau cette séance', en: 'Book this session again', ar: 'حجز هذه الحصة مجددًا' })} size="sm">
         <div className="space-y-3">
           <p className="text-sm text-ink-2">
-            {t({
-              fr: 'La séance est soumise au moteur de réservation, dans la salle de la série ou dans une autre salle.',
-              en: 'The session is submitted to the booking engine, in the series room or another room.',
-              ar: 'تُقدَّم الحصة إلى محرّك الحجز، في قاعة السلسلة أو في قاعة أخرى.',
-            })}
+            {t({ fr: 'La séance est soumise à nouveau à la réservation.', en: 'The session is resubmitted for booking.', ar: 'تُعاد الحصة إلى الحجز.' })}
           </p>
           <RoomSelect value={roomId} onChange={setRoomId} />
           <div className="flex justify-end">
@@ -453,11 +433,7 @@ export default function SeriesDetailPage() {
           <div className="flex flex-col items-center gap-3 text-center print:block">
             <QrCode path={qr.data.qr.checkInPath} size={240} />
             <p className="max-w-sm text-sm text-ink-2">
-              {t({
-                fr: 'À afficher dans la salle ou à présenter à l’agent : à chaque séance, le scan enregistre la présence de la séance en cours (ouverture 30 min avant le début).',
-                en: 'Display it in the room or show it to the attendant: for each session, scanning records attendance for the current session (opens 30 min before the start).',
-                ar: 'اعرضه في القاعة أو قدّمه للعون: في كل حصة يسجّل المسح حضور الحصة الجارية (يُفتح 30 دقيقة قبل البداية).',
-              })}
+              {t({ fr: 'À afficher en salle : un scan enregistre la présence (dès 30 min avant).', en: 'Display in the room: one scan records attendance (from 30 min before).', ar: 'يُعرض في القاعة: المسح يسجّل الحضور (قبل 30 دقيقة).' })}
             </p>
             <p className="break-all text-[11px] text-faint" dir="ltr">{checkInUrl(qr.data.qr.checkInPath)}</p>
             <div className="flex gap-2">

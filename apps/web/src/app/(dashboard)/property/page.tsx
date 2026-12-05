@@ -27,7 +27,7 @@ function BuildingNode({ b }: { b: PropertyTreeBuilding }) {
   return (
     <li>
       <Link href={`/property/buildings/${b.id}`} className="group flex flex-col gap-2 rounded-lg border border-line bg-surface p-3 transition-colors hover:border-line-strong hover:bg-subtle/40 sm:flex-row sm:items-center">
-        <span dir="ltr" className="flex size-9 shrink-0 items-center justify-center rounded-md bg-brand-600 text-sm font-bold text-white dark:bg-brand-500 dark:text-brand-950">{b.code}</span>
+        <span dir="ltr" className="flex size-9 shrink-0 items-center justify-center rounded-md bg-brand-600 text-sm font-bold text-white">{b.code}</span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-ink">
             {b.name}
@@ -127,11 +127,7 @@ export default function PropertyRegistryPage() {
     <>
       <PageHeader
         title={m.nav.property}
-        description={t({
-          fr: 'Registre hiérarchique : université, faculté ou rectorat (RG-01), bâtiments, niveaux et salles — ou par campus. Les salles affichées sont celles de l’annuaire (aucune duplication).',
-          en: 'Hierarchical register: university, faculty or rectorate (RG-01), buildings, floors and rooms — or by campus. The rooms shown are those of the directory (no duplication).',
-          ar: 'سجل هرمي: الجامعة أو الكلية أو رئاسة الجامعة (RG-01)، المباني والطوابق والقاعات — أو حسب الحرم الجامعي. القاعات المعروضة هي نفسها الواردة في الدليل (دون تكرار).',
-        })}
+        description={t({ fr: 'Bâtiments, niveaux et salles, par campus ou faculté.', en: 'Buildings, floors and rooms, by campus or faculty.', ar: 'المباني والطوابق والقاعات حسب الحرم أو الكلية.' })}
         actions={
           <>
             {can.viewAssessments(user) && (
@@ -171,7 +167,7 @@ export default function PropertyRegistryPage() {
           {view === 'owner' && (
             <section aria-label={t({ fr: 'Université', en: 'University', ar: 'الجامعة' })}>
               <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-ink">
-                <School className="size-4 text-brand-600 dark:text-brand-300" /> {tree.data.universities[0]?.name ?? t({ fr: 'Université', en: 'University', ar: 'الجامعة' })}
+                <School className="size-4 text-brand-600" /> {tree.data.universities[0]?.name ?? t({ fr: 'Université', en: 'University', ar: 'الجامعة' })}
               </h2>
               <div className="space-y-4 border-s-2 border-line ps-4">
                 {tree.data.owners.map((o) => (
@@ -197,7 +193,7 @@ export default function PropertyRegistryPage() {
           {view === 'campus' && tree.data.universities.map((u) => (
             <section key={u.name} aria-label={u.name}>
               <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-ink">
-                <School className="size-4 text-brand-600 dark:text-brand-300" /> {u.name}
+                <School className="size-4 text-brand-600" /> {u.name}
               </h2>
               <div className="space-y-4 border-s-2 border-line ps-4">
                 {u.campuses.map((c) => (

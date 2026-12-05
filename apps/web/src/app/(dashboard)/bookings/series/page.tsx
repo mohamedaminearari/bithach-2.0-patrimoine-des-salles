@@ -34,11 +34,7 @@ export default function SeriesListPage() {
           { label: t({ fr: 'Séries semestrielles', en: 'Semester series', ar: 'السلاسل الفصلية' }) },
         ]}
         title={t({ fr: 'Séries semestrielles', en: 'Semester series', ar: 'السلاسل الفصلية' })}
-        description={t({
-          fr: 'Réservations récurrentes sur un semestre : suivi des séances, validations, conflits et confirmations QR.',
-          en: 'Recurring bookings over a semester: session tracking, approvals, conflicts and QR confirmations.',
-          ar: 'حجوزات متكررة على مدى فصل دراسي: متابعة الحصص والموافقات والتعارضات وتأكيدات رمز QR.',
-        })}
+        description={t({ fr: 'Réservations hebdomadaires sur un semestre.', en: 'Weekly bookings over a semester.', ar: 'حجوزات أسبوعية طوال السداسي.' })}
         actions={
           <>
             <ButtonLink href="/check-in" icon={<ScanLine className="size-4" />}>
@@ -81,11 +77,7 @@ export default function SeriesListPage() {
                 ? t({ fr: 'Aucune série semestrielle', en: 'No semester series', ar: 'لا توجد سلاسل فصلية' })
                 : t({ fr: 'Aucune série dans votre périmètre', en: 'No series in your scope', ar: 'لا توجد سلاسل ضمن نطاقك' })
             }
-            description={t({
-              fr: 'Créez une série pour réserver la même salle chaque semaine pendant un semestre.',
-              en: 'Create a series to book the same room every week for a semester.',
-              ar: 'أنشئ سلسلة لحجز القاعة نفسها كل أسبوع طوال فصل دراسي.',
-            })}
+            description={t({ fr: 'Réservez la même salle chaque semaine.', en: 'Book the same room every week.', ar: 'احجز القاعة نفسها كل أسبوع.' })}
             action={
               <ButtonLink href="/bookings/series/new" variant="primary" size="sm">
                 {t({ fr: 'Nouvelle série', en: 'New series', ar: 'سلسلة جديدة' })}

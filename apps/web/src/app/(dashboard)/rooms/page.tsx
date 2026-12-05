@@ -100,11 +100,7 @@ function RoomDirectory() {
     <>
       <PageHeader
         title={m.nav.rooms}
-        description={t({
-          fr: 'Recherchez une salle par bâtiment, type, capacité, équipement et disponibilité.',
-          en: 'Find a room by building, type, capacity, equipment and availability.',
-          ar: 'ابحث عن قاعة حسب المبنى والنوع والسعة والعتاد والتوفر.',
-        })}
+        description={t({ fr: 'Filtrez par bâtiment, type, capacité ou équipement.', en: 'Filter by building, type, capacity or equipment.', ar: 'صفِّ حسب المبنى أو النوع أو السعة أو التجهيز.' })}
         actions={
           can.manageRooms(user) && (
             <ButtonLink href="/rooms/new" variant="primary" icon={<Plus className="size-4" />}>

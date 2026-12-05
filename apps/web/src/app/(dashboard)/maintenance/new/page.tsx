@@ -70,11 +70,7 @@ function ReportForm() {
     const rejected = incoming.filter((f) => !(ALLOWED_ATTACHMENT_MIME_TYPES as readonly string[]).includes(f.type) || f.size > MAX_BYTES);
     if (rejected.length) {
       setFormError(
-        t({
-          fr: 'Fichier(s) ignoré(s) : formats acceptés JPEG, PNG, WebP, HEIC ou PDF, 5 Mo maximum.',
-          en: 'File(s) skipped: accepted formats are JPEG, PNG, WebP, HEIC or PDF, 5 MB maximum.',
-          ar: 'تم تجاهل بعض الملفات: الصيغ المقبولة هي JPEG أو PNG أو WebP أو HEIC أو PDF، بحد أقصى 5 م.ب.',
-        }),
+        t({ fr: 'Fichier ignoré : JPEG, PNG, WebP, HEIC ou PDF, 5 Mo max.', en: 'File skipped: JPEG, PNG, WebP, HEIC or PDF, 5 MB max.', ar: 'ملف مرفوض: JPEG أو PNG أو WebP أو HEIC أو PDF، 5 م.ب كحد أقصى.' }),
       );
     }
     setFiles((cur) => [...cur, ...incoming.filter((f) => !rejected.includes(f))].slice(0, MAX_ATTACHMENTS_PER_UPLOAD));
@@ -120,11 +116,7 @@ function ReportForm() {
           <p className="mt-1 text-sm text-muted">
             {t({ fr: 'Ticket', en: 'Ticket', ar: 'التذكرة' })}{' '}
             <span className="font-semibold text-ink">{created.ticketNumber}</span> — {created.room.code}.{' '}
-            {t({
-              fr: 'Les agents de maintenance ont été notifiés ; vous suivrez chaque étape ici.',
-              en: 'Maintenance staff have been notified; you can follow every step here.',
-              ar: 'تم إشعار فريق الصيانة، ويمكنك متابعة كل مرحلة هنا.',
-            })}
+            {t({ fr: 'Les agents sont prévenus. Suivez l’avancement ici.', en: 'Technicians are notified. Track progress here.', ar: 'تم إبلاغ الأعوان. تابع التقدّم هنا.' })}
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-2">
             <Button
@@ -245,7 +237,7 @@ function ReportForm() {
                   <input type="radio" name="urgency" value={u} checked={urgency === u} onChange={() => setUrgency(u)} className="peer sr-only" />
                   <span
                     className={cn(
-                      'flex h-10 cursor-pointer items-center justify-center rounded-md border border-line-strong bg-surface text-sm font-medium text-ink-2 transition-colors peer-focus-visible:ring-3 peer-focus-visible:ring-brand-100 dark:peer-focus-visible:ring-brand-500/30',
+                      'flex h-10 cursor-pointer items-center justify-center rounded-md border border-line-strong bg-surface text-sm font-medium text-ink-2 transition-colors peer-focus-visible:ring-3 peer-focus-visible:ring-brand-100',
                       urgencyStyle[u],
                     )}
                   >
@@ -270,11 +262,7 @@ function ReportForm() {
             label={t({ fr: 'Description', en: 'Description', ar: 'الوصف' })}
             required
             error={errors.description}
-            hint={t({
-              fr: 'Ce que vous constatez, depuis quand, impact sur les cours.',
-              en: 'What you observe, since when, and the impact on classes.',
-              ar: 'ما تلاحظه، ومنذ متى، والأثر على الدروس.',
-            })}
+            hint={t({ fr: 'Ce que vous voyez et depuis quand.', en: 'What you see and since when.', ar: 'ما تلاحظه ومنذ متى.' })}
           >
             {(p) => <Textarea {...p} rows={4} value={description} onChange={(e) => setDescription(e.target.value)} />}
           </Field>
@@ -358,7 +346,7 @@ export default function ReportFaultPage() {
               en: 'The technical service is notified immediately.',
               ar: 'يتم إشعار المصلحة التقنية فورًا.',
             })}{' '}
-            <Link href="/maintenance" className="text-brand-700 hover:underline dark:text-brand-300">
+            <Link href="/maintenance" className="text-brand-700 hover:underline">
               {t({ fr: 'Voir mes signalements', en: 'View my reports', ar: 'عرض بلاغاتي' })}
             </Link>
           </>

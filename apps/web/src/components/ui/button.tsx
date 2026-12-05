@@ -15,13 +15,13 @@ const base =
 const variants: Record<Variant, string> = {
   primary:
     'bg-brand-600 text-white shadow-xs hover:bg-brand-700 active:bg-brand-900 ' +
-    'dark:bg-brand-500 dark:text-brand-950 dark:hover:bg-brand-400 dark:active:bg-brand-300',
+    '',
   secondary: 'bg-surface text-ink border border-line-strong shadow-xs hover:bg-subtle',
   ghost: 'text-ink-2 hover:bg-subtle hover:text-ink',
-  subtle: 'bg-brand-50 text-brand-700 hover:bg-brand-100 dark:text-brand-300',
+  subtle: 'bg-brand-50 text-brand-700 hover:bg-brand-100',
   danger:
     'bg-danger-600 text-white shadow-xs hover:bg-danger-700 active:bg-danger-700 ' +
-    'dark:bg-[#a11c2b] dark:hover:bg-[#8c1724] dark:text-white',
+    '',
 };
 
 const sizes: Record<Size, string> = {

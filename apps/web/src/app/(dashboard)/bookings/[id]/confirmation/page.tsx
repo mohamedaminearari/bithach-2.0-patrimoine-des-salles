@@ -93,11 +93,7 @@ export default function BookingConfirmationPage() {
               {qr && (
                 <p className="mt-4 rounded-md bg-subtle px-3 py-2 text-xs text-muted">
                   {t(
-                    {
-                      fr: 'Présentez ce code à l’agent ou au responsable de la salle. L’enregistrement de présence ouvre {minutes} minutes avant le début et se ferme à la fin de la séance ; il n’est possible qu’une fois.',
-                      en: 'Show this code to the attendant or the room manager. Check-in opens {minutes} minutes before the start and closes at the end of the session; it is possible only once.',
-                      ar: 'اعرض هذا الرمز على العون أو مسؤول القاعة. يُفتح تسجيل الحضور {minutes} دقيقة قبل البداية ويُغلق في نهاية الحصة؛ ولا يمكن إلا مرة واحدة.',
-                    },
+                    { fr: 'Présentez ce code à l’agent. Valable une fois, dès {minutes} min avant le début.', en: 'Show this code to staff. Valid once, from {minutes} min before start.', ar: 'قدّم هذا الرمز للعون. صالح مرة واحدة، قبل {minutes} دقيقة من البداية.' },
                     { minutes: CHECKIN_OPENS_BEFORE_MINUTES },
                   )}
                   <span className="mt-1 block break-all text-faint print:hidden" dir="ltr">{checkInUrl(qr.checkInPath)}</span>
@@ -137,19 +133,11 @@ export default function BookingConfirmationPage() {
             <ul className="space-y-2 text-xs text-ink-2">
               <li className="flex gap-2">
                 <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-success-600" />
-                {t({
-                  fr: 'Le code contient un identifiant opaque signé par le serveur, sans donnée personnelle.',
-                  en: 'The code contains an opaque identifier signed by the server, with no personal data.',
-                  ar: 'يحتوي الرمز على معرّف غير قابل للقراءة موقّع من الخادم، دون أي بيانات شخصية.',
-                })}
+                {t({ fr: 'Aucune donnée personnelle dans le code.', en: 'No personal data in the code.', ar: 'لا بيانات شخصية في الرمز.' })}
               </li>
               <li className="flex gap-2">
                 <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-success-600" />
-                {t({
-                  fr: 'Il devient invalide si la réservation est annulée, refusée ou si le code est révoqué.',
-                  en: 'It becomes invalid if the booking is cancelled or refused, or if the code is revoked.',
-                  ar: 'يصبح غير صالح إذا أُلغي الحجز أو رُفض أو إذا أُبطل الرمز.',
-                })}
+                {t({ fr: 'Invalide si la réservation est annulée ou refusée.', en: 'Invalid if the booking is cancelled or refused.', ar: 'يصبح لاغيًا إذا أُلغي الحجز أو رُفض.' })}
               </li>
             </ul>
             {confirmation.data.canRevoke && (
@@ -178,7 +166,7 @@ export default function BookingConfirmationPage() {
               {t({ fr: 'Détail de la réservation', en: 'Booking details', ar: 'تفاصيل الحجز' })}
             </ButtonLink>
             {series && (
-              <Link href={`/bookings/series/${series.id}`} className="self-center text-xs font-medium text-brand-700 hover:underline dark:text-brand-300">
+              <Link href={`/bookings/series/${series.id}`} className="self-center text-xs font-medium text-brand-700 hover:underline">
                 {t({ fr: 'Voir la série', en: 'View the series', ar: 'عرض السلسلة' })}
               </Link>
             )}

@@ -14,6 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/input';
 import { Stat } from '@/components/ui/misc';
+import { AdminTabs } from '@/components/layout/admin-tabs';
 import { PageHeader } from '@/components/ui/page-header';
 import { Panel } from '@/components/ui/panel';
 import { LoadingBlock } from '@/components/ui/spinner';
@@ -88,13 +89,10 @@ function OccupancyAnalytics() {
 
   return (
     <>
+      <AdminTabs />
       <PageHeader
         title={t({ fr: 'Analyse mensuelle de l’occupation', en: 'Monthly occupancy analysis', ar: 'التحليل الشهري للإشغال' })}
-        description={t({
-          fr: 'Taux d’occupation réservé des salles de votre périmètre, heures de pointe, jours chargés et salles sous-utilisées.',
-          en: 'Booked occupancy rate of the rooms in your scope, peak hours, busy days and under-used rooms.',
-          ar: 'نسبة الإشغال بالحجوزات لقاعات نطاقك، وساعات الذروة، والأيام المزدحمة، والقاعات قليلة الاستخدام.',
-        })}
+        description={t({ fr: 'Taux d’occupation, pics et salles sous-utilisées.', en: 'Occupancy, peaks and under-used rooms.', ar: 'الإشغال والذروة والقاعات قليلة الاستخدام.' })}
         actions={
           r && (
             <>
@@ -143,7 +141,7 @@ function OccupancyAnalytics() {
           type="button"
           onClick={() => setShowDefinition((v) => !v)}
           aria-expanded={showDefinition}
-          className="mb-1 ms-auto inline-flex items-center gap-1.5 text-xs font-medium text-brand-700 hover:text-brand-800 dark:text-brand-300 dark:hover:text-brand-200"
+          className="mb-1 ms-auto inline-flex items-center gap-1.5 text-xs font-medium text-brand-700 hover:text-brand-800"
         >
           <Info className="size-3.5" /> {t({ fr: 'Mode de calcul', en: 'How it is calculated', ar: 'طريقة الحساب' })}
           <ChevronDown className={cn('size-3.5 transition-transform', showDefinition && 'rotate-180')} />
@@ -151,14 +149,10 @@ function OccupancyAnalytics() {
       </div>
 
       {showDefinition && r && (
-        <div className="mb-4 rounded-lg border border-brand-200 bg-brand-50 px-4 py-3 text-[13px] text-brand-900 dark:text-brand-300">
+        <div className="mb-4 rounded-lg border border-brand-200 bg-brand-50 px-4 py-3 text-[13px] text-brand-900">
           <p>
             <strong>{t({ fr: 'Taux d’occupation', en: 'Occupancy rate', ar: 'نسبة الإشغال' })}</strong>{' '}
-            {t({
-              fr: '= heures réservées ÷ heures disponibles, salle par salle, sur le mois.',
-              en: '= booked hours ÷ available hours, room by room, over the month.',
-              ar: '= الساعات المحجوزة ÷ الساعات المتاحة، قاعة بقاعة، على مدى الشهر.',
-            })}
+            {t({ fr: '= heures réservées ÷ heures disponibles.', en: '= booked hours ÷ available hours.', ar: '= الساعات المحجوزة ÷ الساعات المتاحة.' })}
           </p>
           <ul className="mt-1 list-disc space-y-0.5 ps-5 text-brand-700">
             <li>
@@ -170,11 +164,7 @@ function OccupancyAnalytics() {
               {t({ fr: ', moins les blocages de maintenance.', en: ', minus maintenance blocks.', ar: '، مع خصم فترات انسداد الصيانة.' })}
             </li>
             <li>
-              {t({
-                fr: 'Heures réservées : réservations confirmées comprises dans ces heures (une réservation hors horaires n’est comptée que pour sa partie ouverte).',
-                en: 'Booked hours: confirmed bookings falling within these hours (a booking outside opening hours counts only for its open part).',
-                ar: 'الساعات المحجوزة: الحجوزات المؤكدة الواقعة ضمن هذه الساعات (الحجز خارج أوقات العمل يُحتسب فقط للجزء المفتوح منه).',
-              })}
+              {t({ fr: 'Seules les heures d’ouverture sont comptées.', en: 'Only opening hours are counted.', ar: 'تُحتسب ساعات الفتح فقط.' })}
             </li>
             <li>
               {t({
@@ -190,11 +180,7 @@ function OccupancyAnalytics() {
                 ar: 'الحجز لا يعني الحضور: ',
               })}
               <strong>{t({ fr: 'usage constaté', en: 'actual use', ar: 'الاستخدام الفعلي' })}</strong>{' '}
-              {t({
-                fr: 'est mesuré séparément par les enregistrements de présence (QR ou saisie) des réservations passées.',
-                en: 'is measured separately through attendance records (QR or manual entry) for past bookings.',
-                ar: 'يُقاس بشكل منفصل عبر سجلات الحضور (رمز QR أو إدخال يدوي) للحجوزات السابقة.',
-              })}
+              {t({ fr: 'est mesuré via les enregistrements de présence.', en: 'is measured from attendance check-ins.', ar: 'يُقاس عبر تسجيلات الحضور.' })}
             </li>
           </ul>
         </div>

@@ -53,11 +53,7 @@ export default function RegisterPage() {
         {t({ fr: 'Créer un compte étudiant', en: 'Create a student account', ar: 'إنشاء حساب طالب' })}
       </h1>
       <p className="mt-1 text-sm text-muted">
-        {t({
-          fr: 'Les comptes enseignants et personnels sont attribués par l’administration.',
-          en: 'Teacher and staff accounts are issued by the administration.',
-          ar: 'تُمنح حسابات الأساتذة والموظفين من طرف الإدارة.',
-        })}
+        {t({ fr: 'Comptes enseignants et personnels : fournis par l’administration.', en: 'Staff accounts are provided by the administration.', ar: 'حسابات الأساتذة والموظفين تمنحها الإدارة.' })}
       </p>
       <form onSubmit={onSubmit} className="mt-8 space-y-4" noValidate>
         {formError && <Alert tone="danger">{formError}</Alert>}
@@ -102,7 +98,7 @@ export default function RegisterPage() {
       </form>
       <p className="mt-6 text-center text-sm text-muted">
         {t({ fr: 'Déjà inscrit·e ?', en: 'Already registered?', ar: 'مسجّل بالفعل؟' })}{' '}
-        <Link href="/login" className="font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400">
+        <Link href="/login" className="font-medium text-brand-600 hover:text-brand-700">
           {t({ fr: 'Se connecter', en: 'Sign in', ar: 'تسجيل الدخول' })}
         </Link>
       </p>

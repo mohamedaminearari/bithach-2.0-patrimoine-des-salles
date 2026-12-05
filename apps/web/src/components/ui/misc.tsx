@@ -128,10 +128,10 @@ export function Stat({
     </>
   );
   return href ? (
-    <Link href={href} className="block rounded-lg border border-line bg-surface p-4 shadow-xs transition-colors hover:border-line-strong">
+    <Link href={href} className="block rounded-xl border border-line bg-surface p-4 shadow-xs transition-all hover:-translate-y-0.5 hover:border-line-strong hover:shadow-md">
       {content}
     </Link>
   ) : (
-    <div className="rounded-lg border border-line bg-surface p-4 shadow-xs">{content}</div>
+    <div className="rounded-xl border border-line bg-surface p-4 shadow-xs">{content}</div>
   );
 }

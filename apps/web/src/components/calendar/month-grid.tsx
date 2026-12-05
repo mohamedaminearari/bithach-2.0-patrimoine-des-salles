@@ -56,7 +56,7 @@ export function MonthGrid({
                 className={cn(
                   'mb-1 flex size-6 items-center justify-center rounded-full text-xs tabular hover:bg-subtle',
                   isToday(day)
-                    ? 'bg-brand-600 font-semibold text-white hover:bg-brand-700 dark:bg-brand-500 dark:text-brand-950'
+                    ? 'bg-brand-600 font-semibold text-white hover:bg-brand-700'
                     : isSameMonth(day, anchor)
                       ? 'text-ink'
                       : 'text-faint',
@@ -89,7 +89,7 @@ export function MonthGrid({
                 ))}
               </ul>
               {dayEvents.length > 3 && (
-                <button type="button" onClick={() => onDayClick(day)} className="mt-0.5 px-1 text-[11px] font-medium text-brand-700 hover:underline dark:text-brand-300">
+                <button type="button" onClick={() => onDayClick(day)} className="mt-0.5 px-1 text-[11px] font-medium text-brand-700 hover:underline">
                   {t({ fr: '+{count} autres', en: '+{count} more', ar: '+{count} أخرى' }, { count: dayEvents.length - 3 })}
                 </button>
               )}

@@ -64,7 +64,7 @@ function MoveDialog({ asset, onClose }: { asset: InventoryAsset; onClose: () => 
               e.preventDefault();
               try {
                 await move.mutateAsync({ id: asset.id, toRoomId, reason });
-                toast({ title: t({ fr: 'Bien déplacé', en: 'Asset moved', ar: 'تم نقل الأصل' }), description: t({ fr: 'Le mouvement est tracé dans l’historique et le journal (RG-15 / RG-16).', en: 'The movement is logged in the history and the journal (RG-15 / RG-16).', ar: 'النقل مسجّل في السجل وفي دفتر التتبع (RG-15 / RG-16).' }), tone: 'success' });
+                toast({ title: t({ fr: 'Bien déplacé', en: 'Asset moved', ar: 'تم نقل الأصل' }), description: t({ fr: 'Mouvement enregistré dans l’historique.', en: 'Move recorded in the history.', ar: 'سُجّلت الحركة في السجل.' }), tone: 'success' });
                 onClose();
               } catch (err) {
                 toast({ title: t({ fr: 'Déplacement refusé', en: 'Move refused', ar: 'تم رفض النقل' }), description: errorMessage(err, m), tone: 'error' });
@@ -95,7 +95,7 @@ function MoveDialog({ asset, onClose }: { asset: InventoryAsset; onClose: () => 
             </div>
           </form>
         ) : (
-          <p className="text-xs text-muted">{t({ fr: 'Consultation seule : les déplacements sont saisis par le gestionnaire de salles, le doyen / SG ou le rectorat.', en: 'Read-only: moves are entered by the room manager, the dean / secretary-general or the rectorate.', ar: 'للعرض فقط: تُسجَّل عمليات النقل من قبل مسؤول القاعات أو العميد / الأمين العام أو رئاسة الجامعة.' })}</p>
+          <p className="text-xs text-muted">{t({ fr: 'Lecture seule.', en: 'Read-only.', ar: 'للاطلاع فقط.' })}</p>
         )}
       </div>
     </Dialog>
@@ -120,7 +120,7 @@ function Inventory() {
     <>
       <PageHeader
         title={m.nav.inventory}
-        description={t({ fr: 'Chaque bien porte son numéro d’inventaire commun avec R7 MGx et son local ; tout déplacement est tracé (RG-15).', en: 'Each asset carries its inventory number shared with R7 MGx and its room; every movement is logged (RG-15).', ar: 'يحمل كل أصل رقم جرده المشترك مع R7 MGx ومكانه؛ وكل عملية نقل مسجلة (RG-15).' })}
+        description={t({ fr: 'Biens et mobilier par salle, mouvements tracés.', en: 'Assets per room, with tracked moves.', ar: 'الممتلكات حسب القاعة مع تتبّع الحركات.' })}
         actions={
           <>
             {roomId ? (

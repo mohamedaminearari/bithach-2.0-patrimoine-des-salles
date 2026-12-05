@@ -44,11 +44,7 @@ export default function AuditPage() {
     <RequireRole allow={can.administrate}>
       <PageHeader
         title={t({ fr: 'Journal d’audit', en: 'Audit log', ar: 'سجل التدقيق' })}
-        description={t({
-          fr: 'Actions administratives, décisions d’arbitrage et opérations de maintenance, horodatées et attribuées.',
-          en: 'Administrative actions, arbitration decisions and maintenance operations, time-stamped and attributed.',
-          ar: 'الإجراءات الإدارية وقرارات التحكيم وعمليات الصيانة، موقّتة ومنسوبة إلى أصحابها.',
-        })}
+        description={t({ fr: 'Qui a fait quoi, et quand.', en: 'Who did what, and when.', ar: 'من فعل ماذا ومتى.' })}
       />
       <AdminTabs />
       <div className="mb-4 w-56">
@@ -74,11 +70,7 @@ export default function AuditPage() {
         ) : !logs.data?.data.length ? (
           <EmptyState
             title={t({ fr: 'Aucune entrée', en: 'No entries', ar: 'لا توجد مدخلات' })}
-            description={t({
-              fr: 'Les actions sensibles effectuées dans l’application apparaîtront ici.',
-              en: 'Sensitive actions performed in the application will appear here.',
-              ar: 'ستظهر هنا الإجراءات الحساسة المنفذة في التطبيق.',
-            })}
+            description={t({ fr: 'Aucune action pour l’instant.', en: 'No actions yet.', ar: 'لا إجراءات بعد.' })}
           />
         ) : (
           <>

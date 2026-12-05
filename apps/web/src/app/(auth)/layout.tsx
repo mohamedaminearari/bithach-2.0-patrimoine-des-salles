@@ -54,11 +54,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         </div>
         <div className="relative max-w-md">
           <h2 className="text-3xl font-semibold leading-tight tracking-tight">
-            {t({
-              fr: 'Les salles de l’université, réservées et entretenues sans friction.',
-              en: 'University rooms, booked and maintained without friction.',
-              ar: 'قاعات الجامعة، تُحجز وتُصان بسلاسة.',
-            })}
+            {t({ fr: 'Réservez et entretenez les salles, simplement.', en: 'Book and maintain rooms, simply.', ar: 'احجز القاعات وتابع صيانتها ببساطة.' })}
           </h2>
           <ul className="mt-8 space-y-5">
             {points.map(({ icon: Icon, title, text }) => (
@@ -75,11 +71,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           </ul>
         </div>
         <p className="relative text-xs text-white/60">
-          {t({
-            fr: 'Module R13 — connecté aux modules R2 (emploi du temps) et R6 (événements).',
-            en: 'R13 module — connected to R2 (timetabling) and R6 (events).',
-            ar: 'وحدة R13 — متصلة بوحدتي R2 (الجداول الزمنية) وR6 (الأنشطة).',
-          })}
+          {t({ fr: 'Connecté à R2 (emploi du temps) et R6 (événements).', en: 'Connected to R2 (timetable) and R6 (events).', ar: 'متصل بـ R2 (الجداول) وR6 (الأنشطة).' })}
         </p>
       </aside>
       <main className="relative flex items-center justify-center px-4 py-10 sm:px-8">

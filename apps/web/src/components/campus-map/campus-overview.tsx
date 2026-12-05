@@ -23,7 +23,7 @@ function BuildingRow({ building, mapped, onSelect }: { building: Building; mappe
               ? 'bg-faint text-white'
               : amphis
                 ? 'bg-brand-500 text-brand-950'
-                : 'bg-brand-600 text-white dark:bg-brand-500 dark:text-brand-950',
+                : 'bg-brand-600 text-white',
           )}
           aria-hidden
         >
@@ -116,11 +116,7 @@ export function CampusOverview({
             </>
           )}
           <p className="mt-3 text-[11px] leading-snug text-muted">
-            {t({
-              fr: 'Sélectionnez un bâtiment sur la carte ou dans la liste pour explorer ses étages et ses salles.',
-              en: 'Select a building on the map or in the list to explore its floors and rooms.',
-              ar: 'اختر مبنىً على الخريطة أو من القائمة لاستكشاف طوابقه وقاعاته.',
-            })}
+            {t({ fr: 'Choisissez un bâtiment pour voir ses salles.', en: 'Pick a building to see its rooms.', ar: 'اختر مبنى لعرض قاعاته.' })}
           </p>
         </>
       )}
@@ -128,19 +124,11 @@ export function CampusOverview({
       <div className="mt-5 space-y-1.5 rounded-lg bg-subtle px-3 py-2.5 text-[11px] leading-snug text-muted">
         <p>
           <span className="font-medium text-ink-2">{t({ fr: 'Sources.', en: 'Sources.', ar: 'المصادر.' })}</span>{' '}
-          {t({
-            fr: 'Fond de carte, emprises des campus et repères : © contributeurs OpenStreetMap (ODbL).',
-            en: 'Map background, campus outlines and landmarks: © OpenStreetMap contributors (ODbL).',
-            ar: 'خلفية الخريطة وحدود الحرم الجامعي والمعالم: © مساهمو OpenStreetMap (ODbL).',
-          })}
+          {t({ fr: '© contributeurs OpenStreetMap (ODbL).', en: '© OpenStreetMap contributors (ODbL).', ar: '© مساهمو OpenStreetMap ‏(ODbL).' })}
         </p>
         <p>
           <span className="font-medium text-warning-700">{t({ fr: 'Positions approximatives.', en: 'Approximate positions.', ar: 'مواقع تقريبية.' })}</span>{' '}
-          {t({
-            fr: 'Les bâtiments R13 de démonstration sont placés à titre indicatif dans l’emprise du campus de Sidi Amar ; ils ne correspondent pas à des relevés.',
-            en: 'Demo R13 buildings are placed indicatively inside the Sidi Amar campus outline; they do not correspond to surveys.',
-            ar: 'وُضعت مباني R13 التجريبية على سبيل الإشارة داخل حدود حرم سيدي عمار، وهي لا تطابق أي قياس ميداني.',
-          })}
+          {t({ fr: 'Bâtiments placés à titre indicatif (démo).', en: 'Buildings placed for illustration (demo).', ar: 'المباني موضوعة للتوضيح (عرض).' })}
         </p>
       </div>
     </div>

@@ -38,11 +38,7 @@ export default function MyBookingsPage() {
     <>
       <PageHeader
         title={t({ fr: 'Mes réservations', en: 'My bookings', ar: 'حجوزاتي' })}
-        description={t({
-          fr: 'Suivez vos demandes, leur statut et votre historique d’occupation.',
-          en: 'Track your requests, their status and your occupancy history.',
-          ar: 'تابع طلباتك وحالتها وسجلّ إشغال القاعات الخاص بك.',
-        })}
+        description={t({ fr: 'Vos demandes et leur statut.', en: 'Your requests and their status.', ar: 'طلباتك وحالتها.' })}
         actions={
           can.book(user) ? (
             <ButtonLink href="/bookings/new" variant="primary" icon={<CalendarPlus className="size-4" />}>

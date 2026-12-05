@@ -1,11 +1,7 @@
 import { defaultLocale, isLocale, type Locale } from './i18n';
 
-export type ThemePreference = 'light' | 'dark' | 'system';
-
 export const LOCALE_COOKIE = 'r13_locale';
-export const THEME_COOKIE = 'r13_theme';
 export const LOCALE_STORAGE_KEY = 'r13_locale';
-export const THEME_STORAGE_KEY = 'r13_theme';
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
 
@@ -45,22 +41,4 @@ export function resolveLocale(cookieValue?: string | null, storageValue?: string
   if (isLocale(cookieValue)) return cookieValue;
   if (isLocale(storageValue)) return storageValue;
   return defaultLocale;
-}
-
-export function isThemePreference(value: unknown): value is ThemePreference {
-  return value === 'light' || value === 'dark' || value === 'system';
-}
-
-export function resolveTheme(cookieValue?: string | null, storageValue?: string | null): ThemePreference {
-  if (isThemePreference(cookieValue)) return cookieValue;
-  if (isThemePreference(storageValue)) return storageValue;
-  return 'system';
-}
-
-/** Resolves a theme preference to the concrete theme currently in effect. */
-export function resolveDark(theme: ThemePreference): boolean {
-  if (theme === 'dark') return true;
-  if (theme === 'light') return false;
-  if (typeof window === 'undefined') return false;
-  return window.matchMedia('(prefers-color-scheme: dark)').matches;
 }

@@ -54,7 +54,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   'mt-0.5 size-4 shrink-0',
                   t.tone === 'success' && 'text-success-700',
                   t.tone === 'error' && 'text-danger-700',
-                  t.tone === 'info' && 'text-brand-600 dark:text-brand-300',
+                  t.tone === 'info' && 'text-brand-600',
                 )}
               />
               <div className="min-w-0 flex-1">

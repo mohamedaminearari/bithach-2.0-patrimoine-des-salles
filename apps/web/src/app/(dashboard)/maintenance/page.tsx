@@ -63,16 +63,8 @@ export default function MaintenanceListPage() {
         title={t({ fr: 'Maintenance', en: 'Maintenance', ar: 'الصيانة' })}
         description={
           manager
-            ? t({
-                fr: 'Signalements, interventions et réception des travaux pour les salles de votre périmètre.',
-                en: 'Reports, interventions and acceptance of work for the rooms in your scope.',
-                ar: 'البلاغات والتدخلات واستلام الأشغال للقاعات ضمن نطاقك.',
-              })
-            : t({
-                fr: 'Signalez une panne et suivez le traitement de vos signalements.',
-                en: 'Report a fault and track how your reports are handled.',
-                ar: 'أبلغ عن عطل وتابع معالجة بلاغاتك.',
-              })
+            ? t({ fr: 'Pannes et interventions de votre périmètre.', en: 'Faults and work orders in your scope.', ar: 'الأعطال والتدخلات ضمن نطاقك.' })
+            : t({ fr: 'Signalez une panne et suivez-la.', en: 'Report a fault and follow it.', ar: 'أبلغ عن عطل وتابعه.' })
         }
         actions={
           <ButtonLink href="/maintenance/new" variant="primary" icon={<Plus className="size-4" />}>
@@ -150,11 +142,7 @@ export default function MaintenanceListPage() {
         ) : !tickets.data?.data.length ? (
           <EmptyState
             title={t({ fr: 'Aucun ticket', en: 'No tickets', ar: 'لا توجد تذاكر' })}
-            description={t({
-              fr: 'Une panne dans une salle ? Signalez-la en moins d’une minute, photo à l’appui.',
-              en: 'A fault in a room? Report it in under a minute, with a photo.',
-              ar: 'هل هناك عطل في قاعة؟ أبلغ عنه في أقل من دقيقة مع صورة.',
-            })}
+            description={t({ fr: 'Une panne ? Signalez-la en une minute.', en: 'A fault? Report it in a minute.', ar: 'عطل؟ أبلغ عنه في دقيقة.' })}
             action={
               <ButtonLink href="/maintenance/new" size="sm" variant="primary">
                 {t({ fr: 'Signaler une panne', en: 'Report a fault', ar: 'الإبلاغ عن عطل' })}

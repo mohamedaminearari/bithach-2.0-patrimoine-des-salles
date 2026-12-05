@@ -158,11 +158,7 @@ function SeriesForm() {
           { label: t({ fr: 'Nouvelle série', en: 'New series', ar: 'سلسلة جديدة' }) },
         ]}
         title={t({ fr: 'Nouvelle série semestrielle', en: 'New semester series', ar: 'سلسلة فصلية جديدة' })}
-        description={t({
-          fr: 'Réservez une salle chaque semaine sur un semestre. Chaque séance passe par les règles habituelles : conflits, priorités, arbitrage, validation et maintenance.',
-          en: 'Book a room every week for a semester. Each session goes through the usual rules: conflicts, priorities, arbitration, approval and maintenance.',
-          ar: 'احجز قاعة كل أسبوع طوال فصل دراسي. تمرّ كل حصة عبر القواعد المعتادة: التعارضات والأولويات والتحكيم والموافقة والصيانة.',
-        })}
+        description={t({ fr: 'La même salle chaque semaine, sur un semestre.', en: 'The same room every week, for a semester.', ar: 'القاعة نفسها كل أسبوع طوال السداسي.' })}
       />
 
       <div className="grid gap-6 xl:grid-cols-[420px_minmax(0,1fr)]">
@@ -303,16 +299,12 @@ function SeriesForm() {
           {!result ? (
             <Panel>
               <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-                <div className="mb-3 flex size-10 items-center justify-center rounded-full bg-brand-50 text-brand-600 dark:text-brand-300">
+                <div className="mb-3 flex size-10 items-center justify-center rounded-full bg-brand-50 text-brand-600">
                   <CalendarRange className="size-5" />
                 </div>
                 <p className="text-sm font-medium text-ink">{t({ fr: 'Prévisualisez avant de réserver', en: 'Preview before booking', ar: 'عاين قبل الحجز' })}</p>
                 <p className="mt-1 max-w-md text-sm text-muted">
-                  {t({
-                    fr: 'Chaque date est vérifiée : disponibilité, conflits et priorités, blocages de maintenance, jours de fermeture. Rien n’est réservé à cette étape.',
-                    en: 'Each date is checked: availability, conflicts and priorities, maintenance blocks, closure days. Nothing is booked at this stage.',
-                    ar: 'يُتحقَّق من كل تاريخ: التوفر والتعارضات والأولويات وحالات الإغلاق لأجل الصيانة وأيام الغلق. لا يُحجز أي شيء في هذه المرحلة.',
-                  })}
+                  {t({ fr: 'Chaque date est vérifiée. Rien n’est encore réservé.', en: 'Every date is checked. Nothing is booked yet.', ar: 'تُفحص كل التواريخ. لم يُحجز شيء بعد.' })}
                 </p>
               </div>
             </Panel>
@@ -339,11 +331,7 @@ function SeriesForm() {
                 )}
                 {result.warnings.includes('OVER_NOMINAL_CAPACITY') && (
                   <Alert tone="info">
-                    {t({
-                      fr: 'L’effectif dépasse la capacité nominale de la salle (mais reste sous la capacité maximale).',
-                      en: 'The headcount exceeds the room’s nominal capacity (but remains below the maximum capacity).',
-                      ar: 'عدد الحضور يتجاوز السعة الاسمية للقاعة (لكنه يبقى دون السعة القصوى).',
-                    })}
+                    {t({ fr: 'Effectif au-delà de la capacité nominale.', en: 'Above nominal capacity.', ar: 'العدد يفوق السعة الاسمية.' })}
                   </Alert>
                 )}
                 <div className="flex flex-wrap gap-1.5">
@@ -357,11 +345,7 @@ function SeriesForm() {
                 </div>
                 {(result.totals.conflict > 0 || result.totals.blocked > 0) && (
                   <p className="text-xs text-muted">
-                    {t({
-                      fr: 'Les dates en conflit ou en maintenance sont décochées : cochez-les pour les soumettre quand même (elles seront enregistrées comme « non réservées » et pourront être réservées ailleurs).',
-                      en: 'Dates in conflict or under maintenance are unticked: tick them to submit anyway (they will be recorded as “not booked” and can be booked elsewhere).',
-                      ar: 'التواريخ المتعارضة أو الخاضعة للصيانة غير محددة: حدّدها لتقديمها رغم ذلك (ستُسجَّل «غير محجوزة» ويمكن حجزها في مكان آخر).',
-                    })}
+                    {t({ fr: 'Dates en conflit décochées. Cochez-les pour les soumettre quand même.', en: 'Conflicting dates are unchecked. Tick them to submit anyway.', ar: 'التواريخ المتعارضة غير محدَّدة. حدّدها لإرسالها رغم ذلك.' })}
                   </p>
                 )}
               </div>

@@ -20,11 +20,7 @@ export default function NewRoomPage() {
       <PageHeader
         title={t({ fr: 'Nouvelle salle', en: 'New room', ar: 'قاعة جديدة' })}
         breadcrumbs={[{ label: m.nav.rooms, href: '/rooms' }, { label: t({ fr: 'Nouvelle salle', en: 'New room', ar: 'قاعة جديدة' }) }]}
-        description={t({
-          fr: 'La salle est créée dans votre périmètre de gestion (bâtiment, département ou faculté).',
-          en: 'The room is created within your management scope (building, department or faculty).',
-          ar: 'تُنشأ القاعة ضمن نطاق تسييرك (المبنى أو القسم أو الكلية).',
-        })}
+        description={t({ fr: 'Créée dans votre périmètre.', en: 'Created in your scope.', ar: 'تُنشأ ضمن نطاقك.' })}
       />
       <Panel className="max-w-3xl">
         <RoomForm

@@ -240,11 +240,7 @@ function CampusExplorer() {
     <>
       <PageHeader
         title={m.nav.campusMap}
-        description={`${UNIVERSITY_NAME} · ${t({
-          fr: 'Localisez les bâtiments, explorez les étages et réservez une salle.',
-          en: 'Locate buildings, explore floors and book a room.',
-          ar: 'حدّد مواقع المباني، واستكشف الطوابق، واحجز قاعة.',
-        })}`}
+        description={`${UNIVERSITY_NAME} · ${t({ fr: 'Trouvez un bâtiment, explorez ses salles.', en: 'Find a building, explore its rooms.', ar: 'اعثر على مبنى واستكشف قاعاته.' })}`}
         actions={
           <>
             <ButtonLink href="/rooms" icon={<DoorOpen className="size-4" />}>
@@ -337,20 +333,12 @@ function CampusExplorer() {
           {tileError && (
             <div className="absolute left-3 top-3 z-[1000] flex w-[calc(100%-1.5rem)] max-w-sm items-start gap-2 rounded-lg border border-warning-600/25 bg-warning-50 px-3 py-2 text-xs text-warning-700 shadow-md sm:left-14">
               <WifiOff className="mt-px size-3.5 shrink-0" aria-hidden />
-              {t({
-                fr: 'Fond de carte OpenStreetMap indisponible (connexion ?). Les bâtiments et la liste restent utilisables.',
-                en: 'OpenStreetMap background unavailable (connection?). Buildings and the list remain usable.',
-                ar: 'خلفية OpenStreetMap غير متاحة (تحقّق من الاتصال). تبقى المباني والقائمة قابلة للاستخدام.',
-              })}
+              {t({ fr: 'Fond de carte indisponible. La liste reste utilisable.', en: 'Base map unavailable. The list still works.', ar: 'الخريطة غير متاحة. القائمة تعمل.' })}
             </div>
           )}
           {buildings.error && (
             <div className="absolute inset-x-3 bottom-8 z-[1000] rounded-lg border border-danger-600/25 bg-danger-50 px-3 py-2 text-xs text-danger-700 shadow-md">
-              {t({
-                fr: 'Impossible de charger les bâtiments R13 : la carte n’affiche que les repères OpenStreetMap.',
-                en: 'Could not load R13 buildings: the map only shows OpenStreetMap landmarks.',
-                ar: 'تعذّر تحميل مباني R13: تعرض الخريطة معالم OpenStreetMap فقط.',
-              })}
+              {t({ fr: 'Bâtiments non chargés : carte seule affichée.', en: 'Buildings not loaded: map only.', ar: 'تعذّر تحميل المباني: الخريطة فقط.' })}
             </div>
           )}
         </div>

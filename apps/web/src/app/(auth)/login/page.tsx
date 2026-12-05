@@ -73,15 +73,11 @@ function LoginForm() {
   return (
     <>
       <div className="mb-8 lg:hidden">
-        <span className="flex size-9 items-center justify-center rounded-md bg-brand-600 text-sm font-bold text-white dark:bg-brand-500 dark:text-brand-950">R13</span>
+        <span className="flex size-9 items-center justify-center rounded-md bg-brand-600 text-sm font-bold text-white">R13</span>
       </div>
       <h1 className="text-2xl font-semibold tracking-tight">{t({ fr: 'Connexion', en: 'Sign in', ar: 'تسجيل الدخول' })}</h1>
       <p className="mt-1 text-sm text-muted">
-        {t({
-          fr: 'Accédez à la gestion des salles avec votre compte universitaire.',
-          en: 'Access room management with your university account.',
-          ar: 'ادخل إلى إدارة القاعات بحسابك الجامعي.',
-        })}
+        {t({ fr: 'Connectez-vous avec votre compte universitaire.', en: 'Sign in with your university account.', ar: 'سجّل الدخول بحسابك الجامعي.' })}
       </p>
 
       <form onSubmit={onSubmit} className="mt-8 space-y-4" noValidate>
@@ -103,7 +99,7 @@ function LoginForm() {
 
       <p className="mt-6 text-center text-sm text-muted">
         {t({ fr: 'Étudiant·e sans compte ?', en: 'Student without an account?', ar: 'طالب بدون حساب؟' })}{' '}
-        <Link href="/register" className="font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400">
+        <Link href="/register" className="font-medium text-brand-600 hover:text-brand-700">
           {t({ fr: 'Créer un compte', en: 'Create an account', ar: 'إنشاء حساب' })}
         </Link>
       </p>

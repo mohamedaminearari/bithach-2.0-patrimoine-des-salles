@@ -1,18 +1,15 @@
 @import 'tailwindcss';
 
-/* The theme is switched by the `.dark` class on <html>, not by the OS media query alone. */
-@custom-variant dark (&:where(.dark, .dark *));
-
 /*
  * Bithach 2.0 design tokens — a three-colour university identity.
  *
- *   Green  → primary identity, positive actions, success, availability
+ *   Blue   → primary identity and actions
+ *   Green  → success, availability
  *   Orange → pending, attention, intermediate states
  *   Red    → errors, conflicts, critical warnings, destructive actions
  *
  * Neutral surfaces carry the interface; colour is used for accents, badges,
- * icons and thin borders only. Every token is centralised here so Light and
- * Dark mode, RTL and Arabic typography stay consistent across components.
+ * icons and thin borders only. Every token is centralised here so RTL and Arabic typography stay consistent across components.
  */
 @theme {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
@@ -20,29 +17,29 @@
   --font-arabic: 'Noto Naskh Arabic', 'Noto Sans Arabic', 'Segoe UI', Tahoma, 'Geeza Pro', Arial, sans-serif;
 
   /* Main surfaces */
-  --color-canvas: #f7f9f8;
+  --color-canvas: #f5f7fb;
   --color-surface: #ffffff;
-  --color-surface-2: #fbfcfb;
-  --color-subtle: #f1f5f2;
-  --color-line: #e3eae5;
-  --color-line-strong: #cbd8cf;
-  --color-ink: #202923;
-  --color-ink-2: #3e4a43;
-  --color-muted: #66736b;
-  --color-faint: #6b7971;
+  --color-surface-2: #fafbfd;
+  --color-subtle: #f0f3f9;
+  --color-line: #e2e8f0;
+  --color-line-strong: #cbd5e1;
+  --color-ink: #0f172a;
+  --color-ink-2: #334155;
+  --color-muted: #64748b;
+  --color-faint: #6b7686;
 
   /* Primary brand green */
-  --color-brand-50: #eaf8f0;
-  --color-brand-100: #d3f1e1;
-  --color-brand-200: #a9e4c4;
-  --color-brand-300: #6fd3a0;
-  --color-brand-400: #2fbf74;
-  --color-brand-500: #09b453;
-  --color-brand-600: #087a3a;
-  --color-brand-700: #06612e;
-  --color-brand-800: #054f26;
-  --color-brand-900: #04391b;
-  --color-brand-950: #032715;
+  --color-brand-50: #eff6ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-200: #bfdbfe;
+  --color-brand-300: #93c5fd;
+  --color-brand-400: #60a5fa;
+  --color-brand-500: #3b82f6;
+  --color-brand-600: #2563eb;
+  --color-brand-700: #1d4ed8;
+  --color-brand-800: #1e40af;
+  --color-brand-900: #1e3a8a;
+  --color-brand-950: #172554;
 
   /* Positive / available */
   --color-success-50: #eaf8f0;
@@ -66,12 +63,12 @@
   --color-danger-700: #921b28;
 
   /* Booking categories (calendar & badges) — shades of the three identity colours, always paired with a text label. */
-  --color-type-class: #087a3a;
+  --color-type-class: #2563eb;
   --color-type-exam: #b42332;
   --color-type-event: #b86b00;
-  --color-type-meeting: #66736b;
-  --color-type-free: #8c9a91;
-  --color-type-defense: #06612e;
+  --color-type-meeting: #64748b;
+  --color-type-free: #94a3b8;
+  --color-type-defense: #1e40af;
   --color-type-makeup: #f59e0b;
   --color-type-maintenance: #b86b00;
 
@@ -90,8 +87,8 @@
   --animate-slide-in: slide-in 0.22s ease-out;
 
   @keyframes flash {
-    0% { box-shadow: 0 0 0 3px rgb(9 180 83 / 0.45); }
-    100% { box-shadow: 0 0 0 0 rgb(9 180 83 / 0); }
+    0% { box-shadow: 0 0 0 3px rgb(37 99 235 / 0.45); }
+    100% { box-shadow: 0 0 0 0 rgb(37 99 235 / 0); }
   }
   @keyframes fade-in {
     from { opacity: 0; transform: translateY(2px); }
@@ -107,78 +104,12 @@
   }
 }
 
-/*
- * Dark mode — a layered charcoal with a green undertone. Cards and panels sit
- * above the canvas, borders stay visible, and the palette keeps its meaning:
- * green remains positive, orange stays cautionary, red stays critical.
- */
-.dark {
-  --color-canvas: #0e1612;
-  --color-surface: #16211b;
-  --color-surface-2: #1a2620;
-  --color-subtle: #1c2a22;
-  --color-line: #2a3a31;
-  --color-line-strong: #3e5447;
-  --color-ink: #edf4ef;
-  --color-ink-2: #c8d5cc;
-  --color-muted: #9db0a3;
-  --color-faint: #7c9284;
-
-  --color-brand-50: #0f2a1d;
-  --color-brand-100: #143826;
-  --color-brand-200: #1c4b33;
-  /* 300 is used as emphasised brand *text* in dark mode, so it must stay light on the dark tints. */
-  --color-brand-300: #6ee7a8;
-  --color-brand-400: #1e9c58;
-  --color-brand-500: #34d07f;
-  --color-brand-600: #128a4c;
-  --color-brand-700: #1aa55c;
-  --color-brand-800: #0d3f26;
-  --color-brand-900: #0b3822;
-  --color-brand-950: #062115;
-
-  --color-success-50: #0f2a1d;
-  --color-success-100: #143826;
-  --color-success-500: #34d07f;
-  --color-success-600: #2bb96e;
-  --color-success-700: #6ee7a8;
-
-  --color-warning-50: #2e210a;
-  --color-warning-100: #3e2c0d;
-  --color-warning-500: #fbbf24;
-  --color-warning-600: #f59e0b;
-  --color-warning-700: #fcd34d;
-
-  --color-danger-50: #2e1316;
-  --color-danger-100: #3d171b;
-  --color-danger-500: #f87171;
-  --color-danger-600: #ef4444;
-  --color-danger-700: #fca5a5;
-
-  --color-type-class: #34d07f;
-  --color-type-exam: #f87171;
-  --color-type-event: #fbbf24;
-  --color-type-meeting: #9db0a3;
-  --color-type-free: #7c9284;
-  --color-type-defense: #6ee7a8;
-  --color-type-makeup: #fcd34d;
-  --color-type-maintenance: #fbbf24;
-
-  --shadow-xs: 0 1px 1px rgb(0 0 0 / 0.35);
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4), 0 1px 1px rgb(0 0 0 / 0.25);
-  --shadow-md: 0 6px 16px -4px rgb(0 0 0 / 0.45), 0 2px 6px -2px rgb(0 0 0 / 0.3);
-  --shadow-lg: 0 22px 48px -16px rgb(0 0 0 / 0.6);
-}
-
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     color-scheme: light;
-  }
-  html.dark {
-    color-scheme: dark;
   }
   body {
     background: var(--color-canvas);
@@ -195,7 +126,7 @@
     outline-offset: 2px;
   }
   dialog::backdrop {
-    background: rgb(8 16 12 / 0.55);
+    background: rgb(15 23 42 / 0.55);
     backdrop-filter: blur(1px);
   }
   input,
@@ -318,18 +249,8 @@ html[dir='rtl'] .rtl-flip {
 .campus-pin[data-kind='amphitheater'] {
   --pin-color: var(--color-brand-500);
 }
-/* The brighter green needs dark lettering, in both themes. */
+/* The brighter green needs dark lettering. */
 .campus-pin[data-kind='amphitheater'] .campus-pin__body {
-  color: var(--color-brand-950);
-}
-/* Dark pins carry a light fill and dark lettering so the label stays readable. */
-html.dark .campus-pin {
-  --pin-color: var(--color-brand-500);
-}
-html.dark .campus-pin[data-kind='amphitheater'] {
-  --pin-color: var(--color-brand-300);
-}
-html.dark .campus-pin__body {
   color: var(--color-brand-950);
 }
 .campus-pin__body {
@@ -428,10 +349,6 @@ html.dark .campus-pin__body {
 .campus-landmark[data-kind='amphitheater'] {
   border-color: var(--color-brand-600);
   color: var(--color-brand-600);
-}
-html.dark .campus-landmark[data-kind='amphitheater'] {
-  border-color: var(--color-brand-500);
-  color: var(--color-brand-500);
 }
 .campus-landmark svg {
   width: 14px;

@@ -137,7 +137,7 @@ function ArbitrationCard({ arbitration, focused }: { arbitration: Arbitration; f
                   checked={relocate}
                   onChange={setRelocate}
                   label={t({ fr: 'Reloger automatiquement les réservations déplacées', en: 'Automatically relocate displaced bookings', ar: 'نقل الحجوزات المُزاحة تلقائيًا' })}
-                  description={t({ fr: 'Vers une salle équivalente libre ; sinon elles sont annulées avec des alternatives.', en: 'To a free equivalent room; otherwise they are cancelled with alternatives.', ar: 'إلى قاعة مكافئة متاحة؛ وإلا تُلغى مع اقتراح بدائل.' })}
+                  description={t({ fr: 'Vers une salle libre équivalente, sinon annulées.', en: 'To an equivalent free room, otherwise cancelled.', ar: 'إلى قاعة مماثلة متاحة، وإلا تُلغى.' })}
                 />
               )}
               <Field label={t({ fr: 'Motivation (communiquée aux intéressés)', en: 'Reason (shared with those concerned)', ar: 'التعليل (يُبلَّغ للمعنيين)' })} required>
@@ -157,7 +157,7 @@ function ArbitrationCard({ arbitration, focused }: { arbitration: Arbitration; f
               </Button>
             </div>
           ) : (
-            <Alert tone="info">{t({ fr: 'Ce conflit relève d’un autre arbitre (inter-départements : doyen ou rectorat).', en: 'This conflict falls to another arbitrator (between departments: dean or rectorate).', ar: 'هذا التعارض من اختصاص محكّم آخر (بين الأقسام: العميد أو الأمانة العامة).' })}</Alert>
+            <Alert tone="info">{t({ fr: 'Conflit géré par un autre arbitre.', en: 'Handled by another arbiter.', ar: 'يتولاه محكّم آخر.' })}</Alert>
           )
         ) : (
           <div className="space-y-2 rounded-lg border border-line bg-subtle/40 p-3 text-sm">
@@ -210,11 +210,7 @@ function ArbitrationQueue() {
           <EmptyState
             icon={<Scale className="size-5" />}
             title={status === 'pending' ? t({ fr: 'Aucun conflit à arbitrer', en: 'No conflict to arbitrate', ar: 'لا يوجد تعارض للتحكيم' }) : t({ fr: 'Aucun arbitrage rendu', en: 'No arbitration decided', ar: 'لا توجد قرارات تحكيم' })}
-            description={t({
-              fr: 'Lorsqu’une demande plus prioritaire chevauche une réservation existante, elle apparaît ici.',
-              en: 'When a higher-priority request overlaps an existing booking, it appears here.',
-              ar: 'عندما يتقاطع طلب أعلى أولوية مع حجز قائم، يظهر هنا.',
-            })}
+            description={t({ fr: 'Les conflits de priorité apparaîtront ici.', en: 'Priority conflicts will show up here.', ar: 'ستظهر تعارضات الأولوية هنا.' })}
           />
         </div>
       ) : (
@@ -234,11 +230,7 @@ export default function ArbitrationPage() {
     <RequireRole allow={can.arbitrate}>
       <PageHeader
         title={t({ fr: 'Arbitrages de priorité', en: 'Priority arbitrations', ar: 'تحكيمات الأولوية' })}
-        description={t({
-          fr: 'Une demande plus prioritaire n’écrase jamais une réservation existante : la décision vous revient et est tracée dans le journal d’audit.',
-          en: 'A higher-priority request never overrides an existing booking: the decision is yours and is recorded in the audit log.',
-          ar: 'لا يلغي الطلب ذو الأولوية العليا حجزًا قائمًا: القرار يعود إليك ويُدوَّن في سجل التدقيق.',
-        })}
+        description={t({ fr: 'Conflits de priorité à trancher.', en: 'Priority conflicts to decide.', ar: 'تعارضات أولوية بانتظار القرار.' })}
       />
       <Suspense fallback={<LoadingBlock />}>
         <ArbitrationQueue />

@@ -68,11 +68,7 @@ export const CAMPUS_SITES: CampusSite[] = [
   {
     id: 'sidi-amar',
     name: { fr: 'Campus de Sidi Amar', en: 'Sidi Amar Campus', ar: 'حرم سيدي عمار الجامعي' },
-    description: {
-      fr: 'Campus principal : rectorat, faculté des sciences, faculté des sciences de l’ingéniorat.',
-      en: 'Main campus: rectorate, Faculty of Sciences, Faculty of Engineering Sciences.',
-      ar: 'الحرم الرئيسي: رئاسة الجامعة، كلية العلوم، كلية علوم المهندس.',
-    },
+    description: { fr: 'Rectorat, sciences et sciences de l’ingéniorat.', en: 'Rectorate, sciences and engineering.', ar: 'رئاسة الجامعة والعلوم وعلوم الهندسة.' },
     center: [36.8133, 7.7172],
     zoom: 16,
     outlines: [

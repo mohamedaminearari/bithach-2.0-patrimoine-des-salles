@@ -295,10 +295,10 @@ export default function GuidePage() {
         meta={
           <>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-xs text-ink-2">
-              <BookOpen className="size-3.5 text-brand-600 dark:text-brand-300" /> {t({ fr: 'Guide complet', en: 'Complete guide', ar: 'دليل شامل' })}
+              <BookOpen className="size-3.5 text-brand-600" /> {t({ fr: 'Guide complet', en: 'Complete guide', ar: 'دليل شامل' })}
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-xs text-ink-2">
-              <Languages className="size-3.5 text-brand-600 dark:text-brand-300" /> Français · English · العربية
+              <Languages className="size-3.5 text-brand-600" /> Français · English · العربية
             </span>
           </>
         }
@@ -317,7 +317,7 @@ export default function GuidePage() {
           {roles.map((role) => (
             <li key={role.title} className="rounded-md border border-line bg-subtle/50 p-3">
               <p className="flex items-center gap-1.5 text-sm font-medium text-ink">
-                <CircleCheck className="size-4 text-brand-600 dark:text-brand-300" /> {role.title}
+                <CircleCheck className="size-4 text-brand-600" /> {role.title}
               </p>
               <p className="mt-1 text-[13px] leading-relaxed text-muted">{role.text}</p>
             </li>
@@ -345,7 +345,7 @@ export default function GuidePage() {
               key={topic.title}
               title={
                 <span className="flex items-center gap-2">
-                  <span className="flex size-7 items-center justify-center rounded-md bg-brand-50 text-brand-700 dark:text-brand-300">
+                  <span className="flex size-7 items-center justify-center rounded-md bg-brand-50 text-brand-700">
                     <Icon className="size-4" />
                   </span>
                   {topic.title}
@@ -375,7 +375,7 @@ export default function GuidePage() {
         <Panel
           title={
             <span className="flex items-center gap-2">
-              <Palette className="size-4 text-brand-600 dark:text-brand-300" />
+              <Palette className="size-4 text-brand-600" />
               {t({ fr: 'Le code couleur', en: 'The colour code', ar: 'رمز الألوان' })}
             </span>
           }
@@ -401,8 +401,8 @@ export default function GuidePage() {
         <Panel
           title={
             <span className="flex items-center gap-2">
-              <Languages className="size-4 text-brand-600 dark:text-brand-300" />
-              {t({ fr: 'Langue, thème et accessibilité', en: 'Language, theme and accessibility', ar: 'اللغة والمظهر وإمكانية الوصول' })}
+              <Languages className="size-4 text-brand-600" />
+              {t({ fr: 'Langue et accessibilité', en: 'Language and accessibility', ar: 'اللغة وإمكانية الوصول' })}
             </span>
           }
           description={t({
@@ -413,7 +413,7 @@ export default function GuidePage() {
         >
           <ul className="flex flex-col gap-3 text-[13px] leading-relaxed text-muted">
             <li className="flex gap-2.5">
-              <Languages className="mt-0.5 size-4 shrink-0 text-brand-600 dark:text-brand-300" />
+              <Languages className="mt-0.5 size-4 shrink-0 text-brand-600" />
               <span>
                 {t({
                   fr: 'Le sélecteur de langue bascule immédiatement l’interface en français, anglais ou arabe, avec passage automatique en RTL pour l’arabe.',
@@ -423,17 +423,13 @@ export default function GuidePage() {
               </span>
             </li>
             <li className="flex gap-2.5">
-              <Palette className="mt-0.5 size-4 shrink-0 text-brand-600 dark:text-brand-300" />
+              <Palette className="mt-0.5 size-4 shrink-0 text-brand-600" />
               <span>
-                {t({
-                  fr: 'Le thème clair, sombre ou système s’applique sans rechargement et reste mémorisé sur cet appareil.',
-                  en: 'Light, dark or system theme applies without reloading and is remembered on this device.',
-                  ar: 'يُطبَّق المظهر الفاتح أو الداكن أو مظهر النظام دون إعادة تحميل ويُحفظ على هذا الجهاز.',
-                })}
+                {t({ fr: 'Réduisez le menu latéral avec Ctrl+B.', en: 'Collapse the sidebar with Ctrl+B.', ar: 'اطوِ القائمة الجانبية بـ Ctrl+B.' })}
               </span>
             </li>
             <li className="flex gap-2.5">
-              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-brand-600 dark:text-brand-300" />
+              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-brand-600" />
               <span>
                 {t({
                   fr: 'Navigation clavier, focus visible, contrastes vérifiés et tableaux lisibles en RTL comme en LTR.',
@@ -443,7 +439,7 @@ export default function GuidePage() {
               </span>
             </li>
             <li className="flex gap-2.5">
-              <MapIcon className="mt-0.5 size-4 shrink-0 text-brand-600 dark:text-brand-300" />
+              <MapIcon className="mt-0.5 size-4 shrink-0 text-brand-600" />
               <span>
                 {t({
                   fr: 'La carte du campus reste orientée géographiquement, même en arabe, pour ne pas inverser les repères.',
@@ -469,12 +465,12 @@ export default function GuidePage() {
               href={href}
               className="flex items-center gap-2 rounded-md border border-line bg-surface px-3 py-2 text-[13px] font-medium text-ink-2 transition-colors hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700"
             >
-              <Icon className="size-4 text-brand-600 dark:text-brand-300" /> {label}
+              <Icon className="size-4 text-brand-600" /> {label}
             </Link>
           ))}
         </div>
         <p className="mt-4 flex items-start gap-2 rounded-md bg-subtle px-3 py-2 text-xs text-muted">
-          <ClipboardCheck className="mt-0.5 size-3.5 shrink-0 text-brand-600 dark:text-brand-300" />
+          <ClipboardCheck className="mt-0.5 size-3.5 shrink-0 text-brand-600" />
           {t({
             fr: 'Les données affichées (noms, bâtiments, titres de réservation) proviennent de la base : elles restent dans leur langue de saisie.',
             en: 'Displayed data (names, buildings, booking titles) comes from the database and stays in its original language.',

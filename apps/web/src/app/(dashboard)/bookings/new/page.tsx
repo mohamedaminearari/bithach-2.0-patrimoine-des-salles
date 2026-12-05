@@ -233,11 +233,7 @@ function NewBookingForm() {
                 ? t({ fr: ' · soumis à validation par un gestionnaire', en: ' · subject to approval by a room manager', ar: ' · خاضع لموافقة مسؤول القاعة' })
                 : t({ fr: ' · confirmation immédiate si le créneau est libre', en: ' · immediate confirmation if the slot is free', ar: ' · تأكيد فوري إذا كان الموعد شاغرًا' })}
               {rule.canTriggerArbitration
-                ? t({
-                    fr: ' · peut déclencher un arbitrage face à une réservation moins prioritaire',
-                    en: ' · may trigger arbitration against a lower-priority booking',
-                    ar: ' · قد يؤدّي إلى تحكيم أمام حجز أقل أولوية',
-                  })
+                ? t({ fr: ' · peut ouvrir un arbitrage', en: ' · may open an arbitration', ar: ' · قد يفتح تحكيمًا' })
                 : ''}.
             </p>
           )}
@@ -273,11 +269,7 @@ function NewBookingForm() {
                     )}
                   </summary>
                   <p className="px-4 pb-2 text-xs text-muted">
-                    {t({
-                      fr: 'Une demande sur une salle occupée est refusée avec des alternatives, ou transmise en arbitrage si votre réservation est plus prioritaire.',
-                      en: 'A request for an occupied room is refused with alternatives, or sent to arbitration if your booking has higher priority.',
-                      ar: 'يُرفض الطلب على قاعة مشغولة مع اقتراح بدائل، أو يُحال إلى التحكيم إذا كان حجزك أعلى أولوية.',
-                    })}
+                    {t({ fr: 'Salle occupée ? Alternatives proposées, ou arbitrage si vous êtes prioritaire.', en: 'Room taken? Alternatives offered, or arbitration if you have priority.', ar: 'القاعة مشغولة؟ تُقترح بدائل، أو تحكيم إن كانت لك الأولوية.' })}
                   </p>
                   <RoomChoices rooms={occupied} selectedId={roomId} onSelect={setRoomId} headcount={people} occupied />
                 </details>
@@ -320,11 +312,7 @@ function NewBookingForm() {
               )}
               {people > selected.capacity && people <= selected.maxCapacity && (
                 <Alert tone="warning">
-                  {t({
-                    fr: 'Effectif supérieur à la capacité nominale : places d’appoint nécessaires.',
-                    en: 'Headcount above nominal capacity: extra seating required.',
-                    ar: 'عدد الحضور يتجاوز السعة الاسمية: يلزم توفير مقاعد إضافية.',
-                  })}
+                  {t({ fr: 'Effectif au-delà de la capacité : places d’appoint.', en: 'Over capacity: extra seats needed.', ar: 'العدد يفوق السعة: مقاعد إضافية.' })}
                 </Alert>
               )}
             </div>
@@ -351,7 +339,7 @@ function NewBookingForm() {
               : t({ fr: 'Confirmer la réservation', en: 'Confirm the booking', ar: 'تأكيد الحجز' })}
           </Button>
           <p className="mt-2 text-center text-[11px] text-muted">
-            {t({ fr: 'La disponibilité est revérifiée par le serveur au moment de l’envoi.', en: 'Availability is checked again by the server when the request is sent.', ar: 'يُعاد التحقق من التوفر لدى الخادم عند الإرسال.' })}
+            {t({ fr: 'Disponibilité revérifiée à l’envoi.', en: 'Availability rechecked on submit.', ar: 'يُعاد فحص التوفر عند الإرسال.' })}
           </p>
         </Panel>
       </aside>
@@ -491,31 +479,19 @@ function BookingResult({ result, onReset }: { result: BookingCreateResult; onRes
       icon: CircleCheck,
       tone: 'text-success-700 bg-success-50',
       title: t({ fr: 'Réservation confirmée', en: 'Booking confirmed', ar: 'تم تأكيد الحجز' }),
-      text: t({
-        fr: 'La salle vous est réservée. Le calendrier de tous les utilisateurs est déjà à jour.',
-        en: 'The room is booked for you. Everyone’s calendar is already up to date.',
-        ar: 'القاعة محجوزة لك. رزنامة جميع المستخدمين محدَّثة بالفعل.',
-      }),
+      text: t({ fr: 'Salle réservée. Le calendrier est à jour.', en: 'Room booked. The calendar is up to date.', ar: 'تم حجز القاعة. التقويم محدَّث.' }),
     },
     requested: {
       icon: Hourglass,
       tone: 'text-warning-700 bg-warning-50',
       title: t({ fr: 'Demande envoyée', en: 'Request sent', ar: 'تم إرسال الطلب' }),
-      text: t({
-        fr: 'Un gestionnaire de la salle doit valider votre demande. Vous serez notifié·e de sa décision.',
-        en: 'A room manager must approve your request. You will be notified of the decision.',
-        ar: 'يجب أن يوافق مسؤول القاعة على طلبك. وسيُبلغك بالقرار.',
-      }),
+      text: t({ fr: 'En attente de validation. Vous serez notifié·e.', en: 'Awaiting approval. You’ll be notified.', ar: 'بانتظار المصادقة. سيصلك إشعار.' }),
     },
     pending_arbitration: {
       icon: Scale,
       tone: 'text-warning-700 bg-warning-50',
       title: t({ fr: 'Arbitrage de priorité requis', en: 'Priority arbitration required', ar: 'يلزم تحكيم الأولوية' }),
-      text: t({
-        fr: 'Le créneau est occupé par une réservation moins prioritaire. Elle n’est pas modifiée : un arbitre (doyen, rectorat ou chef de département) doit statuer. Les personnes concernées ont été notifiées.',
-        en: 'The slot is taken by a lower-priority booking. It is not changed: an arbitrator (dean, rectorate or department head) must rule. The people concerned have been notified.',
-        ar: 'الموعد مشغول بحجز أقل أولوية، وهو لا يُعدَّل: يجب أن يبتّ محكّم (العميد أو الأمانة العامة أو رئيس القسم). وقد أُبلغ المعنيون.',
-      }),
+      text: t({ fr: 'Créneau pris par une réservation moins prioritaire : un arbitre va trancher.', en: 'Slot held by a lower-priority booking: an arbiter will decide.', ar: 'الفترة محجوزة بأولوية أدنى: سيقرّر المحكّم.' }),
     },
   }[result.outcome];
   const Icon = conf.icon;
@@ -544,7 +520,7 @@ function BookingResult({ result, onReset }: { result: BookingCreateResult; onRes
             {t({ fr: 'Ouvrir la réservation', en: 'Open the booking', ar: 'فتح الحجز' })}
           </ButtonLink>
         </div>
-        <Link href="/bookings" className="mt-4 text-xs text-brand-700 hover:underline dark:text-brand-300">
+        <Link href="/bookings" className="mt-4 text-xs text-brand-700 hover:underline">
           {t({ fr: 'Mes réservations', en: 'My bookings', ar: 'حجوزاتي' })}
         </Link>
       </div>
@@ -562,11 +538,7 @@ export default function NewBookingPage() {
           { label: t({ fr: 'Mes réservations', en: 'My bookings', ar: 'حجوزاتي' }), href: '/bookings' },
           { label: t({ fr: 'Nouvelle réservation', en: 'New booking', ar: 'حجز جديد' }) },
         ]}
-        description={t({
-          fr: 'Décrivez votre besoin : les salles compatibles et libres s’affichent instantanément.',
-          en: 'Describe your needs: compatible free rooms appear instantly.',
-          ar: 'صف احتياجك: تظهر القاعات المتوافقة والمتاحة فورًا.',
-        })}
+        description={t({ fr: 'Décrivez votre besoin, les salles libres s’affichent.', en: 'Describe your need; free rooms appear.', ar: 'صف حاجتك فتظهر القاعات المتاحة.' })}
       />
       <RequireRole allow={can.book}>
         <Suspense fallback={<LoadingBlock />}>

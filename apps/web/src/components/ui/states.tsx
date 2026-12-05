@@ -77,7 +77,7 @@ export function Alert({
   const styles = {
     warning: 'border-warning-600/25 bg-warning-50 text-warning-700',
     danger: 'border-danger-600/25 bg-danger-50 text-danger-700',
-    info: 'border-brand-200 bg-brand-50 text-brand-700 dark:text-brand-300',
+    info: 'border-brand-200 bg-brand-50 text-brand-700',
     success: 'border-success-600/25 bg-success-50 text-success-700',
   }[tone];
   return (

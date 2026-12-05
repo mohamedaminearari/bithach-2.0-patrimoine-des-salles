@@ -91,7 +91,7 @@ export function BuildingPanel({
             'flex size-10 shrink-0 items-center justify-center rounded-lg text-base font-bold shadow-xs',
             rooms.some((r) => r.type === 'lecture_hall')
               ? 'bg-brand-500 text-brand-950'
-              : 'bg-brand-600 text-white dark:bg-brand-500 dark:text-brand-950',
+              : 'bg-brand-600 text-white',
           )}
         >
           {building.code}
@@ -107,11 +107,7 @@ export function BuildingPanel({
         placement.accuracy === 'approximate' && (
           <p className="mt-3 flex items-start gap-1.5 rounded-md bg-warning-50 px-2.5 py-2 text-[11px] leading-snug text-warning-700">
             <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
-            {t({
-              fr: 'Position sur la carte approximative (donnée de démonstration) : aucun relevé GPS n’est enregistré pour ce bâtiment.',
-              en: 'Approximate position on the map (demo data): no GPS survey is recorded for this building.',
-              ar: 'الموقع على الخريطة تقريبي (بيانات تجريبية): لا يوجد قياس GPS مسجّل لهذا المبنى.',
-            })}
+            {t({ fr: 'Position approximative (démo).', en: 'Approximate position (demo).', ar: 'موقع تقريبي (عرض).' })}
           </p>
         )
       ) : (
@@ -168,11 +164,7 @@ export function BuildingPanel({
         ) : rooms.length === 0 ? (
           <EmptyState
             title={t({ fr: 'Aucune salle dans ce bâtiment', en: 'No rooms in this building', ar: 'لا توجد قاعات في هذا المبنى' })}
-            description={t({
-              fr: 'Les salles apparaîtront ici dès leur création dans l’annuaire.',
-              en: 'Rooms will appear here as soon as they are created in the directory.',
-              ar: 'ستظهر القاعات هنا بمجرد إنشائها في الدليل.',
-            })}
+            description={t({ fr: 'Aucune salle pour l’instant.', en: 'No rooms yet.', ar: 'لا قاعات بعد.' })}
             className="py-8"
           />
         ) : (

@@ -135,11 +135,7 @@ export default function AdministrationPage() {
     <RequireRole allow={can.administrate}>
       <PageHeader
         title={t({ fr: 'Administration', en: 'Administration', ar: 'الإدارة' })}
-        description={t({
-          fr: 'Comptes, rôles et périmètres de gestion. Chaque modification est tracée dans le journal d’audit.',
-          en: 'Accounts, roles and management scopes. Every change is recorded in the audit log.',
-          ar: 'الحسابات والأدوار ونطاقات التسيير. تُسجَّل كل التعديلات في سجل التدقيق.',
-        })}
+        description={t({ fr: 'Comptes, rôles et périmètres.', en: 'Accounts, roles and scopes.', ar: 'الحسابات والأدوار والنطاقات.' })}
       />
       <AdminTabs />
       <div className="mb-4 flex flex-wrap gap-2">

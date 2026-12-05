@@ -118,11 +118,7 @@ export function FloorSchematic({
         <Info className="mt-px size-3 shrink-0" aria-hidden />
         {compact
           ? t({ fr: '{floor} · schéma illustratif, non architectural', en: '{floor} · illustrative schematic, not architectural', ar: '{floor} · مخطط توضيحي غير معماري' }, { floor: floorLabel(floor) })
-          : t({
-              fr: 'Schéma illustratif généré à partir des fiches salles — ce n’est pas le plan architectural du bâtiment.',
-              en: 'Illustrative schematic generated from room records — this is not the building’s architectural plan.',
-              ar: 'مخطط توضيحي مُولَّد من بطاقات القاعات — وهو ليس المخطط المعماري للمبنى.',
-            })}
+          : t({ fr: 'Schéma indicatif, pas le plan officiel.', en: 'Indicative sketch, not the official plan.', ar: 'رسم توضيحي وليس المخطط الرسمي.' })}
       </figcaption>
     </figure>
   );

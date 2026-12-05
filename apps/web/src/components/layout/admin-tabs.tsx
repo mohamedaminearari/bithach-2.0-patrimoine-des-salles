@@ -24,6 +24,11 @@ const TABS = [
     visible: can.administrate,
   },
   {
+    href: '/administration/clock',
+    label: { fr: 'Horloge & règles', en: 'Clock & rules', ar: 'الساعة والقواعد' },
+    visible: () => true,
+  },
+  {
     href: '/administration/reports',
     label: { fr: 'Rapport d’occupation', en: 'Occupancy report', ar: 'تقرير الإشغال' },
     visible: can.viewReports,
@@ -50,7 +55,7 @@ export function AdminTabs() {
             aria-current={active ? 'page' : undefined}
             className={cn(
               '-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-[13px] font-medium transition-colors',
-              active ? 'border-brand-600 text-brand-700 dark:text-brand-300' : 'border-transparent text-muted hover:text-ink',
+              active ? 'border-brand-600 text-brand-700' : 'border-transparent text-muted hover:text-ink',
             )}
           >
             {t(tab.label)}

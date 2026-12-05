@@ -317,11 +317,7 @@ export function OccupancyCalendar({ fixedRoomId, defaultView = 'week', compactTo
         />
       ) : columns.length === 0 ? (
         <div className="px-6 py-16 text-center text-sm text-muted">
-          {t({
-            fr: 'Aucune salle occupée ce jour. Sélectionnez un bâtiment pour afficher toutes ses salles.',
-            en: 'No room is in use on this day. Select a building to show all its rooms.',
-            ar: 'لا توجد قاعة مشغولة في هذا اليوم. اختر مبنى لعرض جميع قاعاته.',
-          })}
+          {t({ fr: 'Aucune salle occupée. Choisissez un bâtiment pour tout voir.', en: 'No rooms in use. Pick a building to see all.', ar: 'لا قاعات مشغولة. اختر مبنى لعرض الكل.' })}
         </div>
       ) : (
         <TimeGrid

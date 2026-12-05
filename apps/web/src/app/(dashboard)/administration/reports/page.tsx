@@ -37,11 +37,7 @@ export default function OccupancyReportPage() {
     <RequireRole allow={can.viewReports}>
       <PageHeader
         title={t({ fr: 'Rapport d’occupation', en: 'Occupancy report', ar: 'تقرير الإشغال' })}
-        description={t({
-          fr: 'Taux d’occupation des salles de votre périmètre sur les heures d’ouverture, calculé à partir des réservations confirmées.',
-          en: 'Occupancy rate of the rooms in your scope during opening hours, calculated from confirmed bookings.',
-          ar: 'نسبة إشغال قاعات نطاقك خلال أوقات العمل، محسوبة من الحجوزات المؤكدة.',
-        })}
+        description={t({ fr: 'Occupation des salles de votre périmètre.', en: 'Room occupancy in your scope.', ar: 'إشغال القاعات ضمن نطاقك.' })}
       />
       <AdminTabs />
       <div className="mb-4 flex flex-wrap items-end gap-3">

@@ -139,11 +139,7 @@ export default function CheckinScannerPage() {
     <div className="mx-auto max-w-2xl">
       <PageHeader
         title={m.nav.checkIn}
-        description={t({
-          fr: 'Scannez le QR code de confirmation d’une réservation pour vérifier sa validité et enregistrer la présence. Aucune donnée personnelle n’est lue dans le code.',
-          en: 'Scan a booking confirmation QR code to check its validity and record attendance. No personal data is read from the code.',
-          ar: 'امسح رمز الاستجابة السريعة لتأكيد الحجز للتحقق من صلاحيته وتسجيل الحضور. لا تُقرأ أي بيانات شخصية من الرمز.',
-        })}
+        description={t({ fr: 'Scannez le QR code d’une réservation pour enregistrer la présence.', en: 'Scan a booking’s QR code to record attendance.', ar: 'امسح رمز QR للحجز لتسجيل الحضور.' })}
       />
       <div className="grid gap-6 md:grid-cols-2">
         <Panel title={t({ fr: 'Scanner', en: 'Scanner', ar: 'المسح الضوئي' })}>
@@ -164,11 +160,7 @@ export default function CheckinScannerPage() {
                       en: 'Turn on the camera, then point it at the QR code.',
                       ar: 'شغّل الكاميرا ثم وجّهها نحو رمز الاستجابة السريعة.',
                     })
-                  : t({
-                      fr: 'Le scan intégré n’est pas pris en charge par ce navigateur : utilisez l’appareil photo du téléphone (le lien s’ouvre directement) ou saisissez le code.',
-                      en: "In-browser scanning is not supported by this browser: use your phone's camera (the link opens directly) or enter the code.",
-                      ar: 'المسح المدمج غير مدعوم في هذا المتصفح: استخدم كاميرا الهاتف (يُفتح الرابط مباشرة) أو أدخل الرمز.',
-                    })}
+                  : t({ fr: 'Scan non pris en charge : utilisez l’appareil photo ou saisissez le code.', en: 'Scanning not supported: use your camera app or type the code.', ar: 'المسح غير مدعوم: استخدم الكاميرا أو أدخل الرمز.' })}
               </div>
             )}
             {scanning && <div className="pointer-events-none absolute inset-8 rounded-lg border-2 border-white/80" aria-hidden />}

@@ -53,11 +53,7 @@ function ContractsList() {
     <>
       <PageHeader
         title={t({ fr: 'Contrats de maintenance préventive', en: 'Preventive maintenance contracts', ar: 'عقود الصيانة الوقائية' })}
-        description={t({
-          fr: 'Contrats prestataires, échéancier des visites, interventions liées au circuit de maintenance et dépenses.',
-          en: 'Provider contracts, visit schedule, interventions linked to the maintenance workflow and expenses.',
-          ar: 'عقود المزوّدين، وجدول الزيارات، والتدخلات المرتبطة بمسار الصيانة، والنفقات.',
-        })}
+        description={t({ fr: 'Contrats prestataires, visites et dépenses.', en: 'Vendor contracts, visits and spending.', ar: 'عقود المزوّدين والزيارات والنفقات.' })}
         actions={
           <>
             <ButtonLink href="/maintenance/costs" icon={<Coins className="size-4" />}>
@@ -108,11 +104,7 @@ function ContractsList() {
               <EmptyState
                 icon={<FileSignature className="size-5" />}
                 title={t({ fr: 'Aucun contrat', en: 'No contracts', ar: 'لا توجد عقود' })}
-                description={t({
-                  fr: 'Enregistrez les contrats d’entretien (climatisation, ascenseurs, sécurité incendie…) pour planifier les visites préventives.',
-                  en: 'Record maintenance contracts (air conditioning, lifts, fire safety…) to schedule preventive visits.',
-                  ar: 'سجّل عقود الصيانة (التكييف، المصاعد، السلامة من الحرائق…) لجدولة الزيارات الوقائية.',
-                })}
+                description={t({ fr: 'Ajoutez un contrat pour planifier les visites préventives.', en: 'Add a contract to schedule preventive visits.', ar: 'أضف عقدًا لجدولة الزيارات الوقائية.' })}
               />
             ) : (
               <ul className="divide-y divide-line">

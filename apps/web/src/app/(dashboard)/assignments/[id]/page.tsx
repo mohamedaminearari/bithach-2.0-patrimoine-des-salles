@@ -213,7 +213,7 @@ function PlanEditor({ id }: { id: string }) {
                     await publish.mutateAsync({ planId: p.id });
                     toast({
                       title: t({ fr: 'Attribution publiée', en: 'Allocation published', ar: 'تم نشر التخصيص' }),
-                      description: t({ fr: 'Les chefs de département sont notifiés ; leurs salles sont visibles dans R2.', en: 'Department heads are notified; their rooms are visible in R2.', ar: 'يتم إعلام رؤساء الأقسام؛ وتظهر قاعاتهم في R2.' }),
+                      description: t({ fr: 'Chefs de département notifiés.', en: 'Department heads notified.', ar: 'تم إبلاغ رؤساء الأقسام.' }),
                       tone: 'success',
                     });
                   } catch (err) {
@@ -233,11 +233,11 @@ function PlanEditor({ id }: { id: string }) {
       {p.status === 'published' && p.permissions.canEdit && (
         <div className="mb-4">
           <Alert tone="info" title={t({ fr: 'Attribution publiée', en: 'Allocation published', ar: 'تم نشر التخصيص' })}>
-            {t({ fr: 'Toute modification est versionnée, tracée avec son motif (RG-16) et notifiée aux chefs de département (AT-04).', en: 'Every change is versioned, logged with its reason (RG-16) and notified to department heads (AT-04).', ar: 'كل تعديل يُحفظ بإصداره ويُسجَّل مع سببه (RG-16) ويُبلَّغ إلى رؤساء الأقسام (AT-04).' })}
+            {t({ fr: 'Chaque modification est tracée et notifiée.', en: 'Every change is logged and notified.', ar: 'كل تعديل مسجَّل ومُبلَّغ.' })}
           </Alert>
         </div>
       )}
-      <Panel flush title={t({ fr: 'Salles de la faculté', en: 'Faculty rooms', ar: 'قاعات الكلية' })} description={t({ fr: 'Un département ne peut pas recevoir un créneau déjà attribué à un autre sur le même amphi (AT-02).', en: 'A department cannot receive a slot already allocated to another on the same lecture hall (AT-02).', ar: 'لا يمكن أن يحصل قسم على فترة مخصصة بالفعل لقسم آخر في المدرج نفسه (AT-02).' })}>
+      <Panel flush title={t({ fr: 'Salles de la faculté', en: 'Faculty rooms', ar: 'قاعات الكلية' })} description={t({ fr: 'Ce créneau est déjà attribué sur cet amphi.', en: 'This slot is already assigned on this hall.', ar: 'هذه الفترة مخصّصة مسبقًا في هذا المدرج.' })}>
         <div className="overflow-x-auto">
           <Table>
             <THead>

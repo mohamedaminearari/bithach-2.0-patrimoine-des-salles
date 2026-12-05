@@ -191,11 +191,7 @@ export function ContractForm({
       </Field>
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs text-muted">
-          {t({
-            fr: 'Les visites sont générées automatiquement à partir des dates et de la fréquence (contrat actif uniquement).',
-            en: 'Visits are generated automatically from the dates and frequency (active contracts only).',
-            ar: 'تُولَّد الزيارات تلقائيًا من التواريخ والتواتر (للعقود السارية فقط).',
-          })}
+          {t({ fr: 'Visites générées automatiquement (contrat actif).', en: 'Visits generated automatically (active contract).', ar: 'تُولَّد الزيارات تلقائيًا (عقد ساري).' })}
         </p>
         <Button type="submit" variant="primary" loading={pending} disabled={!f.buildingIds.length}>
           {submitLabel}

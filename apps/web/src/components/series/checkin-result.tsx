@@ -44,11 +44,7 @@ export function CheckinResult({
             {v.valid
               ? v.canCheckIn
                 ? t({ fr: 'Vous pouvez enregistrer la présence.', en: 'You can record attendance.', ar: 'يمكنك تسجيل الحضور.' })
-                : t({
-                    fr: 'Seuls le demandeur et les gestionnaires de la salle peuvent enregistrer la présence.',
-                    en: 'Only the requester and the room managers can record attendance.',
-                    ar: 'لا يمكن تسجيل الحضور إلا لمقدّم الطلب ومسؤولي القاعة.',
-                  })
+                : t({ fr: 'Réservé au demandeur et aux gestionnaires.', en: 'Requester and managers only.', ar: 'لصاحب الطلب والمسيّرين فقط.' })
               : done
                 ? (
                     <>

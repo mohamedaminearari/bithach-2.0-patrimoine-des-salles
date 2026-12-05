@@ -27,8 +27,8 @@ export function TicketStepper({ status }: { status: MaintenanceStatus }) {
               <span
                 className={cn(
                   'flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold',
-                  done && 'bg-success-700 text-white dark:bg-success-500 dark:text-brand-950',
-                  active && 'bg-brand-600 text-white ring-3 ring-brand-100 dark:bg-brand-500 dark:text-brand-950',
+                  done && 'bg-success-700 text-white',
+                  active && 'bg-brand-600 text-white ring-3 ring-brand-100',
                   !done && !active && 'bg-subtle text-faint ring-1 ring-line',
                 )}
               >

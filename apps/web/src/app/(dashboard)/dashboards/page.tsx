@@ -207,11 +207,7 @@ function MaintenanceView() {
       <Panel
         flush
         title={t({ fr: 'File des tickets', en: 'Ticket queue', ar: 'قائمة التذاكر' })}
-        description={t({
-          fr: 'Les tickets en retard sont en tête (TB-02), puis par urgence et échéance.',
-          en: 'Overdue tickets come first (TB-02), then by urgency and due date.',
-          ar: 'تأتي التذاكر المتأخرة أولًا (TB-02)، ثم حسب الاستعجال والأجل.',
-        })}
+        description={t({ fr: 'Retards en tête, puis urgence et échéance.', en: 'Overdue first, then urgency and due date.', ar: 'المتأخرة أولًا ثم الاستعجال والأجل.' })}
       >
         {d.data.queue.length ? (
           <div className="overflow-x-auto">
@@ -388,11 +384,7 @@ function RectorateView() {
       <Panel
         flush
         title={t({ fr: 'Comparaison entre facultés', en: 'Comparison between faculties', ar: 'مقارنة بين الكليات' })}
-        description={t({
-          fr: 'Les totaux sont la somme exacte des tableaux de bord des facultés (TB-04).',
-          en: 'The totals are the exact sum of the faculty dashboards (TB-04).',
-          ar: 'الإجماليات هي المجموع الدقيق للوحات قيادة الكليات (TB-04).',
-        })}
+        description={t({ fr: 'Somme des tableaux de bord des facultés.', en: 'Sum of the faculty dashboards.', ar: 'مجموع لوحات الكليات.' })}
       >
         <div className="overflow-x-auto">
           <Table>
@@ -453,11 +445,7 @@ function Dashboards() {
     <>
       <PageHeader
         title={t({ fr: 'Tableaux de bord', en: 'Dashboards', ar: 'لوحات القيادة' })}
-        description={t({
-          fr: 'Périmètre contrôlé côté serveur : le chef ne voit que son département, le doyen sa faculté, le rectorat les 8 facultés et les salles centrales.',
-          en: 'Scope enforced server-side: department heads see only their department, deans their faculty, and the rectorate the 8 faculties and central rooms.',
-          ar: 'النطاق محكوم من الخادم: لا يرى رئيس القسم إلا قسمه، والعميد كليته، والرئاسة الجامعية الكليات الثماني والقاعات المركزية.',
-        })}
+        description={t({ fr: 'Vue limitée à votre périmètre.', en: 'View limited to your scope.', ar: 'عرض مقصور على نطاقك.' })}
         actions={
           reports ? (
             <>

@@ -11,8 +11,8 @@ function Pin({ tone, ring, alert }: { tone: 'building' | 'amphi'; ring?: boolean
       className={cn(
         'relative inline-flex size-4 shrink-0 items-center justify-center rounded-[5px] border border-surface text-[9px] font-bold shadow-xs',
         tone === 'amphi'
-          ? 'bg-brand-500 text-brand-950 dark:bg-brand-300 dark:text-brand-950'
-          : 'bg-brand-600 text-white dark:bg-brand-500 dark:text-brand-950',
+          ? 'bg-brand-500 text-brand-950'
+          : 'bg-brand-600 text-white',
         ring && 'ring-3 ring-brand-200',
       )}
       aria-hidden
@@ -82,11 +82,7 @@ export function MapLegend({ showLandmarks, onToggleLandmarks }: { showLandmarks:
             {t({ fr: 'Afficher les repères OSM', en: 'Show OSM landmarks', ar: 'إظهار معالم OpenStreetMap' })}
           </label>
           <p className="mt-2 rounded-md bg-warning-50 px-2 py-1.5 text-[11px] leading-snug text-warning-700">
-            {t({
-              fr: 'Positions des bâtiments R13 approximatives (démonstration) — à remplacer par des coordonnées relevées.',
-              en: 'R13 building positions are approximate (demo) — to be replaced with surveyed coordinates.',
-              ar: 'مواقع مباني R13 تقريبية (تجريبية) — ينبغي استبدالها بإحداثيات مُقاسة.',
-            })}
+            {t({ fr: 'Positions approximatives (démo).', en: 'Approximate positions (demo).', ar: 'مواقع تقريبية (عرض).' })}
           </p>
         </div>
       )}

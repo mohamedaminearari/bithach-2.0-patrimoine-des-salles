@@ -249,7 +249,7 @@ export default function PropertyBuildingPage() {
                   ))}
                 </ul>
               ) : (
-                <EmptyState title={t({ fr: 'Aucun plan', en: 'No plan', ar: 'لا يوجد مخطط' })} description={t({ fr: 'Plans de bâtiment, plans d’étage et documents techniques.', en: 'Building plans, floor plans and technical documents.', ar: 'مخططات المباني ومخططات الطوابق والوثائق التقنية.' })} className="py-8" />
+                <EmptyState title={t({ fr: 'Aucun plan', en: 'No plan', ar: 'لا يوجد مخطط' })} description={t({ fr: 'Plans et documents techniques.', en: 'Plans and technical documents.', ar: 'المخططات والوثائق التقنية.' })} className="py-8" />
               )}
             </Panel>
           )}
@@ -427,7 +427,7 @@ export default function PropertyBuildingPage() {
             checked={illustrative}
             onChange={setIllustrative}
             label={t({ fr: 'Plan illustratif / non officiel', en: 'Illustrative / unofficial plan', ar: 'مخطط توضيحي / غير رسمي' })}
-            description={t({ fr: 'À décocher uniquement pour un plan officiel validé (relevé de géomètre, plan d’architecte).', en: 'Uncheck only for an approved official plan (surveyor’s record, architect’s plan).', ar: 'ألغِ التحديد فقط للمخطط الرسمي المعتمد (محضر مساح، مخطط مهندس معماري).' })}
+            description={t({ fr: 'À décocher seulement pour un plan officiel validé.', en: 'Untick only for a validated official plan.', ar: 'ألغِ التحديد فقط لمخطط رسمي معتمد.' })}
           />
           <div className="flex justify-end">
             <Button type="submit" variant="primary" loading={actions.upload.isPending} icon={<Upload className="size-4" />}>

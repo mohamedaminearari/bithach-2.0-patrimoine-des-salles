@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import { GeistSans } from 'geist/font/sans';
 import { GeistMono } from 'geist/font/mono';
 import { getLocaleConfig, defaultLocale, isLocale } from '@/lib/i18n';
-import { LOCALE_COOKIE, THEME_COOKIE, resolveTheme } from '@/lib/preferences';
+import { LOCALE_COOKIE } from '@/lib/preferences';
 import { AppProviders } from '@/providers/app-providers';
 import './globals.css';
 
@@ -24,44 +24,27 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#F7F9F8' },
-    { media: '(prefers-color-scheme: dark)', color: '#0E1612' },
-  ],
+  themeColor: '#F5F7FB',
+  colorScheme: 'light',
   width: 'device-width',
   initialScale: 1,
 };
-
-/** Applies the stored theme before first paint to avoid a flash of the wrong theme. */
-const themeScript = `(function(){try{
-  var stored=null;
-  try{stored=localStorage.getItem('r13_theme');}catch(e){}
-  if(!stored){var m=document.cookie.match(/(?:^|;\\s*)r13_theme=([^;]*)/);if(m){stored=decodeURIComponent(m[1]);}}
-  var dark=stored==='dark'||(stored!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);
-  document.documentElement.classList.toggle('dark',dark);
-  document.documentElement.style.colorScheme=dark?'dark':'light';
-}catch(e){}})();`;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const store = await cookies();
   const rawLocale = store.get(LOCALE_COOKIE)?.value;
   const locale = isLocale(rawLocale) ? rawLocale : defaultLocale;
   const { dir } = getLocaleConfig(locale);
-  const theme = resolveTheme(store.get(THEME_COOKIE)?.value);
-  const serverDark = theme === 'dark';
 
   return (
     <html
       lang={locale}
       dir={dir}
       suppressHydrationWarning
-      className={`${GeistSans.variable} ${GeistMono.variable}${serverDark ? ' dark' : ''}`}
+      className={`${GeistSans.variable} ${GeistMono.variable}`}
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      </head>
       <body className="min-h-dvh font-sans">
-        <AppProviders locale={locale} theme={theme} resolvedTheme={serverDark ? 'dark' : 'light'}>
+        <AppProviders locale={locale}>
           {children}
         </AppProviders>
       </body>

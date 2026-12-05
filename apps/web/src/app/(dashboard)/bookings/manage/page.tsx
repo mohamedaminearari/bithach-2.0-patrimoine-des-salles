@@ -117,11 +117,7 @@ export default function ManageBookingsPage() {
     <RequireRole allow={can.manageBookings}>
       <PageHeader
         title={t({ fr: 'Gestion des demandes', en: 'Request management', ar: 'إدارة الطلبات' })}
-        description={t({
-          fr: 'Réservations des salles de votre périmètre : validations, impacts de maintenance et suivi.',
-          en: 'Bookings for the rooms in your scope: approvals, maintenance impacts and tracking.',
-          ar: 'حجوزات القاعات ضمن نطاقك: الموافقات وآثار الصيانة والمتابعة.',
-        })}
+        description={t({ fr: 'Demandes à valider dans votre périmètre.', en: 'Requests to approve in your scope.', ar: 'طلبات للمصادقة ضمن نطاقك.' })}
       />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Segmented
@@ -198,7 +194,7 @@ export default function ManageBookingsPage() {
                   ? t({ fr: 'Aucune réservation impactée', en: 'No affected bookings', ar: 'لا توجد حجوزات متأثرة' })
                   : t({ fr: 'Aucune réservation', en: 'No bookings', ar: 'لا توجد حجوزات' })
             }
-            description={tab === 'requests' ? t({ fr: 'Les nouvelles demandes de votre périmètre apparaîtront ici en temps réel.', en: 'New requests in your scope will appear here in real time.', ar: 'ستظهر الطلبات الجديدة ضمن نطاقك هنا في الوقت الفعلي.' }) : undefined}
+            description={tab === 'requests' ? t({ fr: 'Les nouvelles demandes s’afficheront ici.', en: 'New requests will show up here.', ar: 'ستظهر الطلبات الجديدة هنا.' }) : undefined}
           />
         ) : (
           <>

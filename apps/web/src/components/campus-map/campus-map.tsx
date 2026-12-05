@@ -49,7 +49,7 @@ const DETAIL_ZOOM = 15;
 
 /** Campus outline drawn with the brand tokens (Leaflet needs resolved colour values, not CSS vars). */
 function outlineStyle() {
-  const fallback = { color: '#087a3a', fillColor: '#09b453' };
+  const fallback = { color: '#1d4ed8', fillColor: '#3b82f6' };
   if (typeof window === 'undefined') return { ...fallback, weight: 2, dashArray: '6 5', fillOpacity: 0.07, interactive: false };
   const tokens = getComputedStyle(document.documentElement);
   return {

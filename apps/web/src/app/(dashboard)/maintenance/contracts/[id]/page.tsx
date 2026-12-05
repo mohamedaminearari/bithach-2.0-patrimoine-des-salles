@@ -37,11 +37,7 @@ function TicketForm({ task, onDone }: { task: PreventiveTask; onDone: () => void
   return (
     <div className="space-y-3">
       <p className="text-sm text-ink-2">
-        {t({
-          fr: 'La visite devient un ticket du circuit de maintenance (planification, blocage éventuel de la salle, intervention, réception).',
-          en: 'The visit becomes a ticket in the maintenance workflow (scheduling, possible room blocking, intervention, acceptance).',
-          ar: 'تتحول الزيارة إلى تذكرة ضمن مسار الصيانة (الجدولة، والحجز المحتمل للقاعة، والتدخل، والاستلام).',
-        })}
+        {t({ fr: 'La visite devient un ticket de maintenance.', en: 'The visit becomes a maintenance ticket.', ar: 'تتحول الزيارة إلى تذكرة صيانة.' })}
       </p>
       <Field label={t({ fr: 'Salle ({building})', en: 'Room ({building})', ar: 'القاعة ({building})' }, { building: task.building.name })}>
         {(p) => (
@@ -181,11 +177,7 @@ function ContractDetail() {
       {!c.canManage && (
         <div className="mb-4">
           <Alert tone="info">
-            {t({
-              fr: 'Consultation seule : ce contrat couvre des bâtiments hors de votre périmètre.',
-              en: 'Read-only: this contract covers buildings outside your scope.',
-              ar: 'عرض فقط: يغطي هذا العقد مباني خارج نطاقك.',
-            })}
+            {t({ fr: 'Lecture seule : hors de votre périmètre.', en: 'Read-only: outside your scope.', ar: 'للاطلاع فقط: خارج نطاقك.' })}
           </Alert>
         </div>
       )}
